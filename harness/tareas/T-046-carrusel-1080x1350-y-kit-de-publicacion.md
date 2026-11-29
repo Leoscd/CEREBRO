@@ -1,11 +1,11 @@
 ---
 id: T-046
 titulo: Carrusel 1080x1350 y kit de publicación
-estado: en-curso
+estado: en-revision
 rama: codex/T-046-carrusel-1080x1350-y-kit-de-publicacion
 creada: 2026-11-27
 depende: T-045
-pr:
+pr: #70
 ---
 
 ## Objetivo
@@ -36,12 +36,12 @@ publicación (ZIP con las PNG, el texto y los hashtags) para subirlo a mano a In
 - La pantalla del contenido muestra las placas generadas y el botón del kit.
 
 ## Criterios de aceptación
-- [ ] CA1 Un carrusel con 2 fotos y texto largo → todas las PNG miden exactamente 1080×1350, hay portada y cierre, y son ≤ 10.
-- [ ] CA2 `kit.zip` contiene las PNG en orden y `texto.txt` con el texto y los hashtags.
-- [ ] CA3 Sin difusión (o quitada después) → el job no genera placas y `slides.png`/`kit.zip` → 404.
-- [ ] CA4 Aislamiento: otra empresa y un cliente → 404 en las tres rutas.
-- [ ] CA5 `limpiar_almacen` no borra una placa referenciada.
-- [ ] `tests/test_permisos.py` sigue pasando y `python -m scripts.checks.fast` no imprime nada.
+- [x] CA1 Un carrusel con 2 fotos y texto largo → todas las PNG miden exactamente 1080×1350, hay portada y cierre, y son ≤ 10.
+- [x] CA2 `kit.zip` contiene las PNG en orden y `texto.txt` con el texto y los hashtags.
+- [x] CA3 Sin difusión (o quitada después) → el job no genera placas y `slides.png`/`kit.zip` → 404.
+- [x] CA4 Aislamiento: otra empresa y un cliente → 404 en las tres rutas.
+- [x] CA5 `limpiar_almacen` no borra una placa referenciada.
+- [x] `tests/test_permisos.py` sigue pasando y `python -m scripts.checks.fast` no imprime nada.
 
 ## Fuera de alcance
 - Video del reel (solo guion, T-047). Publicar automáticamente. Plantillas de diseño editables.

@@ -3,7 +3,7 @@ id: L-007
 titulo: M5 — Redes y Gerencia
 hito: M5
 estado: abierto
-etapa_activa: 0        # se habilita cuando L-006 esté en main
+etapa_activa: 1        # L-006 en main el 2026-11-29
 ---
 
 # Lote L-007 · M5 Redes y Gerencia

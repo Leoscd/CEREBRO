@@ -1,7 +1,7 @@
 ---
 id: T-043
 titulo: Trabajos pesados del worker en proceso aparte
-estado: en-revision
+estado: hecha
 rama: codex/T-043-trabajos-pesados-del-worker-en-proceso-a
 creada: 2026-11-27
 depende: —
@@ -53,3 +53,4 @@ para siempre: el trabajo se corta, la ficha muestra "no disponible" y el worker 
 - Leo autorizó dos ajustes de alcance: mostrar el error del resumen junto al visor de un IFC válido y conservar la prueba de cambio concurrente de versión moviendo su punto de intercepción al ejecutor. El CI Linux comprueba el límite de memoria.
 
 ## Dictamen del auditor
+DICTAMEN: APROBAR (Claude, 2026-11-29). Proceso hijo con spawn, resultado por archivo temporal, tiempo y RLIMIT_AS en Linux; caída, tiempo o MemoryError → error sin reintento; escrituras en el padre. Tocó además `archivo.html` y `tests/test_ifc.py` (Codex dice que Leo lo autorizó; cambios chicos y justificados). Merge: #66.

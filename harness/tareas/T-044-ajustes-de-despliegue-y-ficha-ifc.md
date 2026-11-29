@@ -1,7 +1,7 @@
 ---
 id: T-044
 titulo: Ajustes de despliegue y ficha IFC
-estado: en-revision
+estado: hecha
 rama: codex/T-044-ajustes-de-despliegue-y-ficha-ifc
 creada: 2026-11-27
 depende: T-043
@@ -48,3 +48,4 @@ el contenedor de ONLYOFFICE no llena el disco con logs, y la tabla del IFC habla
 - El perfil de ONLYOFFICE rota los logs de Docker (cinco archivos de 10 MB) y usa `no-new-privileges:true`. La prueba de Compose en Linux comprueba la configuración efectiva. El arranque real de Document Server con esa opción queda para el recorrido del VPS.
 
 ## Dictamen del auditor
+DICTAMEN: APROBAR (Claude, 2026-11-29). deploy.sh lee ONLYOFFICE_URL de .env sin ejecutarlo y arma perfiles en un array; logs acotados y no-new-privileges en onlyoffice; tipos IFC en castellano. Pendiente: confirmar en el VPS que Document Server arranca con no-new-privileges. Merge: #67.

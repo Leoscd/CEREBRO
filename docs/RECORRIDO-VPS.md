@@ -24,7 +24,7 @@ Tiempo estimado: 2 a 3 horas. Costo de OpenAI: centavos de dólar (unas pocas co
    - `OPENAI_API_KEY`, `EMBEDDINGS_PROVEEDOR=openai`, `MODELO_EMBEDDINGS` (con `EMBEDDINGS_DIMENSIONES=384`).
    - `AGENTES_PROVEEDOR=openai`, `MODELO_DOCUMENTADOR`, `MODELO_PRESUPUESTOS`, `MODELO_OBRA`.
    - `TRANSCRIPCION_PROVEEDOR=openai` y `MODELO_TRANSCRIPCION`.
-   - `ONLYOFFICE_URL=https://docs.<dominio>` y `ONLYOFFICE_JWT_SECRET` (32 bytes o más, aleatorio). Dejá `ONLYOFFICE_URL_INTERNA=http://onlyoffice` por ahora (ver paso 4.6).
+   - `ONLYOFFICE_URL=https://docs.<dominio>` y `ONLYOFFICE_JWT_SECRET` (32 bytes o más, aleatorio). Dejá `ONLYOFFICE_URL_INTERNA=http://onlyoffice` por ahora (ver paso 3.6).
    - SMTP real si querés probar las invitaciones por correo.
 2. `Caddyfile`: reemplazá `proyectos.tudominio.com` y `docs.tudominio.com` por tus subdominios.
 3. Levantá el gestor. Con `ONLYOFFICE_URL` configurada en `.env`, el script incluye el perfil `onlyoffice` y muestra los perfiles elegidos.

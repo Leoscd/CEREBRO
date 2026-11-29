@@ -2,7 +2,7 @@
 id: L-006
 titulo: Arreglos que salieron de L-005 (worker, despliegue, ficha IFC)
 hito: M1
-estado: abierto
+estado: cerrado        # T-043 (#66) y T-044 (#67) mergeadas el 2026-11-29
 etapa_activa: 1
 ---
 

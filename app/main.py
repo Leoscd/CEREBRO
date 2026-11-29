@@ -7,6 +7,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.db import abrir_pool, cerrar_pool
+from app.routers import redes
 from app.routers import admin, agentes, archivos, auth, busqueda, inicio, obra, precios, presupuestos, proyectos
 
 
@@ -27,6 +28,7 @@ app.include_router(auth.router)
 app.include_router(inicio.router)
 app.include_router(proyectos.router)
 app.include_router(obra.router)
+app.include_router(redes.router)
 app.include_router(busqueda.router)
 app.include_router(archivos.router)
 app.include_router(admin.router)

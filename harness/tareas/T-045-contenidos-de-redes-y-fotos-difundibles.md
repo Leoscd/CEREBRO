@@ -1,7 +1,7 @@
 ---
 id: T-045
 titulo: Contenidos de redes y fotos difundibles
-estado: lista
+estado: en-curso
 rama: codex/T-045-contenidos-de-redes-y-fotos-difundibles
 creada: 2026-11-27
 depende: — (L-006 en main)
@@ -49,5 +49,9 @@ hashtags y las fotos elegidas. Si el cliente no autorizó la difusión, la panta
 - Dibujar el carrusel (T-046), el agente (T-047), publicar automáticamente en redes, borrador desde el cierre de sesión (M4).
 
 ## Bitácora del ejecutor
+
+- Migración 0017. El equipo registra la publicación manual con fecha y auditoría. Editar un contenido listo lo devuelve a borrador.
+- Las fotos de partes confirmados usan su versión original. Se excluyen del selector de archivos los adjuntos de partes para que una foto de un borrador no aparezca por esa segunda vía. La selección guardada se contrasta con los SHA actuales.
+- Las escrituras toman un bloqueo compartido del proyecto para coordinarse con cambios de autorización. Se verificaron también proyectos de empresas distintas que comparten el mismo código.
 
 ## Dictamen del auditor

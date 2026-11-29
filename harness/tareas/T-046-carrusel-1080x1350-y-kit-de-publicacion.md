@@ -1,7 +1,7 @@
 ---
 id: T-046
 titulo: Carrusel 1080x1350 y kit de publicación
-estado: lista
+estado: en-curso
 rama: codex/T-046-carrusel-1080x1350-y-kit-de-publicacion
 creada: 2026-11-27
 depende: T-045
@@ -47,5 +47,7 @@ publicación (ZIP con las PNG, el texto y los hashtags) para subirlo a mano a In
 - Video del reel (solo guion, T-047). Publicar automáticamente. Plantillas de diseño editables.
 
 ## Bitácora del ejecutor
+
+Se agregó 0018 para distinguir placas pendientes, listas y fallidas. Se reservan portada y cierre, con hasta ocho fotos. Si el texto supera el espacio restante, se recorta el extracto de las placas y se conserva completo en el ZIP. Los derivados vuelven a comprobar la difusión y la versión de cada foto.
 
 ## Dictamen del auditor

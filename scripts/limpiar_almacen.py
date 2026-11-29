@@ -49,8 +49,10 @@ def _referenciado(db: Connection, sha256: str) -> bool:
         """SELECT EXISTS (SELECT 1 FROM versiones_archivo WHERE sha256 = %s)
                OR EXISTS (SELECT 1 FROM biblioteca_documentos WHERE sha256 = %s)
                OR EXISTS (SELECT 1 FROM versiones_archivo v, jsonb_each(v.derivados) d
-                          WHERE d.value->>'sha256' = %s)""",
-        (sha256, sha256, sha256),
+                          WHERE d.value->>'sha256' = %s)
+               OR EXISTS (SELECT 1 FROM contenidos_redes c, jsonb_array_elements(c.slides) s
+                          WHERE s->>'sha256' = %s)""",
+        (sha256, sha256, sha256, sha256),
     ).fetchone()[0]
 
 

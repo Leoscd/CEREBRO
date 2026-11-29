@@ -18,4 +18,16 @@
 {% for f in actuales %}<img loading="lazy" src="{{ f.url }}" width="160" alt="{{ f.descripcion }}">{% endfor %}
 {% endif %}
 </section>
+{% if c.tipo == 'carrusel' and p.permite_difusion %}
+<section class="card"><h2>Placas del carrusel</h2>
+{% if c.estado_carrusel == 'pendiente' %}<p>Se está generando el carrusel. Actualizá la página para ver las placas.</p>
+{% elif c.estado_carrusel == 'error' %}<p>El carrusel no se pudo generar. Revisá las fotos y volvé a intentar.</p>{% endif %}
+{% if c.estado != 'publicado' and c.estado_carrusel != 'pendiente' %}
+<form action="{{ ruta }}/carrusel" method="post">
+<input type="hidden" name="csrf" value="{{ csrf_token(user.id) }}">
+<button class="btn">Generar carrusel</button></form>{% endif %}
+{% if hay_placas %}{% for slide in c.slides %}
+<img src="{{ ruta }}/slides/{{ slide.orden }}.png" width="180" alt="Placa {{ slide.orden }}" loading="lazy">{% endfor %}
+<p><a class="btn" href="{{ ruta }}/kit.zip" download>Descargar kit de publicación</a></p>{% endif %}
+</section>{% endif %}
 {% endblock %}

@@ -52,6 +52,17 @@ class AgenteRegistrado:
 
 
 AGENTES: dict[str, AgenteRegistrado] = {}
+AGENTES_POR_CONTENIDO: dict[str, Callable[[int], AgenteRegistrado]] = {}
+
+
+def _registro(slug: str) -> AgenteRegistrado | None:
+    nombre, separador, contenido_id = slug.partition(":")
+    if not separador:
+        return AGENTES.get(nombre)
+    crear = AGENTES_POR_CONTENIDO.get(nombre)
+    if crear and contenido_id.isdecimal() and len(contenido_id) <= 19:
+        return crear(int(contenido_id))
+    return None
 
 
 class FalloModelo(RuntimeError):
@@ -219,7 +230,10 @@ async def _correr(registro, slug, modelo, contexto, mensaje, *, entrada=None, es
 
 async def iniciar(slug: str, modelo: str, contexto: Contexto, entrada: list[dict]) -> dict:
     """Ejecuta un run ya creado por el agente y guarda su pausa o respuesta."""
-    return await _correr(AGENTES[slug], slug, modelo, contexto, entrada[-1]["content"], entrada=entrada)
+    registro = _registro(slug)
+    if registro is None:
+        raise ValueError("El agente no está registrado.")
+    return await _correr(registro, slug, modelo, contexto, entrada[-1]["content"], entrada=entrada)
 
 
 def decidir(usuario: dict, run_id: int, llamada_id: int, aprobar: bool, request) -> dict:
@@ -243,7 +257,7 @@ def decidir(usuario: dict, run_id: int, llamada_id: int, aprobar: bool, request)
                 AND id=%s AND sdk_call_id IS NOT NULL""",
             (empresa, run_id, llamada_id),
         ).fetchone()
-        registro = AGENTES.get(run["agente"])
+        registro = _registro(run["agente"])
         if llamada is None or registro is None:
             raise HTTPException(404, "Solicitud no encontrada")
         if run["estado"] != "esperando_aprobacion" or llamada["estado"] != "pendiente":

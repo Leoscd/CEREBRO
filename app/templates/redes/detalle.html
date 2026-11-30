@@ -30,4 +30,11 @@
 <img src="{{ ruta }}/slides/{{ slide.orden }}.png" width="180" alt="Placa {{ slide.orden }}" loading="lazy">{% endfor %}
 <p><a class="btn" href="{{ ruta }}/kit.zip" download>Descargar kit de publicación</a></p>{% endif %}
 </section>{% endif %}
+{% if c.guion %}<section class="card"><h2>Guion del reel</h2>
+<ol>{% for escena in c.guion %}<li>
+<strong>{{ escena.duracion_segundos }} s · {{ escena.texto_pantalla }}</strong><p>{{ escena.locucion }}</p>
+</li>{% endfor %}</ol></section>{% endif %}
+<section id="panel-agente" class="card" data-agente="Redes" data-ruta="{{ ruta }}/agente"
+         data-csrf="{{ csrf_token(user.id) }}"><h2>Agente de Redes</h2></section>
 {% endblock %}
+{% block scripts %}<script type="module" src="/static/agente.js?v={{ static_version }}"></script>{% endblock %}

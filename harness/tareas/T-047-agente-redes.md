@@ -1,7 +1,7 @@
 ---
 id: T-047
 titulo: Agente Redes
-estado: lista
+estado: en-curso
 rama: codex/T-047-agente-redes
 creada: 2026-11-27
 depende: T-046
@@ -43,5 +43,9 @@ genera el carrusel. Todo lo que escribe pasa por la tarjeta de aprobación, y nu
 - Generar video o audio. Leer métricas de Instagram. Borrador automático desde el cierre de sesión (M4).
 
 ## Bitácora del ejecutor
+
+La conversación identifica la ficha abierta y recupera el mismo alcance al reanudar el agente.
+Las propuestas y escrituras verifican permisos y vigencia de la difusión. Usé ambas referencias
+para el gancho inicial y el desarrollo concreto del guion. Probé el circuito con el modelo falso local.
 
 ## Dictamen del auditor

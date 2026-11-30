@@ -11,6 +11,8 @@ DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://gsp:gsp@localhost:5432/gs
 DATA_DIR = BASE_DIR / os.getenv("DATA_DIR", "data")
 
 MARCA = os.getenv("MARCA", "Gestor de Proyectos")
+REDES_COLOR_ACENTO = os.getenv("REDES_COLOR_ACENTO", "#C4981F")
+REDES_TEMA = os.getenv("REDES_TEMA", "oscuro")
 URL_PUBLICA = os.getenv("URL_PUBLICA", "http://localhost:8000").rstrip("/")
 TIMEZONE = os.getenv("TIMEZONE", "America/Argentina/Buenos_Aires")
 

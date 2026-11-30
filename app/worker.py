@@ -13,6 +13,8 @@ from app import config
 from app.db import abrir_pool, cerrar_pool
 from app.services import almacen, clima, embeddings, gotenberg, jobs, pdf_parte, proceso_aislado, texto, transcripcion
 
+from app.services.redes import carrusel
+
 log = logging.getLogger(__name__)
 
 _FIRMAS = (
@@ -223,6 +225,7 @@ def indexar_biblioteca(db: Connection, empresa_id: int, payload: dict) -> None:
 
 
 MANEJADORES = {
+    "redes.carrusel": carrusel.procesar,
     "parte.clima": clima.guardar_en_parte,
     "parte.transcribir": transcripcion.guardar_propuesta,
     "parte.pdf": pdf_parte.publicar,

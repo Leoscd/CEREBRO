@@ -1,15 +1,16 @@
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
-from fastapi.responses import RedirectResponse
+from fastapi.responses import FileResponse, RedirectResponse, Response
 from psycopg import Connection
 from psycopg.types.json import Jsonb
 
 from app.db import db_dependency
 from app.security import check_csrf, require_user
-from app.services import auditoria
-from app.services.redes import contenidos
+from app.services import almacen, auditoria
+from app.services.redes import carrusel, contenidos
 from app.templates import templates
 
 router = APIRouter(prefix="/proyecto/{codigo}/redes")
+_PRIVADO = {"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"}
 
 
 def _ruta(p):
@@ -64,6 +65,7 @@ def detalle(codigo: str, cid: int, request: Request, user=Depends(require_user),
     return templates.TemplateResponse(request, "redes/detalle.html", {
         "user": user, "p": p, "c": c, "ruta": f"{_ruta(p)}/{cid}", "fotos": fotos,
         "actuales": actuales, "elegidas": [f["clave"] for f in actuales],
+        "hay_placas": carrusel.disponible(c, p, actuales),
     })
 
 
@@ -75,7 +77,8 @@ def editar(codigo: str, cid: int, request: Request, titulo: str = Form(max_lengt
     contenidos.exigir_editable(contenidos.obtener(db, p, cid, bloquear=True))
     campos = _campos(db, user, p, titulo, texto, hashtags, fotos)
     db.execute("""UPDATE contenidos_redes SET titulo=%s,texto=%s,hashtags=%s,fotos=%s,slides='[]',
-                  estado='borrador',actualizado_en=now() WHERE empresa_id=%s AND proyecto_id=%s AND id=%s""",
+                  estado='borrador',estado_carrusel='sin_generar',actualizado_en=now()
+                  WHERE empresa_id=%s AND proyecto_id=%s AND id=%s""",
                (*campos, user["empresa_id"], p["id"], cid))
     return _guardar(db, user, p, cid, "editar", request)
 
@@ -103,3 +106,36 @@ def listo(codigo: str, cid: int, request: Request, user=Depends(check_csrf), db:
 @router.post("/{cid}/publicado")
 def publicado(codigo: str, cid: int, request: Request, user=Depends(check_csrf), db: Connection = Depends(db_dependency)):
     return _estado(db, user, codigo, cid, "publicado", request)
+
+
+@router.post("/{cid}/carrusel")
+def generar(codigo: str, cid: int, request: Request, user=Depends(check_csrf), db: Connection = Depends(db_dependency)):
+    p = contenidos.proyecto_redes(db, user, codigo, bloquear=True)
+    c = contenidos.obtener(db, p, cid, bloquear=True)
+    carrusel.encolar(db, user, p, c)
+    return _guardar(db, user, p, cid, "generar_carrusel", request)
+
+
+def _derivados(db, user, codigo, cid):
+    p = contenidos.proyecto_redes(db, user, codigo)
+    c = contenidos.obtener(db, p, cid)
+    fotos = contenidos.vigentes(c, contenidos.fotos_difundibles(db, user, p))
+    if not carrusel.disponible(c, p, fotos):
+        raise HTTPException(404, "Carrusel no disponible.")
+    return c
+
+
+@router.get("/{cid}/slides/{orden}.png")
+def placa(codigo: str, cid: int, orden: int, user=Depends(require_user), db: Connection = Depends(db_dependency)):
+    c = _derivados(db, user, codigo, cid)
+    for slide in c["slides"]:
+        if slide["orden"] == orden:
+            return FileResponse(almacen.ruta(slide["sha256"]), media_type="image/png", headers=_PRIVADO)
+    raise HTTPException(404, "Placa no encontrada.")
+
+
+@router.get("/{cid}/kit.zip")
+def descargar_kit(codigo: str, cid: int, user=Depends(require_user), db: Connection = Depends(db_dependency)):
+    c = _derivados(db, user, codigo, cid)
+    return Response(carrusel.kit(c), media_type="application/zip",
+                    headers=_PRIVADO | {"Content-Disposition": f'attachment; filename="carrusel-{cid}.zip"'})

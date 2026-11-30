@@ -1,0 +1,65 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "resumen",
+    "pasos",
+    "archivos_salida",
+    "verificaciones",
+    "pendientes",
+    "lecciones_propuestas"
+  ],
+  "properties": {
+    "resumen": {
+      "type": "string"
+    },
+    "pasos": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "archivos_salida": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "ruta",
+          "tipo",
+          "descripcion"
+        ],
+        "properties": {
+          "ruta": {
+            "type": "string"
+          },
+          "tipo": {
+            "type": "string"
+          },
+          "descripcion": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "verificaciones": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "pendientes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "lecciones_propuestas": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

@@ -1,11 +1,11 @@
 ---
 id: T-050
 titulo: Notificaciones
-estado: en-curso
+estado: en-revision
 rama: codex/T-050-notificaciones
 creada: 2026-11-27
 depende: T-049
-pr:
+pr: #75
 ---
 
 ## Objetivo
@@ -35,11 +35,11 @@ tres eventos: un parte de obra confirmado, una aprobación de agente que espera 
 - Un usuario solo ve y marca **sus** notificaciones (filtro por `empresa_id` y `usuario_id` de la sesión). El enlace se valida como ruta relativa (empieza con `/`, sin `//`).
 
 ## Criterios de aceptación
-- [ ] CA1 Confirmar un parte → notificación para un miembro del proyecto y para el admin, no para quien lo confirmó; el contador del encabezado muestra 1.
-- [ ] CA2 Una consulta al agente de Obra que queda esperando aprobación → notificación para quien preguntó.
-- [ ] CA3 Marcar todas como leídas → contador 0; marcar la notificación de otro usuario por id → 404 y no cambia.
-- [ ] CA4 Aislamiento: un usuario de otra empresa no ve ni cuenta notificaciones de la empresa A.
-- [ ] `tests/test_permisos.py` sigue pasando y `python -m scripts.checks.fast` no imprime nada.
+- [x] CA1 Confirmar un parte → notificación para un miembro del proyecto y para el admin, no para quien lo confirmó; el contador del encabezado muestra 1.
+- [x] CA2 Una consulta al agente de Obra que queda esperando aprobación → notificación para quien preguntó.
+- [x] CA3 Marcar todas como leídas → contador 0; marcar la notificación de otro usuario por id → 404 y no cambia.
+- [x] CA4 Aislamiento: un usuario de otra empresa no ve ni cuenta notificaciones de la empresa A.
+- [x] `tests/test_permisos.py` sigue pasando y `python -m scripts.checks.fast` no imprime nada.
 
 ## Fuera de alcance
 - Correo, push o WhatsApp. Preferencias por tipo. Notificaciones en tiempo real (alcanza con recargar).

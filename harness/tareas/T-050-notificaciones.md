@@ -1,7 +1,7 @@
 ---
 id: T-050
 titulo: Notificaciones
-estado: lista
+estado: en-curso
 rama: codex/T-050-notificaciones
 creada: 2026-11-27
 depende: T-049
@@ -45,5 +45,10 @@ tres eventos: un parte de obra confirmado, una aprobación de agente que espera 
 - Correo, push o WhatsApp. Preferencias por tipo. Notificaciones en tiempo real (alcanza con recargar).
 
 ## Bitácora del ejecutor
+
+La migración usa 0020 porque 0019 corresponde al alcance de Gerencia. Con autorización de Leo,
+el evento de Redes se emite en el router que guarda el estado listo. Los tres avisos se guardan
+en la transacción del evento. El contador se carga al abrir una página y muestra 99+ desde 100.
+La solicitud de aprobación se envía a quien abrió la consulta para que pueda decidir.
 
 ## Dictamen del auditor

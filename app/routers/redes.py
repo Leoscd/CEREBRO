@@ -5,7 +5,7 @@ from psycopg.types.json import Jsonb
 
 from app.db import db_dependency
 from app.security import check_csrf, require_user
-from app.services import almacen, auditoria
+from app.services import almacen, auditoria, notificaciones
 from app.services.redes import carrusel, contenidos
 from app.templates import templates
 
@@ -95,6 +95,8 @@ def _estado(db, user, codigo, cid, destino, request):
                   publicado_en=CASE WHEN %s='publicado' THEN now() END
                   WHERE empresa_id=%s AND proyecto_id=%s AND id=%s""",
                (destino, destino, user["empresa_id"], p["id"], cid))
+    if destino == "listo":
+        notificaciones.redes_listo(db, user, p, cid)
     return _guardar(db, user, p, cid, destino, request)
 
 

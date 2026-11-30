@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Redes · {{ p.nombre }}{% endblock %}
+{% block content %}
+<p class="breadcrumb"><a href="/proyecto/{{ p.codigo }}">{{ p.nombre }}</a> › Redes</p>
+<h1>Redes</h1>
+{% if not p.permite_difusion %}<p>El cliente no autorizó la difusión de este proyecto.</p>{% endif %}
+<div class="grid-2">
+<section class="card"><h2>Contenidos</h2>
+<ul>{% for item in items %}<li><a href="{{ ruta }}/{{ item.id }}">{{ item.titulo }}</a> · {{ item.tipo }} · {{ item.estado }}</li>
+{% else %}<li>Todavía no hay borradores.</li>{% endfor %}</ul></section>
+<section class="card"><h2>Nuevo borrador</h2><form action="{{ ruta }}" method="post" class="stack">
+<label>Formato <select name="tipo"><option value="carrusel">Carrusel</option><option value="reel">Reel</option></select></label>
+{% include "redes/campos.html" %}
+<button class="btn">Crear borrador</button></form></section></div>
+{% endblock %}

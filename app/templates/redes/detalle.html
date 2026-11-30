@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}{{ c.titulo }} · Redes{% endblock %}
+{% block content %}
+<p class="breadcrumb"><a href="/proyecto/{{ p.codigo }}">{{ p.nombre }}</a> › <a href="/proyecto/{{ p.codigo }}/redes">Redes</a></p>
+<h1>{{ c.titulo }}</h1><p>{{ c.tipo|capitalize }} · {{ c.estado|capitalize }}</p>
+{% if not p.permite_difusion %}<p>El cliente no autorizó la difusión de este proyecto.</p>{% endif %}
+<section class="card">
+{% if c.estado != 'publicado' %}
+<form action="{{ ruta }}/editar" method="post" class="stack">{% include "redes/campos.html" %}
+<button class="btn">Guardar cambios</button></form>
+{% if p.permite_difusion %}
+<form method="post" action="{{ ruta }}/{{ 'listo' if c.estado == 'borrador' else 'publicado' }}">
+<input type="hidden" name="csrf" value="{{ csrf_token(user.id) }}">
+<button class="btn">{{ 'Marcar listo' if c.estado == 'borrador' else 'Registrar publicación manual' }}</button></form>
+{% endif %}
+{% else %}
+<p>Publicado el {{ c.publicado_en|fecha }}</p><p>{{ c.texto }}</p><p>{{ c.hashtags|join(' ') }}</p>
+{% for f in actuales %}<img loading="lazy" src="{{ f.url }}" width="160" alt="{{ f.descripcion }}">{% endfor %}
+{% endif %}
+</section>
+{% endblock %}

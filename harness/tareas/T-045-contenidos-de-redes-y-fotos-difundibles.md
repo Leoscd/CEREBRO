@@ -1,11 +1,11 @@
 ---
 id: T-045
 titulo: Contenidos de redes y fotos difundibles
-estado: lista
+estado: en-revision
 rama: codex/T-045-contenidos-de-redes-y-fotos-difundibles
 creada: 2026-11-27
 depende: — (L-006 en main)
-pr:
+pr: #69
 ---
 
 ## Objetivo
@@ -38,16 +38,20 @@ hashtags y las fotos elegidas. Si el cliente no autorizó la difusión, la panta
 - Si `permite_difusion` pasa a falso después, los contenidos guardados **no muestran** sus fotos (se filtran al leer) y no se pueden marcar `listo`.
 
 ## Criterios de aceptación
-- [ ] CA1 Proyecto con difusión: se crea un borrador con 2 fotos (una de un parte confirmado, una de un archivo), se edita y se marca `listo` y `publicado`; hay filas de auditoría.
-- [ ] CA2 Proyecto **sin** difusión: la pantalla no contiene ninguna URL de foto ni sha256, `fotos_difundibles` → `[]`, y un POST con un id de foto → 400.
-- [ ] CA3 Quitar la difusión a un proyecto con un contenido que ya tenía fotos → la página del contenido no muestra fotos y "marcar listo" → 409.
-- [ ] CA4 Aislamiento: otra empresa y un cliente del proyecto → 404 en todas las rutas; una foto de otro proyecto → 400.
-- [ ] CA5 Los formularios con `<select>`/opciones vacías se prueban armando el POST desde el HTML (como `tests/test_formularios_navegador.py`).
-- [ ] `tests/test_permisos.py` sigue pasando y `python -m scripts.checks.fast` no imprime nada.
+- [x] CA1 Proyecto con difusión: se crea un borrador con 2 fotos (una de un parte confirmado, una de un archivo), se edita y se marca `listo` y `publicado`; hay filas de auditoría.
+- [x] CA2 Proyecto **sin** difusión: la pantalla no contiene ninguna URL de foto ni sha256, `fotos_difundibles` → `[]`, y un POST con un id de foto → 400.
+- [x] CA3 Quitar la difusión a un proyecto con un contenido que ya tenía fotos → la página del contenido no muestra fotos y "marcar listo" → 409.
+- [x] CA4 Aislamiento: otra empresa y un cliente del proyecto → 404 en todas las rutas; una foto de otro proyecto → 400.
+- [x] CA5 Los formularios con `<select>`/opciones vacías se prueban armando el POST desde el HTML (como `tests/test_formularios_navegador.py`).
+- [x] `tests/test_permisos.py` sigue pasando y `python -m scripts.checks.fast` no imprime nada.
 
 ## Fuera de alcance
 - Dibujar el carrusel (T-046), el agente (T-047), publicar automáticamente en redes, borrador desde el cierre de sesión (M4).
 
 ## Bitácora del ejecutor
+
+- Migración 0017. El equipo registra la publicación manual con fecha y auditoría. Editar un contenido listo lo devuelve a borrador.
+- Las fotos de partes confirmados usan su versión original. Se excluyen del selector de archivos los adjuntos de partes para que una foto de un borrador no aparezca por esa segunda vía. La selección guardada se contrasta con los SHA actuales.
+- Las escrituras toman un bloqueo compartido del proyecto para coordinarse con cambios de autorización. Se verificaron también proyectos de empresas distintas que comparten el mismo código.
 
 ## Dictamen del auditor

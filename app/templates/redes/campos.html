@@ -1,0 +1,12 @@
+<input type="hidden" name="csrf" value="{{ csrf_token(user.id) }}">
+<label>Título <input name="titulo" maxlength="200" value="{{ c.titulo or '' }}" required></label>
+<label>Texto <textarea name="texto" maxlength="20000" rows="5">{{ c.texto or '' }}</textarea></label>
+<label>Hashtags <input name="hashtags" maxlength="2000" value="{{ (c.hashtags or [])|join(' ') }}" placeholder="#arquitectura #obra"></label>
+{% if p.permite_difusion %}
+<fieldset><legend>Fotos para difusión</legend>
+{% for f in fotos %}
+<label><input type="checkbox" name="fotos" value="{{ f.clave }}" {% if f.clave in elegidas %}checked{% endif %}>
+<img loading="lazy" src="{{ f.url }}" width="96" alt=""> {{ f.descripcion }}</label>
+{% else %}<p class="muted">Todavía no hay fotos disponibles.</p>{% endfor %}
+</fieldset>
+{% endif %}

@@ -1,7 +1,7 @@
 ---
 id: T-046
 titulo: Carrusel 1080x1350 y kit de publicación
-estado: en-revision
+estado: hecha
 rama: codex/T-046-carrusel-1080x1350-y-kit-de-publicacion
 creada: 2026-11-27
 depende: T-045
@@ -51,3 +51,4 @@ publicación (ZIP con las PNG, el texto y los hashtags) para subirlo a mano a In
 Se agregó 0018 para distinguir placas pendientes, listas y fallidas. Se reservan portada y cierre, con hasta ocho fotos. Si el texto supera el espacio restante, se recorta el extracto de las placas y se conserva completo en el ZIP. Los derivados vuelven a comprobar la difusión y la versión de cada foto.
 
 ## Dictamen del auditor
+DICTAMEN: APROBAR (Claude, 2026-11-29). Placas 1080×1350 (≤ 10) con Pillow; el job y las descargas revalidan difusión y fotos vigentes; limpieza respeta las placas. Migración 0018 (permitida por la tarea). Calidad: el cierre dice "Fin del recorrido" fijo. Merge: #70.

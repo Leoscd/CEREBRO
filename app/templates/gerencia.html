@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Gerencia · {{ marca }}{% endblock %}
+{% macro obra(fila) -%}
+<a href="/proyecto/{{ fila.codigo }}">{{ fila.nombre }}</a>
+{%- endmacro %}
+{% macro tokens(filas, campo, encabezado) -%}
+<table class="tabla">
+  <thead><tr><th>{{ encabezado }}</th><th>Corridas</th><th>Tokens de entrada</th><th>Tokens de salida</th></tr></thead>
+  <tbody>{% for f in filas %}
+    <tr><td>{{ f[campo] }}</td><td>{{ f.corridas|cantidad }}</td>
+        <td>{{ f.tokens_entrada|cantidad }}</td><td>{{ f.tokens_salida|cantidad }}</td></tr>
+  {% endfor %}</tbody>
+</table>
+{%- endmacro %}
+{% block content %}
+<h1>Gerencia</h1>
+<section class="card">
+  <h2>Obras atrasadas</h2>
+  {% if atrasos %}
+  <table class="tabla">
+    <thead><tr><th>Obra</th><th>Tareas atrasadas</th><th>Tarea con mayor atraso</th><th>Brecha de avance</th></tr></thead>
+    <tbody>{% for f in atrasos %}
+      <tr><td>{{ obra(f) }}</td><td>{{ f.cantidad|cantidad }}</td>
+          <td>{{ f.tarea }}</td><td>{{ f.atraso_pb|porcentaje(false) }} p.p.</td></tr>
+    {% endfor %}</tbody>
+  </table>
+  {% else %}<p>No hay obras con tareas atrasadas.</p>{% endif %}
+</section>
+<section class="card">
+  <h2>Presupuesto contra gastado</h2>
+  {% if montos %}
+  <table class="tabla">
+    <thead><tr><th>Obra</th><th>Presupuesto emitido</th><th>Gastado</th><th>Certificado</th><th>% gastado</th></tr></thead>
+    <tbody>{% for f in montos %}
+      <tr><td>{{ obra(f) }}</td><td>{{ f.presupuestado_centavos|pesos }}</td><td>{{ f.gastado_centavos|pesos }}</td>
+          <td>{{ f.certificado_centavos|pesos }}</td>
+          <td>{{ f.gastado_pb|porcentaje if f.gastado_pb is not none else 'Sin base positiva' }}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+  {% else %}<p>No hay presupuestos emitidos.</p>{% endif %}
+</section>
+<section class="card">
+  <h2>Precios que subieron</h2>
+  <p>Más de 5 % en los últimos 30 días.</p>
+  {% if subas %}
+  <table class="tabla">
+    <thead><tr><th>Material</th><th>Unidad</th><th>Precio de referencia</th><th>Precio vigente</th><th>Aumento</th></tr></thead>
+    <tbody>{% for f in subas %}
+      <tr><td>{{ f.nombre }}</td><td>{{ f.unidad }}</td><td>{{ f.anterior_centavos|pesos }}</td>
+          <td>{{ f.actual_centavos|pesos }}</td><td>+{{ f.variacion_pb|porcentaje }}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+  {% else %}<p>No hubo aumentos por encima del umbral.</p>{% endif %}
+</section>
+<section class="card">
+  <h2>Uso de IA · últimos 30 días</h2>
+  {% if uso.agentes %}
+    {{ tokens(uso.agentes, 'agente', 'Agente') }}
+    {{ tokens(uso.usuarios, 'nombre', 'Usuario') }}
+  {% else %}<p>No hay corridas de IA en este período.</p>{% endif %}
+</section>
+<section class="card">
+  <h2>Actividad del equipo · últimos 7 días</h2>
+  {% if actividad.usuarios %}
+    <table class="tabla">
+      <thead><tr><th>Usuario</th><th>Acciones</th></tr></thead>
+      <tbody>{% for u in actividad.usuarios %}
+        <tr><td>{{ u.nombre }}</td><td>{{ u.cantidad|cantidad }}</td></tr>
+      {% endfor %}</tbody>
+    </table>
+    <h3>Acciones más frecuentes</h3>
+    <ul>{% for f in actividad.frecuentes %}<li>{{ f.accion }} ({{ f.cantidad|cantidad }})</li>{% endfor %}</ul>
+  {% else %}<p>No hay actividad registrada en este período.</p>{% endif %}
+</section>
+{% endblock %}

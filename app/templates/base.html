@@ -13,7 +13,10 @@
   <nav>
     {% if user %}
       <a href="/">Proyectos</a>
-      {% if user.rol_empresa == 'admin' %}<a href="/admin">Administración</a>{% endif %}
+      {% if user.rol_empresa == 'admin' %}
+        <a href="/admin">Administración</a>
+        <a href="/gerencia">Gerencia</a>
+      {% endif %}
       <a class="muted" href="/mi-cuenta">{{ user.nombre or user.email }}</a>
       <form method="post" action="/logout" class="inline">
         <input type="hidden" name="csrf" value="{{ csrf_token(user.id) }}">

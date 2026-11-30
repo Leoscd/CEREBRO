@@ -1,11 +1,11 @@
 ---
 id: T-049
 titulo: Agente Gerencia
-estado: en-curso
+estado: en-revision
 rama: codex/T-049-agente-gerencia
 creada: 2026-11-27
 depende: T-048
-pr:
+pr: #74
 ---
 
 ## Objetivo
@@ -31,11 +31,11 @@ En la página de Gerencia hay un agente de **solo lectura** que responde pregunt
 - Instrucciones en rioplatense, breve, citando números con el formato argentino y aclarando el período.
 
 ## Criterios de aceptación
-- [ ] CA1 Con modelo falso, una pregunta llama a `uso_ia` y la respuesta trae los tokens de la empresa de la sesión.
-- [ ] CA2 El agente no tiene herramientas de escritura (prueba sobre su lista de tools) y no crea filas en `tool_calls` pendientes.
-- [ ] CA3 No admin → 403 en GET y POST; sin `MODELO_GERENCIA` con proveedor `openai` → 503 claro.
-- [ ] CA4 Aislamiento: con datos en dos empresas, las respuestas solo usan los de la empresa de la sesión.
-- [ ] `tests/test_permisos.py` sigue pasando y `python -m scripts.checks.fast` no imprime nada.
+- [x] CA1 Con modelo falso, una pregunta llama a `uso_ia` y la respuesta trae los tokens de la empresa de la sesión.
+- [x] CA2 El agente no tiene herramientas de escritura (prueba sobre su lista de tools) y no crea filas en `tool_calls` pendientes.
+- [x] CA3 No admin → 403 en GET y POST; sin `MODELO_GERENCIA` con proveedor `openai` → 503 claro.
+- [x] CA4 Aislamiento: con datos en dos empresas, las respuestas solo usan los de la empresa de la sesión.
+- [x] `tests/test_permisos.py` sigue pasando y `python -m scripts.checks.fast` no imprime nada.
 
 ## Fuera de alcance
 - Recomendaciones automáticas, envíos por correo, cualquier escritura.

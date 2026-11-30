@@ -1,7 +1,7 @@
 ---
 id: T-048
 titulo: Tablero de Gerencia
-estado: en-revision
+estado: hecha
 rama: codex/T-048-tablero-de-gerencia
 creada: 2026-11-27
 depende: — (etapa 1 de L-007 en main)
@@ -52,3 +52,4 @@ inicio del período o la primera cotización disponible dentro del período. El 
 y tokens. Para los atrasos se aplica el calendario y el cálculo de avance previsto del cronograma.
 
 ## Dictamen del auditor
+DICTAMEN: APROBAR (Claude, 2026-11-30). Cinco cuadros filtrados por empresa, sin N+1; montos con el mismo redondeo que presupuestos y certificados; solo admin. Calidad: "certificado" es sobre costo directo y "presupuestado" incluye coeficientes; conviene aclararlo en la columna. Merge: #73.

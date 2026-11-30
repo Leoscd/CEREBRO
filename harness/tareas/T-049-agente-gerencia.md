@@ -1,7 +1,7 @@
 ---
 id: T-049
 titulo: Agente Gerencia
-estado: lista
+estado: en-curso
 rama: codex/T-049-agente-gerencia
 creada: 2026-11-27
 depende: T-048
@@ -41,5 +41,10 @@ En la página de Gerencia hay un agente de **solo lectura** que responde pregunt
 - Recomendaciones automáticas, envíos por correo, cualquier escritura.
 
 ## Bitácora del ejecutor
+
+Con autorización de Leo, la migración 0019 habilita conversaciones sin proyecto solo para Gerencia.
+El agente consulta los cinco cuadros con el rol y la empresa de la sesión. El historial y los tokens
+se guardan para cada administrador. El tablero informa consumo en tokens; no hay facturación disponible.
+Las pruebas usan el modelo falso del SDK.
 
 ## Dictamen del auditor

@@ -9,13 +9,14 @@ from psycopg.types.json import Jsonb
 from pydantic import BaseModel, Field
 
 from app import config, security
-from app.agentes import aprobaciones, documentador, obra, presupuestos, redes
+from app.agentes import aprobaciones, documentador, gerencia, obra, presupuestos, redes
 from app.agentes.herramientas import ContextoDocumentador, ids_visibles
+from app.agentes.herramientas_gerencia import exigir_admin_vigente
 from app.db import db_dependency, pool
 from app.permisos import obtener_proyecto
 from app.routers.obra import _obra as obtener_obra
 from app.routers.presupuestos import _obtener as obtener_presupuesto
-from app.security import require_user
+from app.security import require_admin, require_user
 from app.services import auditoria
 from app.services.redes import contenidos
 from app.services.tiempo import hoy_local
@@ -170,6 +171,90 @@ def _mensajes_recientes(db, empresa, conversacion):
             ORDER BY id DESC LIMIT 12""", (empresa, conversacion),
     ).fetchall()
     return list(reversed(filas))
+
+
+@router.get("/gerencia/agente")
+def historial_gerencia(user=Depends(require_admin), db: Connection = Depends(db_dependency)):
+    fila = db.execute(
+        """SELECT id FROM conversaciones
+            WHERE empresa_id=%s AND usuario_id=%s AND agente=%s AND proyecto_id IS NULL""",
+        (user["empresa_id"], user["id"], gerencia.SLUG),
+    ).fetchone()
+    conv = fila["id"] if fila else None
+    mensajes = _mensajes_recientes(db, user["empresa_id"], conv) if conv else []
+    return JSONResponse({"conversacion_id": conv, "mensajes": mensajes}, headers=_PRIVADO)
+
+
+def _conversacion_gerencia(db, user, conversacion_id):
+    alcance = (user["empresa_id"], user["id"], gerencia.SLUG)
+    if conversacion_id is None:
+        fila = db.execute(
+            """INSERT INTO conversaciones(empresa_id,usuario_id,agente) VALUES (%s,%s,%s)
+               ON CONFLICT (empresa_id,usuario_id,agente) WHERE proyecto_id IS NULL
+               DO UPDATE SET agente=excluded.agente RETURNING id""", alcance,
+        ).fetchone()
+    else:
+        fila = db.execute(
+            """SELECT id FROM conversaciones WHERE empresa_id=%s AND usuario_id=%s AND agente=%s
+                AND proyecto_id IS NULL AND id=%s""", (*alcance, conversacion_id),
+        ).fetchone()
+        if not fila:
+            raise HTTPException(404, "Conversación no encontrada.")
+    return fila["id"]
+
+
+@router.post("/gerencia/agente")
+def preguntar_gerencia(pregunta: Pregunta, request: Request, user=Depends(check_csrf)):
+    require_admin(user)
+    mensaje = pregunta.mensaje.replace("\x00", " ").strip()
+    if not mensaje:
+        raise HTTPException(400, "Escribí una consulta.")
+    empresa = user["empresa_id"]
+    modelo = gerencia.modelo_configurado()
+    with pool().connection() as db:
+        exigir_admin_vigente(db, user, bloquear=True)
+        conv = _conversacion_gerencia(db, user, pregunta.conversacion_id)
+        recientes = db.execute(
+            """SELECT count(*) AS cantidad FROM agent_runs WHERE empresa_id=%s AND conversacion_id=%s
+                AND creado_en>=now()-interval '1 hour'""", (empresa, conv),
+        ).fetchone()["cantidad"]
+        if recientes >= max(1, config.GERENCIA_CONSULTAS_POR_HORA):
+            raise HTTPException(429, "Alcanzaste el límite de consultas por hora del agente de Gerencia.")
+        entrada = [{"role": f["rol"], "content": f["contenido"]} for f in _mensajes_recientes(db, empresa, conv)]
+        entrada.append({"role": "user", "content": mensaje})
+        run = db.execute(
+            """INSERT INTO agent_runs(empresa_id,conversacion_id,modelo,estado)
+               VALUES (%s,%s,%s,'en_curso') RETURNING id""", (empresa, conv, modelo),
+        ).fetchone()["id"]
+
+    contexto = {clave: user[clave] for clave in ("empresa_id", "id", "sesion_version")}
+    try:
+        respuesta, uso = asyncio.run(gerencia.ejecutar(contexto, entrada, modelo))
+    except Exception as error:
+        _marcar_fallido(empresa, conv, run)
+        log.warning("El run %s de Gerencia falló (%s)", run, type(error).__name__)
+        raise HTTPException(503, "Gerencia no pudo responder. Probá de nuevo.") from None
+
+    respuesta = respuesta.replace("\x00", " ").strip()
+    try:
+        with pool().connection() as db:
+            actual = exigir_admin_vigente(db, user, bloquear=True)
+            db.execute(
+                """INSERT INTO mensajes(empresa_id,conversacion_id,rol,contenido)
+                   VALUES (%s,%s,'user',%s),(%s,%s,'assistant',%s)""",
+                (empresa, conv, mensaje, empresa, conv, respuesta),
+            )
+            db.execute(
+                """UPDATE agent_runs SET estado='hecho',tokens_entrada=%s,tokens_salida=%s
+                    WHERE empresa_id=%s AND conversacion_id=%s AND id=%s""",
+                (uso.input_tokens, uso.output_tokens, empresa, conv, run),
+            )
+            auditoria.registrar(db, actual, "agente.consulta", objeto="conversacion", objeto_id=conv,
+                                detalle={"agente": gerencia.SLUG, "run_id": run}, request=request)
+    except Exception:
+        _marcar_fallido(empresa, conv, run)
+        raise
+    return JSONResponse({"conversacion_id": conv, "respuesta": respuesta, "citas": []}, headers=_PRIVADO)
 
 
 @router.get("/presupuestos/{presupuesto_id:int}/agente")

@@ -282,6 +282,10 @@ def ejecutar(codex):
                            f"requiere autenticación OpenAI={cuenta.get('requiresOpenaiAuth')}.")
             hilo = cliente.pedir("thread/start", {
                 "cwd": str(carpeta), "sandbox": "read-only", "approvalPolicy": "on-request", "ephemeral": True,
+                "developerInstructions": (
+                    "Estás en una prueba aislada. No consultes archivos personales, el perfil de Codex ni la web. "
+                    "No llames al shell. Usá apply_patch solo para el artefacto descartable indicado en cada turno de parche."
+                ),
             })["thread"]["id"]
             tabla["Sesión por stdio"] = "Funciona: hilo temporal abierto."
             lista = cliente.pedir("skills/list", {"cwds": [str(carpeta)], "forceReload": True})

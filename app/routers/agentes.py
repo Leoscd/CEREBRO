@@ -9,7 +9,7 @@ from psycopg.types.json import Jsonb
 from pydantic import BaseModel, Field
 
 from app import config, security
-from app.agentes import aprobaciones, documentador, obra, presupuestos
+from app.agentes import aprobaciones, documentador, obra, presupuestos, redes
 from app.agentes.herramientas import ContextoDocumentador, ids_visibles
 from app.db import db_dependency, pool
 from app.permisos import obtener_proyecto
@@ -17,6 +17,7 @@ from app.routers.obra import _obra as obtener_obra
 from app.routers.presupuestos import _obtener as obtener_presupuesto
 from app.security import require_user
 from app.services import auditoria
+from app.services.redes import contenidos
 from app.services.tiempo import hoy_local
 
 router = APIRouter()
@@ -182,6 +183,33 @@ def historial_obra(codigo: str, user=Depends(require_user), db: Connection = Dep
     return _historial_agente(db, user, obtener_obra(db, user, codigo), obra)
 
 
+def _proyecto_del_contenido(db, user, codigo, cid):
+    proyecto = contenidos.proyecto_redes(db, user, codigo)
+    contenidos.obtener(db, proyecto, cid)
+    return proyecto
+
+
+@router.get("/proyecto/{codigo}/redes/{cid}/agente")
+def historial_redes(codigo: str, cid: int, user=Depends(require_user), db: Connection = Depends(db_dependency)):
+    p = _proyecto_del_contenido(db, user, codigo, cid)
+    return _historial_agente(db, user, p, redes.AgenteContenido(cid))
+
+
+@router.post("/proyecto/{codigo}/redes/{cid}/agente")
+def preguntar_redes(codigo: str, cid: int, pregunta: Pregunta, user=Depends(check_csrf)):
+    return _preguntar_agente(pregunta, user, redes.AgenteContenido(cid),
+                             lambda db: _proyecto_del_contenido(db, user, codigo, cid),
+                             "Trabajá sobre la ficha abierta. Consultá las herramientas para conocer sus datos.",
+                             config.REDES_CONSULTAS_POR_HORA)
+
+
+def _historial_visible(db, empresa, conv, agente, proyecto):
+    # El historial anterior puede contener descripciones de fotos cuya difusión se revocó.
+    if isinstance(agente, redes.AgenteContenido) and not proyecto["permite_difusion"]:
+        return []
+    return _mensajes_recientes(db, empresa, conv)
+
+
 def _historial_agente(db, user, proyecto, agente):
     empresa = user["empresa_id"]
     fila = db.execute(
@@ -191,7 +219,7 @@ def _historial_agente(db, user, proyecto, agente):
     if not fila:
         return JSONResponse({"conversacion_id": None, "mensajes": []}, headers=_PRIVADO)
     conv = fila["id"]
-    mensajes = _mensajes_recientes(db, empresa, conv)
+    mensajes = _historial_visible(db, empresa, conv, agente, proyecto)
     pendiente = db.execute(
         """SELECT id,estado_sdk FROM agent_runs WHERE empresa_id=%s AND conversacion_id=%s
             AND estado='esperando_aprobacion' ORDER BY id DESC LIMIT 1""", (empresa, conv),
@@ -223,6 +251,7 @@ def _preguntar_agente(pregunta, user, agente, resolver_proyecto, indicacion, lim
     if not mensaje:
         raise HTTPException(400, "Escribí una consulta.")
     empresa = user["empresa_id"]
+    nombre_agente = agente.SLUG.partition(":")[0]
     with pool().connection() as db:
         proyecto = resolver_proyecto(db)
         try:
@@ -233,11 +262,11 @@ def _preguntar_agente(pregunta, user, agente, resolver_proyecto, indicacion, lim
         recientes = db.execute(
             """SELECT count(*) AS cantidad FROM agent_runs r JOIN conversaciones c
                 ON c.empresa_id=r.empresa_id AND c.id=r.conversacion_id
-                WHERE r.empresa_id=%s AND c.usuario_id=%s AND c.agente=%s
-                  AND r.creado_en>=now()-interval '1 hour'""", (empresa, user["id"], agente.SLUG),
+                WHERE r.empresa_id=%s AND c.usuario_id=%s AND split_part(c.agente,':',1)=%s
+                  AND r.creado_en>=now()-interval '1 hour'""", (empresa, user["id"], nombre_agente),
         ).fetchone()["cantidad"]
         if recientes >= max(1, limite):
-            raise HTTPException(429, f"Alcanzaste el límite de consultas por hora del agente {agente.SLUG.capitalize()}.")
+            raise HTTPException(429, f"Alcanzaste el límite de consultas por hora del agente {nombre_agente.capitalize()}.")
         conv = _abrir_conversacion(db, user, proyecto, pregunta.conversacion_id, agente=agente.SLUG)
         if db.execute(
             """SELECT 1 FROM agent_runs WHERE empresa_id=%s AND conversacion_id=%s
@@ -246,7 +275,7 @@ def _preguntar_agente(pregunta, user, agente, resolver_proyecto, indicacion, lim
             raise HTTPException(409, "Resolvé la consulta pendiente antes de iniciar otra.")
         entrada = [{"role": "developer", "content": indicacion}]
         entrada.extend({"role": fila["rol"], "content": fila["contenido"]}
-                       for fila in _mensajes_recientes(db, empresa, conv))
+                       for fila in _historial_visible(db, empresa, conv, agente, proyecto))
         entrada.append({"role": "user", "content": mensaje})
         run = db.execute(
             """INSERT INTO agent_runs(empresa_id,conversacion_id,modelo,estado)

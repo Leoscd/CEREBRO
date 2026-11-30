@@ -1,11 +1,11 @@
 ---
 id: T-047
 titulo: Agente Redes
-estado: lista
+estado: en-revision
 rama: codex/T-047-agente-redes
 creada: 2026-11-27
 depende: T-046
-pr:
+pr: #71
 ---
 
 ## Objetivo
@@ -33,15 +33,19 @@ genera el carrusel. Todo lo que escribe pasa por la tarjeta de aprobación, y nu
 - Sin `MODELO_REDES` con proveedor `openai` → 503 claro, como Obra.
 
 ## Criterios de aceptación
-- [ ] CA1 Guion con modelo falso: `actualizar_texto` → pendiente; aprobar → el contenido cambia; rechazar → no cambia.
-- [ ] CA2 `guardar_guion_reel` con 100 s en total → la propuesta se rechaza (422) sin crear aprobación pendiente.
-- [ ] CA3 Proyecto sin difusión: `fotos_difundibles` → `[]`, `elegir_fotos` con cualquier id → error, `generar_carrusel` → error y nada encolado.
-- [ ] CA4 Aislamiento: contenido de otra empresa o de otro proyecto → "no encontrado"; cliente → 404.
-- [ ] `tests/test_permisos.py` sigue pasando y `python -m scripts.checks.fast` no imprime nada.
+- [x] CA1 Guion con modelo falso: `actualizar_texto` → pendiente; aprobar → el contenido cambia; rechazar → no cambia.
+- [x] CA2 `guardar_guion_reel` con 100 s en total → la propuesta se rechaza (422) sin crear aprobación pendiente.
+- [x] CA3 Proyecto sin difusión: `fotos_difundibles` → `[]`, `elegir_fotos` con cualquier id → error, `generar_carrusel` → error y nada encolado.
+- [x] CA4 Aislamiento: contenido de otra empresa o de otro proyecto → "no encontrado"; cliente → 404.
+- [x] `tests/test_permisos.py` sigue pasando y `python -m scripts.checks.fast` no imprime nada.
 
 ## Fuera de alcance
 - Generar video o audio. Leer métricas de Instagram. Borrador automático desde el cierre de sesión (M4).
 
 ## Bitácora del ejecutor
+
+La conversación identifica la ficha abierta y recupera el mismo alcance al reanudar el agente.
+Las propuestas y escrituras verifican permisos y vigencia de la difusión. Usé ambas referencias
+para el gancho inicial y el desarrollo concreto del guion. Probé el circuito con el modelo falso local.
 
 ## Dictamen del auditor

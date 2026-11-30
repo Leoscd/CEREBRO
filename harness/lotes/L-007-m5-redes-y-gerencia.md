@@ -2,8 +2,8 @@
 id: L-007
 titulo: M5 — Redes y Gerencia
 hito: M5
-estado: abierto
-etapa_activa: 2        # etapa 1 (T-045 a T-047, PRs #69-#71) mergeada el 2026-11-29
+estado: cerrado
+etapa_activa: 2        # etapa 1 (#69-#71) el 2026-11-29; etapa 2 (#73-#75) el 2026-11-30
 ---
 
 # Lote L-007 · M5 Redes y Gerencia

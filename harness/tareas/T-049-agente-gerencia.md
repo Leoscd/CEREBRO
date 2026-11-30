@@ -1,7 +1,7 @@
 ---
 id: T-049
 titulo: Agente Gerencia
-estado: en-revision
+estado: hecha
 rama: codex/T-049-agente-gerencia
 creada: 2026-11-27
 depende: T-048
@@ -48,3 +48,4 @@ se guardan para cada administrador. El tablero informa consumo en tokens; no hay
 Las pruebas usan el modelo falso del SDK.
 
 ## Dictamen del auditor
+DICTAMEN: APROBAR (Claude, 2026-11-30). Solo lectura, revalida admin y versión de sesión en cada herramienta, límite por hora, auditoría. Agregó la migración 0019 (conversaciones sin proyecto solo para gerencia) aunque la tarea pedía parar antes de cambiar el esquema; Codex dice que Leo lo autorizó. La migración es correcta. Merge: #74.

@@ -1,4 +1,4 @@
-# Recorrido en el VPS — cierre de M1, M2 y M3
+# Recorrido en el VPS — cierre de M1, M2, M3 y M5
 
 M1, M2 y M3 tienen el código completo y las pruebas en verde, pero todo lo que depende de servicios reales se probó con dobles.
 Este recorrido es lo que falta para pasarlos a `hecho` en `harness/hitos.md`. Se hace una vez, en el VPS, con datos de prueba
@@ -71,6 +71,14 @@ Tiempo estimado: 2 a 3 horas. Costo de OpenAI: centavos de dólar (unas pocas co
 2. Pedile al agente de Obra "registrá un avance del 25 % en <tarea>". **Pasa si** aparece la tarjeta, al aprobar queda en el borrador del parte y al pedir "cerrá el parte" (con lo mínimo completo) sale numerado y el PDF aparece en la carpeta Bitácora.
 3. Con el parte cerrado, pedile otra escritura. **Pasa si** responde que el parte está cerrado.
 
+## 5b. M5 — redes, Gerencia y notificaciones (clave real)
+`.env`: `MODELO_REDES` y `MODELO_GERENCIA`.
+1. En un proyecto **con** difusión autorizada, creá un carrusel con 2 fotos y generá las placas. **Pasa si** se ven las placas, descargás el kit ZIP y las PNG miden 1080×1350.
+2. Pedile al agente de Redes un texto con hashtags y un guion de reel. **Pasa si** aparece la tarjeta de aprobación y al aprobar queda guardado.
+3. Quitá la difusión del proyecto. **Pasa si** las fotos y las placas dejan de verse y el kit da 404.
+4. Entrá a Gerencia como admin y preguntale al agente "¿cuántos tokens usamos este mes?". **Pasa si** responde con el número de la tabla. Con un usuario no admin, `/gerencia` → 403.
+5. Confirmá un parte con un usuario y mirá con otro miembro del proyecto. **Pasa si** le aparece la notificación con el contador.
+
 ## 6. Aislamiento (con la segunda empresa)
 Ingresá como el admin de "Otra Empresa" y probá:
 - abrir por URL la ficha de un archivo de "Estudio Prueba" (`/archivos/<id>`, `/vista.pdf`, `/vista.svg`) → **404**;
@@ -95,5 +103,6 @@ Completá y pasámelo (o pegalo en el chat): con esto actualizo `harness/hitos.m
 | 3.6 ONLYOFFICE edición y lectura | | `ONLYOFFICE_URL_INTERNA` final: |
 | 4 Presupuestos con aprobación y Excel | | |
 | 5 Parte diario, dictado y agente de Obra | | |
+| 5b Redes, Gerencia y notificaciones | | |
 | 6 Aislamiento con otra empresa | | |
 | 7 Backup y restauración | | |

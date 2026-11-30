@@ -1,7 +1,7 @@
 ---
 id: T-050
 titulo: Notificaciones
-estado: en-revision
+estado: hecha
 rama: codex/T-050-notificaciones
 creada: 2026-11-27
 depende: T-049
@@ -52,3 +52,4 @@ en la transacción del evento. El contador se carga al abrir una página y muest
 La solicitud de aprobación se envía a quien abrió la consulta para que pueda decidir.
 
 ## Dictamen del auditor
+DICTAMEN: APROBAR (Claude, 2026-11-30). Avisos en la transacción del evento, enlaces internos validados en código y en la base, cada usuario solo ve y marca los suyos. Migración 0020. Merge: #75.

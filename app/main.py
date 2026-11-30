@@ -8,7 +8,9 @@ from fastapi.staticfiles import StaticFiles
 
 from app.db import abrir_pool, cerrar_pool
 from app.routers import redes
-from app.routers import admin, agentes, archivos, auth, busqueda, gerencia, inicio, obra, precios, presupuestos, proyectos
+from app.routers import (
+    admin, agentes, archivos, auth, busqueda, gerencia, inicio, notificaciones, obra, precios, presupuestos, proyectos,
+)
 
 
 @asynccontextmanager
@@ -36,6 +38,7 @@ app.include_router(precios.router)
 app.include_router(presupuestos.router)
 app.include_router(agentes.router)
 app.include_router(gerencia.router)
+app.include_router(notificaciones.router)
 
 
 @app.exception_handler(HTTPException)

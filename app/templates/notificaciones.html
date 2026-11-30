@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Notificaciones · {{ marca }}{% endblock %}
+{% block content %}
+<h1>Notificaciones</h1>
+{% if notificaciones_sin_leer %}
+<form action="/notificaciones/leer-todas" method="post">
+  <input type="hidden" name="csrf" value="{{ csrf_token(user.id) }}">
+  <button class="btn">Marcar todas como leídas</button>
+</form>
+{% endif %}
+{% for n in filas %}
+<article class="card">
+  <p><a href="{{ n.enlace }}">{{ n.texto }}</a></p>
+  <p class="muted">{{ n.creada_en|fecha }} · {{ 'Leída' if n.leida_en else 'Sin leer' }}</p>
+  {% if not n.leida_en %}
+  <form action="/notificaciones/{{ n.id }}/leer" method="post">
+    <input type="hidden" name="csrf" value="{{ csrf_token(user.id) }}">
+    <button class="btn small">Marcar como leída</button>
+  </form>
+  {% endif %}
+</article>
+{% else %}
+<p>{{ 'Todavía no tenés notificaciones.' if pagina == 1 else 'No hay notificaciones en esta página.' }}</p>
+{% endfor %}
+{% if pagina > 1 or hay_siguiente %}
+<nav aria-label="Páginas de notificaciones">
+  {% if pagina > 1 %}<a class="btn ghost" href="?pagina={{ pagina - 1 }}">Anterior</a>{% endif %}
+  {% if hay_siguiente %}<a class="btn ghost" href="?pagina={{ pagina + 1 }}">Siguiente</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

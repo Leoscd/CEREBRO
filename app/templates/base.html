@@ -17,6 +17,19 @@
         <a href="/admin">Administración</a>
         <a href="/gerencia">Gerencia</a>
       {% endif %}
+      <a href="/notificaciones">Notificaciones <span id="notificaciones-sin-leer">{{ notificaciones_sin_leer|default('') }}</span></a>
+      {% if notificaciones_sin_leer is not defined %}
+      <script type="module">
+        async function cargarNotificaciones() {
+          const respuesta = await fetch("/notificaciones/sin-leer", {headers: {Accept: "application/json"}});
+          if (respuesta.ok && !respuesta.redirected) {
+            const datos = await respuesta.json();
+            document.querySelector("#notificaciones-sin-leer").textContent = datos.cantidad;
+          }
+        }
+        cargarNotificaciones().catch(() => {});
+      </script>
+      {% endif %}
       <a class="muted" href="/mi-cuenta">{{ user.nombre or user.email }}</a>
       <form method="post" action="/logout" class="inline">
         <input type="hidden" name="csrf" value="{{ csrf_token(user.id) }}">

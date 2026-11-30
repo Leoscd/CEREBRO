@@ -17,7 +17,7 @@ from pydantic import BaseModel
 
 from app.db import pool
 from app.permisos import exigir, obtener_proyecto
-from app.services import auditoria
+from app.services import auditoria, notificaciones
 
 log = logging.getLogger(__name__)
 
@@ -164,6 +164,7 @@ def _guardar(registro, slug, contexto, resultado, mensaje):
                     (empresa, contexto.run_id, regla.nombre, Jsonb(argumentos), sdk_id),
                 )
             estado = "esperando_aprobacion"
+            notificaciones.aprobacion_pendiente(db, usuario, proyecto, slug)
             payload = _solicitudes(db, registro, contexto)
         else:
             salida = resultado.final_output

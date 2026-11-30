@@ -1,7 +1,7 @@
 ---
 id: T-048
 titulo: Tablero de Gerencia
-estado: lista
+estado: en-curso
 rama: codex/T-048-tablero-de-gerencia
 creada: 2026-11-27
 depende: — (etapa 1 de L-007 en main)
@@ -45,5 +45,10 @@ contra gastado, precios que subieron, uso de IA y actividad del equipo. Nadie qu
 - Agente de Gerencia (T-049). Gráficos interactivos (alcanza con tablas y barras simples en CSS). Exportar a Excel.
 
 ## Bitácora del ejecutor
+
+El presupuesto toma la última versión emitida de cada familia. El certificado suma lo emitido
+por presupuesto usando su último avance acumulado. La referencia del precio es el valor vigente al
+inicio del período o la primera cotización disponible dentro del período. El uso se mide en corridas
+y tokens. Para los atrasos se aplica el calendario y el cálculo de avance previsto del cronograma.
 
 ## Dictamen del auditor

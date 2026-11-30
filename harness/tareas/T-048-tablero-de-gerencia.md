@@ -1,11 +1,11 @@
 ---
 id: T-048
 titulo: Tablero de Gerencia
-estado: en-curso
+estado: en-revision
 rama: codex/T-048-tablero-de-gerencia
 creada: 2026-11-27
 depende: — (etapa 1 de L-007 en main)
-pr:
+pr: #73
 ---
 
 ## Objetivo
@@ -35,11 +35,11 @@ contra gastado, precios que subieron, uso de IA y actividad del equipo. Nadie qu
 - `GET /gerencia` con `require_admin`; cada cuadro con un mensaje claro si no hay datos. Sin N+1 (una consulta por cuadro o por proyecto acotado).
 
 ## Criterios de aceptación
-- [ ] CA1 Con datos de prueba: una obra con una tarea atrasada aparece primera; un presupuesto de $ 100.000 con $ 25.000 gastados muestra 25 %;
+- [x] CA1 Con datos de prueba: una obra con una tarea atrasada aparece primera; un presupuesto de $ 100.000 con $ 25.000 gastados muestra 25 %;
   un material que pasó de 1000 a 1100 centavos aparece con +10 %; las corridas y los tokens de `agent_runs` suman bien.
-- [ ] CA2 Usuario no admin → 403; cliente → 403; sin sesión → login.
-- [ ] CA3 Aislamiento: los cinco cuadros de la empresa A no incluyen nada de la empresa B (prueba con datos en ambas).
-- [ ] `tests/test_permisos.py` sigue pasando y `python -m scripts.checks.fast` no imprime nada.
+- [x] CA2 Usuario no admin → 403; cliente → 403; sin sesión → login.
+- [x] CA3 Aislamiento: los cinco cuadros de la empresa A no incluyen nada de la empresa B (prueba con datos en ambas).
+- [x] `tests/test_permisos.py` sigue pasando y `python -m scripts.checks.fast` no imprime nada.
 
 ## Fuera de alcance
 - Agente de Gerencia (T-049). Gráficos interactivos (alcanza con tablas y barras simples en CSS). Exportar a Excel.

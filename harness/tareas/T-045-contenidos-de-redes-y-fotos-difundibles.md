@@ -1,7 +1,7 @@
 ---
 id: T-045
 titulo: Contenidos de redes y fotos difundibles
-estado: en-revision
+estado: hecha
 rama: codex/T-045-contenidos-de-redes-y-fotos-difundibles
 creada: 2026-11-27
 depende: — (L-006 en main)
@@ -55,3 +55,4 @@ hashtags y las fotos elegidas. Si el cliente no autorizó la difusión, la panta
 - Las escrituras toman un bloqueo compartido del proyecto para coordinarse con cambios de autorización. Se verificaron también proyectos de empresas distintas que comparten el mismo código.
 
 ## Dictamen del auditor
+DICTAMEN: APROBAR (Claude, 2026-11-29). Sin difusión, cero fotos (también al revocar: se filtran al leer y "listo" → 409); selección validada por origen, id y sha; aislamiento y cliente → 404; auditoría en cada cambio. Calidad: el servicio importa `_tipo_de_vista` del router de archivos. Merge: #69.

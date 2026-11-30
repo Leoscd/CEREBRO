@@ -1,7 +1,7 @@
 ---
 id: T-047
 titulo: Agente Redes
-estado: en-revision
+estado: hecha
 rama: codex/T-047-agente-redes
 creada: 2026-11-27
 depende: T-046
@@ -49,3 +49,4 @@ Las propuestas y escrituras verifican permisos y vigencia de la difusión. Usé 
 para el gancho inicial y el desarrollo concreto del guion. Probé el circuito con el modelo falso local.
 
 ## Dictamen del auditor
+DICTAMEN: APROBAR (Claude, 2026-11-29). El contenido queda atado a la conversación (`redes:<id>` guardado en la base), nunca a argumentos; escrituras con aprobación y revalidación con bloqueo; guion ≤ 90 s; historial oculto si se revoca la difusión. Tocó `aprobaciones.py` más allá de "registrar" (registro por contenido), cambio acotado. Merge: #71.

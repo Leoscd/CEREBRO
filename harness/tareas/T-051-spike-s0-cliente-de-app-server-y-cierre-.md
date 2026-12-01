@@ -1,7 +1,7 @@
 ---
 id: T-051
 titulo: Spike S0 — cliente de app-server y cierre con esquema
-estado: lista
+estado: hecha
 rama: codex/T-051-spike-s0-cliente-de-app-server-y-cierre-
 creada: 2026-11-30
 depende: —
@@ -48,3 +48,4 @@ formato fijo del plan. Es la base del conector de M4; si algo de esto no funcion
 ## Bitácora del ejecutor
 
 ## Dictamen del auditor
+DICTAMEN: APROBAR (Claude, 2026-12-01). codex-cli 0.156.1: app-server por stdio funciona; pedidos de aprobación de archivos llegan al cliente (aceptar y rechazar verificados); skill del kit listada y usada; cierre válido contra el outputSchema; CODEX_HOME aislado con login propio (credenciales ignoradas por git). Autorizaciones de Leo citadas con fecha. La prueba unitaria quedó dentro del spike (no la corre CI). Merge: #77.

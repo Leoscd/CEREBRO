@@ -5,7 +5,7 @@ estado: hecha
 rama: codex/T-051-spike-s0-cliente-de-app-server-y-cierre-
 creada: 2026-11-30
 depende: —
-pr:
+pr: #77
 ---
 
 ## Objetivo

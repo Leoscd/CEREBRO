@@ -1,11 +1,11 @@
 ---
 id: T-055
 titulo: Canal WebSocket del conector
-estado: en-curso
+estado: en-revision
 rama: codex/T-055-canal-websocket-del-conector
 creada: 2026-12-02
 depende: T-054
-pr:
+pr: #84
 ---
 
 ## Objetivo

@@ -1,14 +1,22 @@
-from fastapi import APIRouter, Depends, Header, HTTPException, Request
+import logging
+from collections import deque
+from time import monotonic
+
+from fastapi import APIRouter, Depends, Header, HTTPException, Request, WebSocket, WebSocketDisconnect
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import RedirectResponse
+from psycopg.types.json import Jsonb
 from pydantic import BaseModel, Field
 
-from app.db import db_dependency
+from app import conector_hub, conector_protocolo as protocolo
+from app.db import db_dependency, pool
 from app.security import check_csrf, require_user
 from app.services import auditoria, dispositivos, limitador
 from app.templates import templates
 
 router = APIRouter()
 CUENTA = "/cuenta/dispositivos"
+log = logging.getLogger(__name__)
 
 
 class Vinculacion(BaseModel):
@@ -36,11 +44,13 @@ def codigo_dispositivo(request: Request, user=Depends(check_csrf), db=Depends(db
 
 
 @router.post(CUENTA + "/{dispositivo_id}/revocar")
-def revocar_dispositivo(dispositivo_id: int, request: Request, user=Depends(check_csrf), db=Depends(db_dependency)):
+async def revocar_dispositivo(dispositivo_id: int, request: Request, user=Depends(check_csrf),
+                              db=Depends(db_dependency)):
     if dispositivos.revocar(db, user, dispositivo_id) is None:
         raise HTTPException(404, "Dispositivo no encontrado")
     auditoria.registrar(db, user, "dispositivo.revocado", objeto="dispositivo", objeto_id=dispositivo_id, request=request)
     db.commit()
+    await conector_hub.revocar(dispositivo_id)
     return RedirectResponse(CUENTA, status_code=303)
 
 
@@ -75,3 +85,81 @@ def dispositivo_actual(authorization: str = Header(""), db=Depends(db_dependency
 @router.get("/conector/yo")
 def yo(dispositivo=Depends(dispositivo_actual)):
     return dispositivo
+
+
+def _autenticar_canal(authorization):
+    with pool().connection() as db:
+        return dispositivos.autenticar(db, authorization)
+
+
+def _contacto(dispositivo, capacidades=None):
+    alcance = (dispositivo["empresa_id"], dispositivo["usuario_id"], dispositivo["id"])
+    with pool().connection() as db:
+        return db.execute(
+            """UPDATE dispositivos d SET capacidades=coalesce(%s, capacidades), ultimo_contacto_en=now()
+               WHERE (empresa_id,usuario_id,id)=(%s,%s,%s) AND revocado_en IS NULL
+                 AND EXISTS (SELECT 1 FROM usuarios u WHERE (u.empresa_id,u.id)=(d.empresa_id,d.usuario_id)
+                             AND u.activo) RETURNING id""",
+            (Jsonb(capacidades) if capacidades is not None else None, *alcance),
+        ).fetchone() is not None
+
+
+async def _registrar_recepcion(conexion, mensaje):
+    log.info("Conector %s: recibido %s", conexion.dispositivo["id"], mensaje.tipo)
+
+
+manejadores = dict.fromkeys(("evento", "aprobacion_pedida", "sesion_fin"), _registrar_recepcion)
+
+
+@router.websocket("/conector/ws")
+async def canal(websocket: WebSocket):
+    """La PC envía Authorization: Bearer en el handshake, incluidos los reintentos."""
+    dispositivo = await run_in_threadpool(_autenticar_canal, websocket.headers.get("authorization", ""))
+    await websocket.accept()
+    if dispositivo is None:
+        await websocket.close(code=4401)
+        return
+    conexion = await conector_hub.registrar(websocket, dispositivo)
+    invalidos = deque()
+    try:
+        # Cubre una revocación en paralelo con la aceptación del handshake.
+        if not await run_in_threadpool(_contacto, dispositivo):
+            await conexion.cerrar(4401)
+            return
+        while conector_hub.vigente(conexion):
+            trama = await websocket.receive()
+            if trama["type"] == "websocket.disconnect":
+                break
+            texto = trama.get("text")
+            tamano = len(texto.encode("utf-8")) if texto is not None else len(trama.get("bytes") or b"")
+            if tamano > protocolo.MAX_BYTES:
+                await conexion.cerrar(1009)
+                break
+            try:
+                mensaje = protocolo.validar(texto) if texto is not None else None
+                if mensaje is None:
+                    raise ValueError("Se esperaba un mensaje de texto")
+            except ValueError:
+                ahora = monotonic()
+                while invalidos and invalidos[0] <= ahora - 60:
+                    invalidos.popleft()
+                invalidos.append(ahora)
+                log.warning("Mensaje inválido del conector %s", dispositivo["id"])
+                if len(invalidos) > 20:
+                    await conexion.cerrar(4400)
+                    break
+                continue
+            if not conector_hub.vigente(conexion):
+                break
+            if isinstance(mensaje, protocolo.Hola):
+                capacidades = mensaje.capacidades.model_dump(exclude_none=True)
+                if not await run_in_threadpool(_contacto, dispositivo, capacidades):
+                    await conexion.cerrar(4401)
+                    break
+                conector_hub.actualizar_capacidades(conexion, capacidades)
+            elif manejador := manejadores.get(mensaje.tipo):
+                await manejador(conexion, mensaje)
+    except WebSocketDisconnect:
+        pass
+    finally:
+        conector_hub.quitar(conexion)

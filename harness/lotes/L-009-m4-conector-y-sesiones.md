@@ -32,7 +32,7 @@ Reglas del lote:
 **PARADA 1:** PRs de T-054 a T-057 abiertos con CI en verde → pará y reportá.
 
 ## Etapa 2 — el conector en la PC (se detalla cuando la etapa 1 esté en `main`)
-Tareas previstas (el auditor las escribe con el protocolo ya fijado por T-055):
+Tareas reservadas (borrador; el auditor las escribe con el protocolo ya fijado por T-055): T-058 conector núcleo, T-059 orquestación de app-server, T-060 motor-autocad MCP, T-061 kit de agentes.
 - Conector núcleo: vinculación con código, token en el Credential Manager (`keyring`), WebSocket saliente con reconexión, `hola` con capacidades, bandeja (`pystray`), log local y pausa.
 - Orquestación de Codex app-server (desde `spikes/s0-codex/cliente.py`): `CODEX_HOME` y `config.toml` por sesión, carpetas vinculadas, aprobaciones por ID ida y vuelta,
   interrupción, cierre con `outputSchema` y subida de archivos; lista local de permitidas y confirmación local nativa para borrados.
@@ -40,6 +40,7 @@ Tareas previstas (el auditor las escribe con el protocolo ya fijado por T-055):
 - Kit de agentes: `AGENTS.md` global y por disciplina, skills migradas (5 `revit-*`, 3 de AutoCAD, documentación) y sincronización del kit con versión.
 
 ## Etapa 3 — integración y piloto (se detalla después de la etapa 2)
+Tareas reservadas (borrador): T-062 cómputo → ítems de presupuesto, T-063 piloto.
 - Cómputo de Revit o AutoCAD → ítems de presupuesto propuestos por el agente de Presupuestos (con aprobación).
 - Piloto con Leo en su PC: "armá la lámina de plantas" con la skill de Revit sobre una copia → PDF y PNG como versión, informe en la bitácora, lección propuesta;
   una escritura MCP aprobada de punta a punta; `send_code_to_revit` no disponible; un borrado pide confirmación local.

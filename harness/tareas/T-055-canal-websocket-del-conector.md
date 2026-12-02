@@ -1,11 +1,11 @@
 ---
 id: T-055
 titulo: Canal WebSocket del conector
-estado: lista
+estado: en-revision
 rama: codex/T-055-canal-websocket-del-conector
 creada: 2026-12-02
 depende: T-054
-pr:
+pr: #84
 ---
 
 ## Objetivo
@@ -48,5 +48,10 @@ usuario están conectados, con qué capacidades, y les puede mandar mensajes; si
 - Lanzar sesiones (T-056). Subir archivos (T-057). La app de la PC (etapa 2).
 
 ## Bitácora del ejecutor
+
+- 2026-12-02 · La PC manda `Authorization: Bearer` en el handshake. El canal v1 valida los mensajes y conserva el tipo del ID JSON-RPC. El receptor limita cada mensaje a 256 KiB y corta con 4400 tras más de 20 inválidos en un minuto.
+- Registro en memoria con el único worker de uvicorn. Para varios workers hace falta coordinar conexiones y revocaciones con Postgres LISTEN/NOTIFY o equivalente.
+- El segundo socket del mismo dispositivo reemplaza al anterior. La revocación corta el socket. El conector falso prueba el flujo sin abrir herramientas de escritorio.
+- El punto de enganche recibe los mensajes de sesión. Persistencia y aprobaciones entran en T-056.
 
 ## Dictamen del auditor

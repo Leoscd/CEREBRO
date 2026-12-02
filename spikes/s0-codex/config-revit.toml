@@ -1,0 +1,7 @@
+# revit.py completa command y args con la instalación local.
+[mcp_servers.revit-mcp]
+enabled_tools = [
+    "get_project_info", "get_current_view_info", "get_current_view_elements",
+    "manage_unplaced_views", "navigate_view", "create_text_note",
+]
+disabled_tools = ["send_code_to_revit"]

@@ -120,14 +120,18 @@ class Cliente:
         if metodo == "item/started":
             self.politica.observar(mensaje["params"])
         if metodo and "id" in mensaje:
-            if metodo in {"item/fileChange/requestApproval", "item/commandExecution/requestApproval"}:
-                decision = self.politica.decidir(mensaje)
-                self.enviar(respuesta(mensaje["id"], {"decision": decision}))
-                self.eventos.append(f"{metodo} → {decision}.")
-            else:
-                self.enviar({"id": mensaje["id"], "error": {"code": -32601, "message": "Método no habilitado"}})
-                self.eventos.append("Solicitud del servidor fuera del alcance → error -32601.")
+            self.atender(mensaje)
         return mensaje
+
+    def atender(self, mensaje):
+        metodo = mensaje["method"]
+        if metodo in {"item/fileChange/requestApproval", "item/commandExecution/requestApproval"}:
+            decision = self.politica.decidir(mensaje)
+            self.enviar(respuesta(mensaje["id"], {"decision": decision}))
+            self.eventos.append(f"{metodo} → {decision}.")
+        else:
+            self.enviar({"id": mensaje["id"], "error": {"code": -32601, "message": "Método no habilitado"}})
+            self.eventos.append("Solicitud del servidor fuera del alcance → error -32601.")
 
     def pedir(self, metodo, parametros):
         id_rpc = next(self.ids)

@@ -1,7 +1,7 @@
 ---
 id: T-056
 titulo: Sesiones de trabajo en el panel
-estado: lista
+estado: en-curso
 rama: codex/T-056-sesiones-de-trabajo-en-el-panel
 creada: 2026-12-02
 depende: T-055
@@ -55,5 +55,10 @@ interrumpir la sesión.
 - El cierre con informe y archivos (T-057). La app de la PC (etapa 2). Lanzar sesiones desde un agente web (`lanzar_sesion_trabajo`, después).
 
 ## Bitácora del ejecutor
+
+- 2026-12-02 · La migración 0022 liga sesión, archivo, proyecto y dispositivo con claves de empresa. La ficha y las acciones se limitan al dueño del dispositivo con escritura vigente en el proyecto.
+- El panel consulta cada dos segundos. Una sesión solo se abre en una PC propia con capacidad para la disciplina. Se muestran herramienta, destino y argumentos para solicitudes MCP de ejecución. Las formas desconocidas se rechazan automáticamente.
+- El ID de app-server se conserva como número o texto. La decisión se registra una sola vez. Si se pierde la conexión antes de entregarla, el panel avisa y el registro de la decisión se conserva.
+- La prueba abarca el inicio, los eventos, dos tipos de aprobación, la interrupción, intentos de dispositivos ajenos y el aislamiento web. El informe y los archivos corresponden a T-057.
 
 ## Dictamen del auditor

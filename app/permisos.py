@@ -129,6 +129,10 @@ def puede_escribir_en_proyecto(u: dict, proyecto: dict) -> bool:
     return es_admin(u) or proyecto.get("mi_rol") in ROLES_ESCRITURA
 
 
+def puede_lanzar_sesion(u: dict, proyecto: dict) -> bool:
+    return not es_cliente(u) and puede_escribir_en_proyecto(u, proyecto)
+
+
 def puede_aprobar_planos(u: dict, proyecto: dict) -> bool:
     return es_admin(u) or proyecto.get("mi_rol") == "dt"
 

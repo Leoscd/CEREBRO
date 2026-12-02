@@ -1,7 +1,7 @@
 ---
 id: T-054
 titulo: Dispositivos y vinculación del conector
-estado: en-revision
+estado: hecha
 rama: codex/T-054-dispositivos-y-vinculacion-del-conector
 creada: 2026-12-02
 depende: —
@@ -52,3 +52,4 @@ token propio (el servidor guarda solo su hash) que usará el conector para habla
 - Se probaron el código vencido adelantando su vencimiento en PostgreSQL, el tope de intentos y el aislamiento con clientes HTTP de prueba.
 
 ## Dictamen del auditor
+DICTAMEN: APROBAR (Claude, 2026-12-02). Código con HMAC y canje atómico en un UPDATE; token solo como SHA-256; empresa y usuario de la sesión o de la fila; revocación y canje auditados; límite de intentos. Merge: #83.

@@ -6,3 +6,5 @@ auth.py:register     # alta por invitación, sin sesión
 auth.py:forgot       # recuperación de contraseña, sin sesión
 auth.py:reset        # restablecer contraseña con token del correo
 archivos.py:callback_onlyoffice  # T-042: servidor a servidor (ONLYOFFICE), autenticado por JWT y token firmado
+conector.py:vincular  # T-054: canje del código de vinculación, sin sesión web (autentica el código)
+conector.py:subir_archivo_sesion  # T-057: subida desde la PC, autenticada con el token del dispositivo

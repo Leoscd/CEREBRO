@@ -14,7 +14,7 @@ Lo lee la barra de avance (mod `avance-gsp`) para calcular el porcentaje del pro
 | M1 | Archivos, visores, RAG de dos niveles y Documentador | 2.5 | en-curso |
 | M2 | Presupuestos y precios | 3.5 | en-curso |
 | M3 | Seguimiento de obra | 2.5 | en-curso |
-| M4 | Conector y sesiones de trabajo | 3.5 | pendiente |
+| M4 | Conector y sesiones de trabajo | 3.5 | en-curso |
 | M5 | Redes y Gerencia | 2.0 | en-curso |
 
 ## Notas de cierre

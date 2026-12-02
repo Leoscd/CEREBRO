@@ -1,11 +1,11 @@
 ---
 id: T-054
 titulo: Dispositivos y vinculación del conector
-estado: lista
+estado: en-revision
 rama: codex/T-054-dispositivos-y-vinculacion-del-conector
 creada: 2026-12-02
 depende: —
-pr:
+pr: #83
 ---
 
 ## Objetivo
@@ -46,5 +46,9 @@ token propio (el servidor guarda solo su hash) que usará el conector para habla
 - El canal WebSocket (T-055), las sesiones (T-056) y la app de la PC (etapa 2).
 
 ## Bitácora del ejecutor
+
+- 2026-12-02 · El código se muestra en la respuesta del formulario, con `Cache-Control: no-store`. Se guarda su HMAC y se canjea con un único `UPDATE`; el token de la PC se guarda como SHA-256.
+- La lista, la revocación y el canje toman la empresa y el usuario de la sesión web o de la fila vinculada. La revocación y el canje se auditan en la misma transacción.
+- Se probaron el código vencido adelantando su vencimiento en PostgreSQL, el tope de intentos y el aislamiento con clientes HTTP de prueba.
 
 ## Dictamen del auditor

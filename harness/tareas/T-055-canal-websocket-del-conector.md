@@ -1,7 +1,7 @@
 ---
 id: T-055
 titulo: Canal WebSocket del conector
-estado: en-revision
+estado: hecha
 rama: codex/T-055-canal-websocket-del-conector
 creada: 2026-12-02
 depende: T-054
@@ -55,3 +55,4 @@ usuario están conectados, con qué capacidades, y les puede mandar mensajes; si
 - El punto de enganche recibe los mensajes de sesión. Persistencia y aprobaciones entran en T-056.
 
 ## Dictamen del auditor
+DICTAMEN: APROBAR (Claude, 2026-12-02). Bearer en el handshake; protocolo v1 estricto (extra=forbid, sin NUL ni no finitos); 256 KiB por mensaje y 4400 tras ráfaga de inválidos; reemplazo de conexión por dispositivo y corte al revocar; registro en memoria documentado para un solo worker. CI no se disparó solo: se cerró y reabrió el PR. Merge: #84.

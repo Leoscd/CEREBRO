@@ -2,7 +2,7 @@
 id: L-008
 titulo: S0 — spike de riesgo de Codex (app-server, Revit, AutoCAD)
 hito: S0
-estado: abierto
+estado: cerrado        # T-051 (#77), T-052 (#79), T-053 (#80); informe en spikes/s0-codex/INFORME.md
 etapa_activa: 1
 ---
 

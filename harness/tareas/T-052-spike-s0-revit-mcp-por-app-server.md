@@ -1,11 +1,11 @@
 ---
 id: T-052
 titulo: Spike S0 — Revit MCP por app-server
-estado: lista
+estado: hecha
 rama: codex/T-052-spike-s0-revit-mcp-por-app-server
 creada: 2026-11-30
 depende: T-051
-pr:
+pr: #79
 ---
 
 ## Objetivo
@@ -49,3 +49,4 @@ No abras ni guardes archivos de Revit por tu cuenta.
 ## Bitácora del ejecutor
 
 ## Dictamen del auditor
+DICTAMEN: APROBAR (Claude, 2026-12-02). Lectura por MCP desde app-server (10 niveles, 0,05 s); las llamadas MCP piden aprobación como `mcpServer/elicitation/request` (accept/decline verificados con una sonda); `send_code_to_revit` ausente. La escritura se probó sobre el modelo original activo con autorización citada de Leo y copia de respaldo; la nota de prueba (ID 193721) quedó en la sesión de Revit sin guardar. El tramo app-server → Revit después de aprobar se probó despachando el cliente los argumentos aprobados, no de punta a punta. Merge: #79.

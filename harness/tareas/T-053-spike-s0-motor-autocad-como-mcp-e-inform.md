@@ -1,11 +1,11 @@
 ---
 id: T-053
 titulo: Spike S0 — motor AutoCAD como MCP e informe
-estado: lista
+estado: hecha
 rama: codex/T-053-spike-s0-motor-autocad-como-mcp-e-inform
 creada: 2026-11-30
 depende: T-052
-pr:
+pr: #80
 ---
 
 ## Objetivo
@@ -55,3 +55,4 @@ Pedile a Leo, y **esperá su respuesta**, que abra AutoCAD con una **copia** de 
 ## Bitácora del ejecutor
 
 ## Dictamen del auditor
+DICTAMEN: APROBAR (Claude, 2026-12-02). COM funciona por la herramienta MCP con sandbox workspace-write (46.510 entidades, igual que la referencia) y se bloquea por la consola del sandbox (WinError 5). El análisis completo del DWG grande supera 240 s en ambos caminos. INFORME.md recomienda workspace-write + herramientas MCP acotadas en el escritorio, con mapa de aprobaciones y config.toml por sesión. SketchUp queda pendiente. Merge: #80.

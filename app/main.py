@@ -9,7 +9,8 @@ from fastapi.staticfiles import StaticFiles
 from app.db import abrir_pool, cerrar_pool
 from app.routers import redes
 from app.routers import (
-    admin, agentes, archivos, auth, busqueda, gerencia, inicio, notificaciones, obra, precios, presupuestos, proyectos,
+    admin, agentes, archivos, auth, busqueda, conector, gerencia, inicio, notificaciones, obra, precios, presupuestos,
+    proyectos,
 )
 
 
@@ -27,6 +28,7 @@ app = FastAPI(
 app.mount("/static", StaticFiles(directory=str(Path(__file__).parent / "static")), name="static")
 
 app.include_router(auth.router)
+app.include_router(conector.router)
 app.include_router(inicio.router)
 app.include_router(proyectos.router)
 app.include_router(obra.router)

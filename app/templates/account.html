@@ -7,6 +7,7 @@
     <h3>Datos</h3>
     <p><strong>{{ user.nombre }}</strong><br><span class="muted">{{ user.email }}</span></p>
     <p class="muted">{{ user.empresa_nombre }} · {{ ROLES_EMPRESA[user.rol_empresa] }}</p>
+    <p><a href="/cuenta/dispositivos">Mis dispositivos</a></p>
     <h3>Segundo factor</h3>
     {% if user.totp_secret %}<p><span class="badge ok">Activo</span></p>
     {% else %}<p class="muted">Protegé tu cuenta con una app de autenticación.</p><a class="btn small" href="/mi-cuenta/2fa">Activar</a>{% endif %}

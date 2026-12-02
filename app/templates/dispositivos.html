@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Mis dispositivos · {{ marca }}{% endblock %}
+{% block content %}
+<p><a href="/mi-cuenta">Mi cuenta</a></p>
+<h1>Mis dispositivos</h1>
+<div class="card stack">
+  {% if codigo %}
+    <p>Ingresá este código en el conector en los próximos 10 minutos.</p>
+    <p class="notice"><code id="codigo-vinculacion">{{ codigo }}</code></p>
+  {% endif %}
+  <form method="post" action="/cuenta/dispositivos/codigo">
+    <input type="hidden" name="csrf" value="{{ csrf_token(user.id) }}">
+    <button class="btn">Generar código de vinculación</button>
+  </form>
+</div>
+{% if dispositivos %}
+<ul class="stack">
+  {% for dispositivo in dispositivos %}
+  <li class="card">
+    <strong>{{ dispositivo.nombre }}</strong>
+    {% if dispositivo.revocado_en %}
+      <span class="muted">Revocado {{ dispositivo.revocado_en|fecha }}</span>
+    {% else %}
+      {% if dispositivo.ultimo_contacto_en %}
+      <p class="muted">Último contacto {{ dispositivo.ultimo_contacto_en|fecha }}</p>
+      {% endif %}
+      <form method="post" action="/cuenta/dispositivos/{{ dispositivo.id }}/revocar">
+        <input type="hidden" name="csrf" value="{{ csrf_token(user.id) }}">
+        <button class="btn small">Revocar acceso</button>
+      </form>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="muted">Todavía no vinculaste un dispositivo.</p>
+{% endif %}
+{% endblock %}

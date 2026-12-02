@@ -82,7 +82,9 @@ class PoliticaEdicion:
 
 
 class ErrorRPC(RuntimeError):
-    pass
+    def __init__(self, mensaje, *, detalle=""):
+        super().__init__(mensaje)
+        self.detalle = detalle
 
 
 class Cliente:
@@ -133,15 +135,16 @@ class Cliente:
             self.enviar({"id": mensaje["id"], "error": {"code": -32601, "message": "Método no habilitado"}})
             self.eventos.append("Solicitud del servidor fuera del alcance → error -32601.")
 
-    def pedir(self, metodo, parametros):
+    def pedir(self, metodo, parametros, *, segundos=30):
         id_rpc = next(self.ids)
         self.enviar(peticion(id_rpc, metodo, parametros))
-        limite = monotonic() + 30
+        limite = monotonic() + segundos
         while True:
             mensaje = self.siguiente(limite)
             if mensaje.get("id") == id_rpc and "method" not in mensaje:
                 if "error" in mensaje:
-                    raise ErrorRPC(f"{metodo}: error RPC {mensaje['error'].get('code')}.")
+                    raise ErrorRPC(f"{metodo}: error RPC {mensaje['error'].get('code')}.",
+                                   detalle=mensaje["error"].get("message", ""))
                 self.eventos.append(f"{metodo} → respuesta.")
                 return mensaje["result"]
 

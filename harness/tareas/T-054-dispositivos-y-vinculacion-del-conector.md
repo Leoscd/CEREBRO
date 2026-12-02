@@ -1,11 +1,11 @@
 ---
 id: T-054
 titulo: Dispositivos y vinculación del conector
-estado: en-curso
+estado: en-revision
 rama: codex/T-054-dispositivos-y-vinculacion-del-conector
 creada: 2026-12-02
 depende: —
-pr:
+pr: #83
 ---
 
 ## Objetivo

@@ -1,8 +1,10 @@
 """Ordena los turnos del conector y comunica su resultado al gestor."""
 import asyncio
 import json
+import math
 import os
 import shutil
+import sys
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -11,10 +13,12 @@ from websockets.exceptions import ConnectionClosed
 
 from . import archivos
 from .aprobaciones import Aprobaciones
-from .carpetas import trabajo
+from .carpetas import dentro, trabajo
 from .codex_app_server import AppServer, ErrorRPC, binario_codex, entorno_aislado
+from .documento_activo import DocumentoActivo
 from .kit_sync import ErrorKit, sincronizar
-from .seguridad import REVIT_LECTURA, Politica, confirmar_borrado, instalar_hook
+from .mcp import motor_autocad
+from .seguridad import AUTOCAD_LECTURA, REVIT_EDICION, REVIT_LECTURA, Politica, confirmar_borrado, instalar_hook
 
 _ESQUEMA = Path(__file__).resolve().parents[2] / "app" / "sesiones" / "esquema_informe.json"
 _DISCIPLINAS = {"general", "revit", "autocad", "sketchup"}
@@ -43,7 +47,20 @@ def conforme(valor, esquema):
     return False
 
 
-def _config_sesion(carpeta, disciplina):
+def _dibujo_autocad(raiz, nombre):
+    candidatos = [raiz / nombre] if nombre else [r for r in raiz.iterdir() if r.suffix.casefold() == ".dwg"]
+    if len(candidatos) != 1 or (nombre and Path(nombre).name != nombre):
+        raise ErrorRPC("Elegí el archivo de la sesión o vinculá una carpeta con una sola copia DWG.")
+    try:
+        dibujo = dentro(raiz, candidatos[0], existe=True)
+    except (OSError, RuntimeError, ValueError):
+        raise ErrorRPC("La copia DWG elegida no está en la carpeta vinculada.") from None
+    if not dibujo.is_file() or dibujo.suffix.casefold() != ".dwg":
+        raise ErrorRPC("La copia elegida tiene que ser un archivo DWG.")
+    return dibujo
+
+
+def _config_sesion(carpeta, disciplina, raiz, nombre):
     config = _CONFIG + '\n[sandbox_workspace_write]\nnetwork_access = false\n'
     if os.name == "nt":
         config += '\n[windows]\nsandbox = "unelevated"\n'
@@ -53,21 +70,38 @@ def _config_sesion(carpeta, disciplina):
         config += '\n[mcp_servers.revit-mcp]\ndisabled_tools = ["send_code_to_revit"]\n'
         if node and index and Path(index).is_file():
             config += (f"command = {json.dumps(node)}\nargs = {json.dumps([str(Path(index).resolve())])}\n"
-                       f"enabled_tools = {json.dumps(sorted(REVIT_LECTURA))}\n")
+                       f"enabled_tools = {json.dumps(sorted(REVIT_LECTURA | REVIT_EDICION))}\n"
+                       'default_tools_approval_mode = "prompt"\n')
+            for herramienta in sorted(REVIT_LECTURA):
+                config += f'\n[mcp_servers.revit-mcp.tools.{herramienta}]\napproval_mode = "approve"\n'
         else:
             config += "enabled = false\n"
+    elif disciplina == "autocad":
+        dibujo = _dibujo_autocad(raiz, nombre)
+        motor = Path(os.environ.get("GSP_AUTOCAD_MOTOR", str(motor_autocad.MOTOR)))
+        try:
+            tope = float(os.environ.get("GSP_AUTOCAD_TOPE", motor_autocad.TOPE_SEGUNDOS))
+        except ValueError:
+            raise ErrorRPC("El tiempo máximo de AutoCAD tiene que ser un número positivo.") from None
+        if not math.isfinite(tope) or tope <= 0:
+            raise ErrorRPC("El tiempo máximo de AutoCAD tiene que ser un número positivo.")
+        programa = str(Path(motor_autocad.__file__).resolve())
+        argumentos = ["-B", programa, "servir", str(dibujo), str(carpeta), "--motor", str(motor), "--tope", str(tope)]
+        config += (f'\n[mcp_servers.motor-autocad]\ncommand = {json.dumps(sys.executable)}\n'
+                   f"args = {json.dumps(argumentos)}\nenabled_tools = {json.dumps(sorted(AUTOCAD_LECTURA))}\n"
+                   f"tool_timeout_sec = {tope + 10}\n")
     (carpeta / "config.toml").write_text(config, encoding="utf-8")
     return tomllib.loads(config)
 
 
-def _preparar(local, raiz, sesion_id, disciplina):
+def _preparar(local, raiz, sesion_id, disciplina, nombre):
     carpeta = trabajo(raiz, sesion_id)
     kit = local.ruta / "kit"
     shutil.copyfile(kit / "AGENTS.md", carpeta / "AGENTS.md")
     if disciplina != "general":
         shutil.copyfile(kit / "disciplinas" / disciplina / "AGENTS.md", carpeta / "AGENTS-disciplina.md")
     shutil.copytree(kit / "skills", carpeta / ".agents" / "skills")
-    return carpeta, _config_sesion(carpeta, disciplina)
+    return carpeta, _config_sesion(carpeta, disciplina, raiz, nombre)
 
 
 def _evento(id_, hilo, turno, clase, datos):
@@ -215,8 +249,10 @@ class Orquestador:
             if disciplina not in _DISCIPLINAS or not (token := self.credenciales.leer(config.servidor)):
                 raise ErrorRPC("La sesión no tiene disciplina o credencial válida.")
             raiz = Path(config.carpetas[codigo]).resolve(strict=True)
+            seleccionado = mensaje.get("archivo") or {}
+            nombre = seleccionado.get("nombre")
             await asyncio.to_thread(self.sincronizar_kit, self.local, config.servidor, token)
-            carpeta, ajustes = _preparar(self.local, raiz, id_, disciplina)
+            carpeta, ajustes = _preparar(self.local, raiz, id_, disciplina, nombre)
             esquema = json.loads(_ESQUEMA.read_text(encoding="utf-8"))
             casa = self.local.ruta / "codex-home"
             entorno = entorno_aislado(casa) | {"GSP_RAIZ_SESION": str(raiz), "GSP_DISCIPLINA": disciplina}
@@ -237,14 +273,28 @@ class Orquestador:
                         + f"\n\nUsá {carpeta} como carpeta de temporales y sus skills."
                     ),
                 }))["thread"]["id"]
+                documento = DocumentoActivo(rpc.pedir, hilo, raiz, nombre, log=self.log) if disciplina == "revit" else None
                 activa.aprobaciones = Aprobaciones(id_, Politica(raiz, disciplina), rpc.enviar, enviar,
-                                                   self.confirmar, log=self.log)
+                                                   self.confirmar, log=self.log,
+                                                   objetivo_mcp=documento.objetivo if documento else None)
                 contexto = json.dumps({"proyecto": proyecto, "archivo": mensaje.get("archivo")}, ensure_ascii=False)
                 turno = (await rpc.pedir("turn/start", {
                     "threadId": hilo, "input": [{"type": "text", "text": contexto + "\n" + mensaje["pedido"],
                                                 "text_elements": []}], "outputSchema": esquema,
                 }))["turn"]["id"]
-                estado, texto, uso = await self._turno(rpc, activa, id_, hilo, turno, enviar)
+                terminar_avance = asyncio.Event()
+                avance = None
+                if disciplina == "autocad":
+                    async def publicar(fase):
+                        await enviar(_evento(id_, hilo, turno, "item/mcpToolCall/progress", {"texto": fase}))
+
+                    avance = asyncio.create_task(motor_autocad.seguir_avance(carpeta, terminar_avance, publicar))
+                try:
+                    estado, texto, uso = await self._turno(rpc, activa, id_, hilo, turno, enviar)
+                finally:
+                    if avance is not None:
+                        terminar_avance.set()
+                        await avance
             if estado != "terminada":
                 await self._informar(enviar, id_, estado, hilo=hilo, turno=turno, uso=uso,
                                      error="El turno falló." if estado == "fallida" else None)
@@ -253,7 +303,6 @@ class Orquestador:
             if not conforme(informe, esquema):
                 raise ErrorRPC("El informe de salida no cumple el esquema.")
             validas, omitidas = archivos.salidas(raiz, informe["archivos_salida"])
-            seleccionado = mensaje.get("archivo") or {}
             for ruta, archivo in validas:
                 id_archivo = seleccionado.get("id") if archivo.name == seleccionado.get("nombre") else None
                 try:

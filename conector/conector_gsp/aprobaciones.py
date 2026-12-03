@@ -43,7 +43,7 @@ class Aprobaciones:
         if metodo == "item/started" and item.get("type") == "fileChange":
             self.cambios[datos.get("threadId"), datos.get("turnId"), item.get("id")] = item.get("changes")
 
-    async def _evaluar(self, metodo, datos):
+    async def _evaluar(self, metodo, datos, previo=None):
         if metodo == PARCHE:
             cambios = self.cambios.get((datos.get("threadId"), datos.get("turnId"), datos.get("itemId")))
             return self.politica.parche(cambios, datos.get("grantRoot"))
@@ -65,7 +65,7 @@ class Aprobaciones:
         revisada = self.politica.mcp(m[1], m[2], meta.get("tool_params"))
         if revisada and self.objetivo_mcp is not None:
             resumen, borrar = revisada
-            destino = await self.objetivo_mcp(m[1], m[2], resumen)
+            destino = await self.objetivo_mcp(m[1], m[2], resumen, previo)
             return (resumen | {"objetivo": destino}, borrar) if destino else None
         return revisada
 
@@ -88,7 +88,9 @@ class Aprobaciones:
         id_valido = (type(id_) is int and -(2**63) <= id_ < 2**63) or (
             isinstance(id_, str) and 0 < len(id_) <= 256 and "\x00" not in id_
         )
-        coincide = datos.get("threadId") == hilo and datos.get("turnId") == turno
+        turno_pedido = datos.get("turnId")
+        # El conector corre un solo turno por hilo. MCP puede omitir el identificador del turno.
+        coincide = datos.get("threadId") == hilo and (turno_pedido == turno or metodo == MCP and turno_pedido is None)
         if not id_valido or not coincide:
             await self._decision(id_, metodo, "decline")
             return
@@ -117,7 +119,9 @@ class Aprobaciones:
             return
         metodo, datos, resumen, borrar = pedido
         accion = "decline"
-        if respuesta.get("decision") == "accept" and (resumen, borrar) == await self._evaluar(metodo, datos):
+        if respuesta.get("decision") == "accept" and (resumen, borrar) == await self._evaluar(
+            metodo, datos, resumen.get("objetivo"),
+        ):
             objetivo = resumen.get("objetivo") or resumen.get("ruta")
             if not borrar or await asyncio.to_thread(self.confirmar, objetivo):
                 accion = "accept"

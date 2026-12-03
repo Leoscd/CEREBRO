@@ -1,11 +1,11 @@
 ---
 id: T-060
 titulo: Adaptadores CAD — motor-autocad MCP y documento activo
-estado: lista
+estado: en-revision
 rama: codex/T-060-motor-autocad-mcp-productivo
 creada: 2026-12-02
 depende: T-059
-pr:
+pr: #95
 ---
 
 ## Objetivo
@@ -37,18 +37,38 @@ y ninguna sesión de Revit o AutoCAD escribe en un documento distinto del que au
 - El `config.toml` de la sesión de AutoCAD usa este MCP (`enabled_tools=["analizar","computo"]`, `tool_timeout_sec` acorde al tope).
 
 ## Criterios de aceptación
-- [ ] CA1 Con un motor falso (script que imprime etapas y tarda): llegan notificaciones de avance; con tope corto → error de tiempo y el hijo no queda vivo;
+- [x] CA1 Con un motor falso (script que imprime etapas y tarda): llegan notificaciones de avance; con tope corto → error de tiempo y el hijo no queda vivo;
   con `notifications/cancelled` → el hijo muere y la herramienta responde cancelada.
-- [ ] CA2 Documento activo distinto del autorizado → `analizar` no se ejecuta y responde el motivo.
-- [ ] CA3 Revit: pedido de escritura con documento activo fuera de la carpeta vinculada → `decline` sin consultar al servidor si la confirmación local se rechaza;
+- [x] CA2 Documento activo distinto del autorizado → `analizar` no se ejecuta y responde el motivo.
+- [x] CA3 Revit: pedido de escritura con documento activo fuera de la carpeta vinculada → `decline` sin consultar al servidor si la confirmación local se rechaza;
   con el documento correcto → el pedido sigue a `aprobacion_pedida`.
-- [ ] CA4 En la PC con AutoCAD y una **copia** de prueba (pedile a Leo que la abra y esperá): `analizar` desde una sesión real devuelve el resumen o, si supera el tope,
+- [x] CA4 En la PC con AutoCAD y una **copia** de prueba (pedile a Leo que la abra y esperá): `analizar` desde una sesión real devuelve el resumen o, si supera el tope,
   muestra el avance y corta limpio; registrarlo en la Bitácora.
-- [ ] `tests/test_permisos.py` sigue pasando y `python -m scripts.checks.fast` no imprime nada.
+- [x] `tests/test_permisos.py` sigue pasando y `python -m scripts.checks.fast` no imprime nada.
 
 ## Fuera de alcance
 - Herramientas de escritura de AutoCAD (`generar`, `presentar`…). SketchUp. Cómputo → presupuesto (etapa 3).
 
 ## Bitácora del ejecutor
+
+- 2026-12-03 · Las pruebas simuladas comprobaron avance, límite, cancelación y terminación del proceso hijo. La prueba de Revit rechazó un modelo original sin confirmación y volvió a consultar la ruta al recibir la aprobación del gestor.
+- 2026-12-03 · Se preparó `prueba-t060.dwg` a partir de la copia de T-053 y se verificó la huella. Se pidió abrirla como dibujo activo y autorización para habilitar las dos lecturas de AutoCAD en `seguridad.py`, archivo fuera de la lista de edición de T-060.
+- 2026-12-03 · El inventario del app-server real confirmó las herramientas `analizar` y `computo` del adaptador. La sonda detectó que la codificación por defecto de Windows podía romper el inventario. Se fijó UTF-8 y se reprodujo el caso en una prueba sin AutoCAD.
+- 2026-12-03 · El esquema del app-server admite solicitudes MCP sin ID de turno. El conector las vincula al único turno del hilo y rechaza un turno distinto cuando viene informado.
+- 2026-12-03 · El adaptador conserva los avisos MCP. El conector lee el avance desde la carpeta de sesión y lo envía al panel con el mensaje de eventos existente.
+- 2026-12-03 · Una sonda sintética observó que el app-server entrega `mcp__revit_mcp__get_project_info` al control local. Se pidió autorizar que `seguridad.py` reconozca los dos nombres normalizados de CAD, además de habilitar las dos lecturas de AutoCAD.
+- 2026-12-03 · Leo respondió al pedido de autorización para ese cambio puntual en `seguridad.py`.
+
+  > segui con lo que falta
+
+  Se aplicó el ajuste a los dos nombres de servidor y a las herramientas `analizar` y `computo` de AutoCAD. T-059 ya está mergeada, así que se incorporó `main` a la rama de T-060 y ese será el destino del PR.
+- 2026-12-03 · La sonda sintética real de app-server volvió a ejecutar `revit_mcp.get_project_info` con el control activo. La herramienta recibió el identificador de progreso y completó la llamada. El app-server no reenvió el aviso al cliente. En AutoCAD, el conector transmite las etapas al panel desde la carpeta de sesión.
+- 2026-12-03 · El ensayo con el motor y el DWG ficticios reprodujo una espera en Windows antes de la primera etapa. El proceso hijo heredaba la entrada de la conexión MCP. Con su entrada separada, devolvió las cuatro etapas y generó el informe en la carpeta de la sesión.
+- 2026-12-03 · El ensayo con el panel, el conector y app-server reales, y el motor y el DWG simulados, terminó con las cuatro etapas visibles, el informe adjunto y la huella del dibujo intacta. La prueba con AutoCAD queda pendiente de la confirmación de la copia activa.
+- 2026-12-03 · Leo confirmó que abrió la copia de prueba en AutoCAD.
+
+  > ya lo abri
+
+- 2026-12-03 · AutoCAD 2024 tenía activa la ruta exacta de la copia. El ensayo se lanzó cuando la página del gestor confirmó que el conector anunció AutoCAD disponible. Extracto del panel: «Comprobando el documento activo de AutoCAD», «Dibujo verificado: 46510 entidades en el espacio modelo» y «Analizando entidades y preparando el informe». Se usó un tope de prueba de 90 s. Al vencer, la sesión terminó con un informe del motivo y la versión del DWG conservó su huella SHA-256. La consulta de procesos devolvió `ProcesosDelAnalisisRestantes=0`. Los sensores rápidos y la suite completa pasaron.
 
 ## Dictamen del auditor

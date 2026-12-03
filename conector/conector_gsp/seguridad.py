@@ -13,6 +13,8 @@ else:
 
 REVIT_LECTURA = frozenset({"get_project_info", "get_current_view_info", "export_elements_data"})
 REVIT_EDICION = frozenset({"create_text_note", "delete_elements", "purge_unused"})
+AUTOCAD_LECTURA = frozenset({"analizar", "computo"})
+_NOMBRES_CAD_DEL_HOOK = {"revit_mcp": "revit-mcp", "motor_autocad": "motor-autocad"}
 BORRADOS = frozenset({"delete_elements", "purge_unused"})
 _COMANDO = re.compile(r"(?:Get-Content|Get-ChildItem|Test-Path) -LiteralPath '([^'\r\n]+)'", re.IGNORECASE)
 _TEXTO = re.compile(
@@ -84,6 +86,9 @@ class Politica:
                 return {"herramienta": herramienta, "objetivo": str(self.raiz), "argumentos": argumentos}, (
                     herramienta in BORRADOS
                 )
+        if (self.disciplina == "autocad" and servidor == "motor-autocad"
+                and herramienta in AUTOCAD_LECTURA and not argumentos):
+            return {"herramienta": herramienta, "objetivo": str(self.raiz), "argumentos": argumentos}, False
         return None
 
 
@@ -146,6 +151,7 @@ def politica_hook(evento, raiz, disciplina):
     if isinstance(nombre, str) and nombre.startswith("mcp__"):
         _, _, herramienta = nombre.partition("mcp__")
         servidor, _, herramienta = herramienta.partition("__")
+        servidor = _NOMBRES_CAD_DEL_HOOK.get(servidor, servidor)
         return bool(politica.mcp(servidor, herramienta, datos))
     return False
 

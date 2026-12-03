@@ -1,34 +1,54 @@
 ---
 id: T-060
-titulo: motor-autocad MCP productivo
-estado: borrador   # se detalla cuando se habilite su etapa en L-009
+titulo: Adaptadores CAD — motor-autocad MCP y documento activo
+estado: lista
 rama: codex/T-060-motor-autocad-mcp-productivo
 creada: 2026-12-02
+depende: T-059
 pr:
 ---
 
 ## Objetivo
-Reservada para L-009 (ver la hoja de ruta del lote). El auditor la escribe completa cuando se habilite su etapa.
+Las sesiones de AutoCAD usan un servidor MCP propio y estable para leer y computar el dibujo, con avance, tope de tiempo y cancelación;
+y ninguna sesión de Revit o AutoCAD escribe en un documento distinto del que autorizó el usuario.
 
 ## Contexto mínimo
-<!-- Punteros, no copias: archivos, funciones, secciones de docs/PLAN.md. -->
--
+- S0: `spikes/s0-codex/motor_autocad_mcp.py` (MCP stdio con `analizar`, comprobación de la copia activa y salida acotada), `resultados/T-053.md`
+  (COM funciona por MCP; el análisis completo de un DWG grande supera 240 s) e `INFORME.md` ("Adaptadores CAD acotados", "Progreso y cancelación").
+- Log del harness (2026-12-02): en T-052 una escritura de prueba cayó en el modelo **original** activo. Regla para M4: el adaptador verifica que el
+  documento activo sea el autorizado antes de cada escritura, y nunca escribe en un original sin confirmación explícita.
+- Motor: `D:\APLICACIONES\AUTOCAD-PYTHON\motor\analizar.py` y `computo.py` (se ejecutan con su `.venv`; la carpeta no se mueve ni se edita).
+- T-059: `conector/conector_gsp/` (`sesion.py`, `aprobaciones.py`, `seguridad.py`, `config.toml` por sesión).
 
 ## Alcance
-- Tocar:
-- No tocar:
+- Tocar: `conector/conector_gsp/mcp/motor_autocad.py` (nuevo, desde el spike), `conector/conector_gsp/documento_activo.py` (nuevo), `sesion.py` y `aprobaciones.py`
+  (enganche), `conector/README.md`, `tests/test_motor_autocad_mcp.py` y `tests/test_documento_activo.py` (nuevos).
+- No tocar: `D:\APLICACIONES\AUTOCAD-PYTHON`, el complemento ni el MCP de Revit, `app/`, `spikes/`.
+
+## Diseño pedido
+- `motor_autocad.py` (MCP stdio, biblioteca estándar): herramientas **de solo lectura** `analizar` y `computo` que lanzan el motor con su `.venv` y `cwd` en su carpeta,
+  con salida en la carpeta de trabajo de la sesión. Antes de cada llamada verifica que el documento activo de AutoCAD sea el autorizado para la sesión (ruta exacta
+  recibida por argumento de arranque); si no coincide → error claro sin ejecutar. Manda `notifications/progress` por etapas del motor, respeta un tope configurable
+  (por defecto 600 s) y atiende `notifications/cancelled` matando el proceso hijo.
+- `documento_activo.py`: para Revit, antes de reenviar al servidor un pedido de aprobación de una herramienta de escritura de `revit-mcp`, consulta el documento activo
+  (por `mcpServer/tool/call` de una herramienta de lectura, como en `spikes/s0-codex/revit.py`) y lo compara con el autorizado; si no coincide → `decline` y queda en el log.
+  "Autorizado" = la carpeta vinculada de la sesión y, si la sesión vino con `archivo`, ese nombre. Si el documento activo está fuera de la carpeta vinculada, se trata como
+  **original** → `decline` salvo una confirmación local nativa explícita ("Vas a escribir en …").
+- El `config.toml` de la sesión de AutoCAD usa este MCP (`enabled_tools=["analizar","computo"]`, `tool_timeout_sec` acorde al tope).
 
 ## Criterios de aceptación
-<!-- Verificables. Cada uno se vuelve una prueba o una comprobación concreta. -->
-- [ ] CA1
-- [ ] CA2
+- [ ] CA1 Con un motor falso (script que imprime etapas y tarda): llegan notificaciones de avance; con tope corto → error de tiempo y el hijo no queda vivo;
+  con `notifications/cancelled` → el hijo muere y la herramienta responde cancelada.
+- [ ] CA2 Documento activo distinto del autorizado → `analizar` no se ejecuta y responde el motivo.
+- [ ] CA3 Revit: pedido de escritura con documento activo fuera de la carpeta vinculada → `decline` sin consultar al servidor si la confirmación local se rechaza;
+  con el documento correcto → el pedido sigue a `aprobacion_pedida`.
+- [ ] CA4 En la PC con AutoCAD y una **copia** de prueba (pedile a Leo que la abra y esperá): `analizar` desde una sesión real devuelve el resumen o, si supera el tope,
+  muestra el avance y corta limpio; registrarlo en la Bitácora.
 - [ ] `tests/test_permisos.py` sigue pasando y `python -m scripts.checks.fast` no imprime nada.
 
 ## Fuera de alcance
--
+- Herramientas de escritura de AutoCAD (`generar`, `presentar`…). SketchUp. Cómputo → presupuesto (etapa 3).
 
 ## Bitácora del ejecutor
-<!-- Codex escribe acá mientras trabaja: decisiones, supuestos, dudas, lo que no pudo hacer. -->
 
 ## Dictamen del auditor
-<!-- Claude: APROBAR / CAMBIOS / RECHAZAR + motivos. Leo: merge sí/no. -->

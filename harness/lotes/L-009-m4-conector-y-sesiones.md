@@ -39,6 +39,7 @@ Cadena (el orden importa: la orquestación usa el kit):
 | 6 | `harness/tareas/T-061-kit-de-agentes.md` | T-058 |
 | 7 | `harness/tareas/T-059-conector-orquestacion-de-codex-app-serve.md` | T-061 |
 | 8 | `harness/tareas/T-060-motor-autocad-mcp-productivo.md` | T-059 (PARADA: AutoCAD con una copia de prueba) |
+| 9 | `harness/tareas/T-064-kit-completo-skills-con-su-flujo.md` | T-060 (agregada por la auditoría de T-061) |
 
 Reglas de la etapa 2:
 - El código de la PC vive en `conector/conector_gsp/` y sus dependencias en `conector/requirements.txt`, instaladas solo en `conector/.venv`.
@@ -48,7 +49,7 @@ Reglas de la etapa 2:
 - Nunca se copia `auth.json` ni se toca el `CODEX_HOME` real del usuario. Nada se escribe en un documento original de Revit o AutoCAD.
 - Si el protocolo del servidor (`app/conector_protocolo.py`) no alcanza para algo, pará y reportá antes de cambiarlo.
 
-**PARADA 2:** PRs de T-058, T-061, T-059 y T-060 abiertos con CI en verde → pará y reportá.
+**PARADA 2:** PRs de T-058, T-061, T-059, T-060 y T-064 abiertos con CI en verde → pará y reportá.
 
 ## Etapa 3 — integración y piloto (se detalla después de la etapa 2)
 Tareas reservadas (borrador): T-062 cómputo → ítems de presupuesto, T-063 piloto.

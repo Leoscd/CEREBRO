@@ -1,7 +1,7 @@
 ---
 id: T-058
 titulo: Conector núcleo en la PC
-estado: en-revision
+estado: hecha
 rama: codex/T-058-conector-nucleo-en-la-pc
 creada: 2026-12-02
 depende: — (etapa 1 de L-009 en main)
@@ -71,3 +71,4 @@ pausar. Todavía no ejecuta sesiones: eso es T-059.
 - El servidor falso verificó el anuncio de pausa, reintentos crecientes, reemplazo por otra instancia e intercambio de mensajes v1. Instalación con versiones fijas y `pip check` sin dependencias faltantes.
 
 ## Dictamen del auditor
+DICTAMEN: APROBAR (Claude, 2026-12-03). Token solo en Credential Manager; HTTP sin redirecciones y con tope; 4401 borra el token, 4409 no entra en bucle, reconexión exponencial con jitter; pausa anunciada en `hola`. Tocó el protocolo (`pausado`) y sumó dependencias de keyring/pystray con autorización citada. Prueba real en la PC registrada. Merge: #91.

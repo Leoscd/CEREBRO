@@ -1,7 +1,7 @@
 ---
 id: T-061
 titulo: Kit de agentes
-estado: en-revision
+estado: hecha
 rama: codex/T-061-kit-de-agentes
 creada: 2026-12-02
 depende: T-058
@@ -68,3 +68,4 @@ mantiene sincronizado.
 > si
 
 ## Dictamen del auditor
+DICTAMEN: APROBAR la infraestructura (Claude, 2026-12-03): versión, ZIP con manifiesto, `GET /conector/kit` con 304, kit_sync con validación de rutas y doble SHA-256 e instalación atómica; prueba de privacidad. **El contenido quedó corto:** las skills resumen el flujo original (p. ej. `estructura-fundaciones` 166 → 12 líneas) y pierden comandos, el paso de aprobación antes de dibujar, "cuándo detenerse a preguntar" y las referencias a criterios. Se completa en T-064 antes del piloto. Dockerfile y probar_compose.sh con autorización citada. Merge: #92.

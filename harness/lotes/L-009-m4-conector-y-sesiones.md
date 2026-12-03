@@ -3,7 +3,7 @@ id: L-009
 titulo: M4 — Conector y sesiones de trabajo
 hito: M4
 estado: abierto
-etapa_activa: 1        # etapa 1 (T-054 a T-057, PRs #83, #84, #87, #88) mergeada el 2026-12-03; la etapa 2 se habilita cuando el auditor escriba T-058 a T-061
+etapa_activa: 2        # etapa 1 (#83, #84, #87, #88) mergeada el 2026-12-03; etapa 2 habilitada el 2026-12-03
 ---
 
 # Lote L-009 · M4 conector y sesiones de trabajo
@@ -31,13 +31,24 @@ Reglas del lote:
 
 **PARADA 1:** PRs de T-054 a T-057 abiertos con CI en verde → pará y reportá.
 
-## Etapa 2 — el conector en la PC (se detalla cuando la etapa 1 esté en `main`)
-Tareas reservadas (borrador; el auditor las escribe con el protocolo ya fijado por T-055): T-058 conector núcleo, T-059 orquestación de app-server, T-060 motor-autocad MCP, T-061 kit de agentes.
-- Conector núcleo: vinculación con código, token en el Credential Manager (`keyring`), WebSocket saliente con reconexión, `hola` con capacidades, bandeja (`pystray`), log local y pausa.
-- Orquestación de Codex app-server (desde `spikes/s0-codex/cliente.py`): `CODEX_HOME` y `config.toml` por sesión, carpetas vinculadas, aprobaciones por ID ida y vuelta,
-  interrupción, cierre con `outputSchema` y subida de archivos; lista local de permitidas y confirmación local nativa para borrados.
-- `motor-autocad` MCP productivo (desde `spikes/s0-codex/motor_autocad_mcp.py`): `analizar` y `computo` con progreso, tope y cancelación, y verificación del documento activo.
-- Kit de agentes: `AGENTS.md` global y por disciplina, skills migradas (5 `revit-*`, 3 de AutoCAD, documentación) y sincronización del kit con versión.
+## Etapa 2 — el conector en la PC (solo si `etapa_activa: 2`)
+Cadena (el orden importa: la orquestación usa el kit):
+| Orden | Tarea | Depende de |
+|---|---|---|
+| 5 | `harness/tareas/T-058-conector-nucleo-en-la-pc.md` | — (sale de `main`) |
+| 6 | `harness/tareas/T-061-kit-de-agentes.md` | T-058 |
+| 7 | `harness/tareas/T-059-conector-orquestacion-de-codex-app-serve.md` | T-061 |
+| 8 | `harness/tareas/T-060-motor-autocad-mcp-productivo.md` | T-059 (PARADA: AutoCAD con una copia de prueba) |
+
+Reglas de la etapa 2:
+- El código de la PC vive en `conector/conector_gsp/` y sus dependencias en `conector/requirements.txt`, instaladas solo en `conector/.venv`.
+  **Permiso de descarga:** de PyPI, con versión fija, `websockets`, `keyring`, `pystray` y `Pillow`. Nada más sin pedir permiso.
+- Las pruebas del repo (`tests/`) no importan `keyring` ni `pystray`: CI no los instala. Usan dobles y servidores falsos.
+- Las carpetas fuente (AUTOCAD-PYTHON, REVIT-MCP, REVIT-ADD-INS, chat gpt-sketchup, memorias de Claude) son **solo lectura**.
+- Nunca se copia `auth.json` ni se toca el `CODEX_HOME` real del usuario. Nada se escribe en un documento original de Revit o AutoCAD.
+- Si el protocolo del servidor (`app/conector_protocolo.py`) no alcanza para algo, pará y reportá antes de cambiarlo.
+
+**PARADA 2:** PRs de T-058, T-061, T-059 y T-060 abiertos con CI en verde → pará y reportá.
 
 ## Etapa 3 — integración y piloto (se detalla después de la etapa 2)
 Tareas reservadas (borrador): T-062 cómputo → ítems de presupuesto, T-063 piloto.

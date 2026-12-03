@@ -7,6 +7,25 @@ import sys
 import pytest
 
 
+@pytest.mark.parametrize(("disciplina", "nombre", "argumentos", "permitido"), [
+    ("autocad", "mcp__motor_autocad__analizar", {}, True),
+    ("autocad", "mcp__motor_autocad__computo", {}, True),
+    ("autocad", "mcp__motor-autocad__analizar", {}, True),
+    ("autocad", "mcp__motor_autocad__analizar", {"dibujo": "otro.dwg"}, False),
+    ("autocad", "mcp__motor_autocad__generar", {}, False),
+    ("autocad", "mcp__motor_autocad_extra__analizar", {}, False),
+    ("general", "mcp__motor_autocad__analizar", {}, False),
+    ("revit", "mcp__revit_mcp__get_project_info", {}, True),
+    ("revit", "mcp__revit_mcp__send_code_to_revit", {}, False),
+    ("revit", "mcp__motor_autocad__analizar", {}, False),
+])
+def test_control_cad_reconoce_nombres_del_app_server(tmp_path, disciplina, nombre, argumentos, permitido):
+    from conector.conector_gsp.seguridad import politica_hook
+
+    evento = {"cwd": str(tmp_path), "tool_name": nombre, "tool_input": argumentos}
+    assert politica_hook(evento, tmp_path, disciplina) is permitido
+
+
 @pytest.mark.parametrize("cancelar", [False, True])
 def test_mcp_progreso_y_final_del_proceso(tmp_path, cancelar):
     from conector.conector_gsp.mcp.motor_autocad import Motor, servir

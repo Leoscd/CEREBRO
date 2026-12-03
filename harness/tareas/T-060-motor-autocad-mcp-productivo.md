@@ -57,5 +57,11 @@ y ninguna sesión de Revit o AutoCAD escribe en un documento distinto del que au
 - 2026-12-03 · El esquema del app-server admite solicitudes MCP sin ID de turno. El conector las vincula al único turno del hilo y rechaza un turno distinto cuando viene informado.
 - 2026-12-03 · El adaptador conserva los avisos MCP. El conector lee el avance desde la carpeta de sesión y lo envía al panel con el mensaje de eventos existente.
 - 2026-12-03 · Una sonda sintética observó que el app-server entrega `mcp__revit_mcp__get_project_info` al control local. Se pidió autorizar que `seguridad.py` reconozca los dos nombres normalizados de CAD, además de habilitar las dos lecturas de AutoCAD.
+- 2026-12-03 · Leo respondió al pedido de autorización para ese cambio puntual en `seguridad.py`.
+
+  > segui con lo que falta
+
+  Se aplicó el ajuste a los dos nombres de servidor y a las herramientas `analizar` y `computo` de AutoCAD. T-059 ya está mergeada, así que se incorporó `main` a la rama de T-060 y ese será el destino del PR.
+- 2026-12-03 · La sonda sintética real de app-server volvió a ejecutar `revit_mcp.get_project_info` con el control activo. La herramienta recibió el identificador de progreso y completó la llamada. El app-server no reenvió el aviso al cliente. En AutoCAD, el conector transmite las etapas al panel desde la carpeta de sesión.
 
 ## Dictamen del auditor

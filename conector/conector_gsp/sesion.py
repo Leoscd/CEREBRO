@@ -18,7 +18,7 @@ from .codex_app_server import AppServer, ErrorRPC, binario_codex, entorno_aislad
 from .documento_activo import DocumentoActivo
 from .kit_sync import ErrorKit, sincronizar
 from .mcp import motor_autocad
-from .seguridad import REVIT_EDICION, REVIT_LECTURA, Politica, confirmar_borrado, instalar_hook
+from .seguridad import AUTOCAD_LECTURA, REVIT_EDICION, REVIT_LECTURA, Politica, confirmar_borrado, instalar_hook
 
 _ESQUEMA = Path(__file__).resolve().parents[2] / "app" / "sesiones" / "esquema_informe.json"
 _DISCIPLINAS = {"general", "revit", "autocad", "sketchup"}
@@ -88,7 +88,7 @@ def _config_sesion(carpeta, disciplina, raiz, nombre):
         programa = str(Path(motor_autocad.__file__).resolve())
         argumentos = ["-B", programa, "servir", str(dibujo), str(carpeta), "--motor", str(motor), "--tope", str(tope)]
         config += (f'\n[mcp_servers.motor-autocad]\ncommand = {json.dumps(sys.executable)}\n'
-                   f'args = {json.dumps(argumentos)}\nenabled_tools = ["analizar", "computo"]\n'
+                   f"args = {json.dumps(argumentos)}\nenabled_tools = {json.dumps(sorted(AUTOCAD_LECTURA))}\n"
                    f"tool_timeout_sec = {tope + 10}\n")
     (carpeta / "config.toml").write_text(config, encoding="utf-8")
     return tomllib.loads(config)

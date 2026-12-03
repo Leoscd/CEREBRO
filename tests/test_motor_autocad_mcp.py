@@ -1,4 +1,7 @@
 import asyncio
+import json
+import os
+import subprocess
 import sys
 
 import pytest
@@ -87,3 +90,20 @@ def test_config_autocad_publica_solo_lecturas_y_fija_la_copia(tmp_path, monkeypa
     (tmp_path / "otra.dwg").touch()
     with pytest.raises(ErrorRPC, match="una sola copia"):
         _config_sesion(carpeta, "autocad", tmp_path.resolve(), None)
+
+
+def test_el_inventario_stdio_se_emite_en_utf8(tmp_path):
+    from conector.conector_gsp.mcp import motor_autocad
+
+    python_falso = tmp_path / ".venv" / "Scripts" / "python.exe"
+    python_falso.parent.mkdir(parents=True)
+    python_falso.touch()
+    dibujo = tmp_path / "prueba.dwg"
+    dibujo.touch()
+    pedido = json.dumps({"jsonrpc": "2.0", "id": 8, "method": "tools/list"}) + "\n"
+    resultado = subprocess.run([sys.executable, "-B", motor_autocad.__file__, "servir", str(dibujo),
+                               str(tmp_path), "--motor", str(tmp_path)], input=pedido.encode(),
+                               capture_output=True, env=os.environ | {"PYTHONIOENCODING": "cp1252"},
+                               check=True, timeout=10)
+    dato = json.loads(resultado.stdout.decode("utf-8"))
+    assert "sesión" in dato["result"]["tools"][0]["description"]

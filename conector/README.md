@@ -36,4 +36,8 @@ Iniciá sesión una vez con `python -m conector_gsp login`. Abrí luego el perfi
 
 Las decisiones llegan en el panel del gestor. La lista de herramientas local se aplica antes de mostrar una aprobación. Los borrados admitidos por la herramienta requieren además una confirmación local. La sesión usa el kit instalado y deposita sus temporales en `.gsp-sesiones/<id>/` dentro de la copia vinculada.
 
-Para habilitar lecturas de Revit, configurá `GSP_REVIT_MCP_INDEX` con el archivo de entrada del MCP instalado. T-060 incorpora la verificación del documento activo antes de habilitar escrituras en ese modelo.
+Para usar Revit, configurá `GSP_REVIT_MCP_INDEX` con el archivo de entrada del MCP instalado. Cuando una escritura pide aprobación, el conector consulta el documento activo y lo vuelve a verificar al recibir la decisión. Un modelo fuera de la carpeta vinculada requiere confirmación local explícita.
+
+Para AutoCAD, abrí la copia DWG que figura en la sesión. También podés vincular una carpeta con una sola copia DWG y arrancar la sesión desde el proyecto. `analizar` deja el informe en la carpeta de la sesión y `computo` usa ese análisis para generar el Excel. Cada llamada verifica la ruta del dibujo activo y muestra su avance.
+
+El motor usa el Python instalado en `D:/APLICACIONES/AUTOCAD-PYTHON/.venv`. Si está instalado en otra carpeta, indicá esa ruta con `GSP_AUTOCAD_MOTOR`. El tope por herramienta es de 600 segundos. Podés ajustarlo con `GSP_AUTOCAD_TOPE`, en segundos.

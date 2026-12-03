@@ -1,7 +1,7 @@
 ---
 id: T-060
 titulo: Adaptadores CAD — motor-autocad MCP y documento activo
-estado: lista
+estado: en-curso
 rama: codex/T-060-motor-autocad-mcp-productivo
 creada: 2026-12-02
 depende: T-059
@@ -37,10 +37,10 @@ y ninguna sesión de Revit o AutoCAD escribe en un documento distinto del que au
 - El `config.toml` de la sesión de AutoCAD usa este MCP (`enabled_tools=["analizar","computo"]`, `tool_timeout_sec` acorde al tope).
 
 ## Criterios de aceptación
-- [ ] CA1 Con un motor falso (script que imprime etapas y tarda): llegan notificaciones de avance; con tope corto → error de tiempo y el hijo no queda vivo;
+- [x] CA1 Con un motor falso (script que imprime etapas y tarda): llegan notificaciones de avance; con tope corto → error de tiempo y el hijo no queda vivo;
   con `notifications/cancelled` → el hijo muere y la herramienta responde cancelada.
-- [ ] CA2 Documento activo distinto del autorizado → `analizar` no se ejecuta y responde el motivo.
-- [ ] CA3 Revit: pedido de escritura con documento activo fuera de la carpeta vinculada → `decline` sin consultar al servidor si la confirmación local se rechaza;
+- [x] CA2 Documento activo distinto del autorizado → `analizar` no se ejecuta y responde el motivo.
+- [x] CA3 Revit: pedido de escritura con documento activo fuera de la carpeta vinculada → `decline` sin consultar al servidor si la confirmación local se rechaza;
   con el documento correcto → el pedido sigue a `aprobacion_pedida`.
 - [ ] CA4 En la PC con AutoCAD y una **copia** de prueba (pedile a Leo que la abra y esperá): `analizar` desde una sesión real devuelve el resumen o, si supera el tope,
   muestra el avance y corta limpio; registrarlo en la Bitácora.
@@ -50,5 +50,8 @@ y ninguna sesión de Revit o AutoCAD escribe en un documento distinto del que au
 - Herramientas de escritura de AutoCAD (`generar`, `presentar`…). SketchUp. Cómputo → presupuesto (etapa 3).
 
 ## Bitácora del ejecutor
+
+- 2026-12-03 · Las pruebas simuladas comprobaron avance, límite, cancelación y terminación del proceso hijo. La prueba de Revit rechazó un modelo original sin confirmación y volvió a consultar la ruta al recibir la aprobación del gestor.
+- 2026-12-03 · Se preparó `prueba-t060.dwg` a partir de la copia de T-053 y se verificó la huella. Se pidió abrirla como dibujo activo y autorización para habilitar las dos lecturas de AutoCAD en `seguridad.py`, archivo fuera de la lista de edición de T-060.
 
 ## Dictamen del auditor

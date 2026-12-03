@@ -43,7 +43,7 @@ class Aprobaciones:
         if metodo == "item/started" and item.get("type") == "fileChange":
             self.cambios[datos.get("threadId"), datos.get("turnId"), item.get("id")] = item.get("changes")
 
-    async def _evaluar(self, metodo, datos):
+    async def _evaluar(self, metodo, datos, previo=None):
         if metodo == PARCHE:
             cambios = self.cambios.get((datos.get("threadId"), datos.get("turnId"), datos.get("itemId")))
             return self.politica.parche(cambios, datos.get("grantRoot"))
@@ -65,7 +65,7 @@ class Aprobaciones:
         revisada = self.politica.mcp(m[1], m[2], meta.get("tool_params"))
         if revisada and self.objetivo_mcp is not None:
             resumen, borrar = revisada
-            destino = await self.objetivo_mcp(m[1], m[2], resumen)
+            destino = await self.objetivo_mcp(m[1], m[2], resumen, previo)
             return (resumen | {"objetivo": destino}, borrar) if destino else None
         return revisada
 
@@ -117,7 +117,9 @@ class Aprobaciones:
             return
         metodo, datos, resumen, borrar = pedido
         accion = "decline"
-        if respuesta.get("decision") == "accept" and (resumen, borrar) == await self._evaluar(metodo, datos):
+        if respuesta.get("decision") == "accept" and (resumen, borrar) == await self._evaluar(
+            metodo, datos, resumen.get("objetivo"),
+        ):
             objetivo = resumen.get("objetivo") or resumen.get("ruta")
             if not borrar or await asyncio.to_thread(self.confirmar, objetivo):
                 accion = "accept"

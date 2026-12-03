@@ -67,7 +67,8 @@ class Motor:
 
     async def _lanzar(self, nombre, progreso):
         proceso = await self.iniciar(
-            *self.comando(nombre), cwd=self.cwd, env=self.entorno, stdout=asyncio.subprocess.PIPE,
+            *self.comando(nombre), cwd=self.cwd, env=self.entorno, stdin=asyncio.subprocess.DEVNULL,
+            stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.DEVNULL, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
         try:

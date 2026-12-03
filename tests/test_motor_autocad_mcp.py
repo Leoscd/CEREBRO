@@ -33,6 +33,7 @@ def test_mcp_progreso_y_final_del_proceso(tmp_path, cancelar):
     ejecutados = []
 
     async def iniciar(*argumentos, **opciones):
+        assert opciones["stdin"] == asyncio.subprocess.DEVNULL
         proceso = await asyncio.create_subprocess_exec(*argumentos, **opciones)
         ejecutados.append(proceso)
         return proceso

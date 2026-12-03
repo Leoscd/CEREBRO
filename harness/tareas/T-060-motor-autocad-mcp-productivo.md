@@ -63,5 +63,7 @@ y ninguna sesión de Revit o AutoCAD escribe en un documento distinto del que au
 
   Se aplicó el ajuste a los dos nombres de servidor y a las herramientas `analizar` y `computo` de AutoCAD. T-059 ya está mergeada, así que se incorporó `main` a la rama de T-060 y ese será el destino del PR.
 - 2026-12-03 · La sonda sintética real de app-server volvió a ejecutar `revit_mcp.get_project_info` con el control activo. La herramienta recibió el identificador de progreso y completó la llamada. El app-server no reenvió el aviso al cliente. En AutoCAD, el conector transmite las etapas al panel desde la carpeta de sesión.
+- 2026-12-03 · El ensayo con el motor y el DWG ficticios reprodujo una espera en Windows antes de la primera etapa. El proceso hijo heredaba la entrada de la conexión MCP. Con su entrada separada, devolvió las cuatro etapas y generó el informe en la carpeta de la sesión.
+- 2026-12-03 · El ensayo con el panel, el conector y app-server reales, y el motor y el DWG simulados, terminó con las cuatro etapas visibles, el informe adjunto y la huella del dibujo intacta. La prueba con AutoCAD queda pendiente de la confirmación de la copia activa.
 
 ## Dictamen del auditor

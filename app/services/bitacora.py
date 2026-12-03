@@ -7,7 +7,8 @@ from fastapi import HTTPException
 from app.permisos import es_cliente, proyectos_visibles_sql
 from app.services.cronograma import normalizar
 
-TIPOS = {"parte": "Parte", "nota": "Nota", "hito": "Hito", "avance": "Avance", "pedido": "Pedido"}
+TIPOS = {"parte": "Parte", "nota": "Nota", "hito": "Hito", "avance": "Avance", "pedido": "Pedido",
+         "sesion": "Sesión de trabajo"}
 
 
 def proyecto_de_obra(db, usuario, proyecto):
@@ -43,12 +44,22 @@ def bitacora(db, usuario, proyecto, desde=None, hasta=None, tipos=None):
             UNION ALL
             SELECT 'pedido',m.id,m.fecha,m.material,'/obra/seguimiento#pedidos'
               FROM pedidos_material m JOIN alcance USING(empresa_id,proyecto_id)
+            UNION ALL
+            SELECT 'sesion',s.id,s.informe_fecha,'Sesión de trabajo N.º ' || s.id,
+                   '/archivos/' || a.id || '/versiones/1/descargar'
+              FROM sesiones_trabajo s JOIN alcance USING(empresa_id,proyecto_id)
+              JOIN archivos a ON (a.empresa_id,a.proyecto_id,a.id)=(s.empresa_id,s.proyecto_id,s.informe_archivo_id)
+             WHERE s.estado='terminada' AND a.en_papelera_en IS NULL
         )
         SELECT * FROM eventos WHERE (%s::date IS NULL OR fecha >= %s) AND (%s::date IS NULL OR fecha <= %s)
           AND tipo=ANY(%s::text[]) ORDER BY fecha DESC,id DESC,tipo LIMIT 100""",
         (p["empresa_id"], p["id"], desde, desde, hasta, hasta, list(tipos or TIPOS)),
     ).fetchall()
-    return [{**fila, "enlace": f"/proyecto/{p['codigo']}{fila['destino']}"} for fila in filas]
+    raiz = f"/proyecto/{p['codigo']}"
+    return [
+        {**fila, "enlace": fila["destino"] if fila["tipo"] == "sesion" else raiz + fila["destino"]}
+        for fila in filas
+    ]
 
 
 def _confirmados(db, proyecto, hasta=None, limite=None):

@@ -1,0 +1,31 @@
+{% if sesion.informe_archivo_id %}
+<section class="card stack">
+  <h2>Informe de la sesión</h2>
+  <p><a href="/archivos/{{ sesion.informe_archivo_id }}/versiones/1/descargar">Descargar informe PDF</a></p>
+  <p>{{ sesion.informe.resumen }}</p>
+  {% for clave, titulo in (("pasos", "Pasos"), ("verificaciones", "Verificaciones"), ("pendientes", "Pendientes")) %}
+    {% if sesion.informe[clave] %}
+    <h3>{{ titulo }}</h3>
+    <ul>{% for entrada in sesion.informe[clave] %}<li>{{ entrada }}</li>{% endfor %}</ul>
+    {% endif %}
+  {% endfor %}
+  {% if sesion.informe.lecciones_propuestas %}
+    <h3>Lecciones propuestas</h3>
+    <p class="muted">Quedaron como borrador para revisión en la biblioteca.</p>
+    <ul>{% for leccion in sesion.informe.lecciones_propuestas %}<li>{{ leccion }}</li>{% endfor %}</ul>
+  {% endif %}
+</section>
+{% endif %}
+{% if archivos_subidos or archivos_del_informe %}
+<section class="card stack">
+  <h2>Archivos de salida</h2>
+  <ul>
+    {% for archivo in archivos_subidos %}
+    <li><a href="/archivos/{{ archivo.archivo_id }}/versiones/{{ archivo.numero }}/descargar">{{ archivo.nombre }}</a> · v{{ archivo.numero }}</li>
+    {% endfor %}
+    {% for archivo in archivos_del_informe if not archivo.vinculado %}
+    <li>{{ archivo.nombre }} · no subido</li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}

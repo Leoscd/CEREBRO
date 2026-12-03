@@ -87,16 +87,16 @@ def _mime_archivo(archivo: UploadFile) -> str:
 
 def _crear_version(db: Connection, user: dict, archivo_id: int, numero: int, subida: UploadFile) -> int:
     sha256, tamano = almacen.guardar(subida.file)
-    return _registrar_version(db, user, archivo_id, numero, sha256, tamano, _mime_archivo(subida))
+    return registrar_version(db, user, archivo_id, numero, sha256, tamano, _mime_archivo(subida))
 
 
-def _registrar_version(db: Connection, user: dict, archivo_id: int, numero: int,
-                       sha256: str, tamano: int, mime: str) -> int:
+def registrar_version(db: Connection, user: dict, archivo_id: int, numero: int,
+                      sha256: str, tamano: int, mime: str, *, origen: str = "subida") -> int:
     version = db.execute(
         """INSERT INTO versiones_archivo (empresa_id, archivo_id, numero, sha256, tamano_bytes, mime,
                                            origen, subida_por)
-           VALUES (%s, %s, %s, %s, %s, %s, 'subida', %s) RETURNING id""",
-        (user["empresa_id"], archivo_id, numero, sha256, tamano, mime, user["id"]),
+           VALUES (%s, %s, %s, %s, %s, %s, %s, %s) RETURNING id""",
+        (user["empresa_id"], archivo_id, numero, sha256, tamano, mime, origen, user["id"]),
     ).fetchone()
     archivo = db.execute(
         "UPDATE archivos SET version_actual_id = %s, mime = %s WHERE empresa_id = %s AND id = %s RETURNING extension",
@@ -256,7 +256,7 @@ def _guardar_callback(db, ids, evento, request):
     if repetido:
         return {"error": 0}
     numero = actual["numero"] + 1
-    nueva = _registrar_version(db, user, archivo_id, numero, sha, tamano, actual["mime"])
+    nueva = registrar_version(db, user, archivo_id, numero, sha, tamano, actual["mime"])
     db.execute("""UPDATE versiones_archivo SET derivados=derivados ||
                   jsonb_build_object('onlyoffice_base', %s::bigint, 'onlyoffice_evento', %s::text)
                   WHERE empresa_id=%s AND archivo_id=%s AND id=%s""", (base_id, huella, empresa_id, archivo_id, nueva))

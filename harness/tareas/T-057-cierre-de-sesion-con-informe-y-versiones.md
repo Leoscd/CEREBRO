@@ -1,7 +1,7 @@
 ---
 id: T-057
 titulo: Cierre de sesión con informe y versiones
-estado: lista
+estado: en-curso
 rama: codex/T-057-cierre-de-sesion-con-informe-y-versiones
 creada: 2026-12-02
 depende: T-056
@@ -52,5 +52,14 @@ del proyecto y en la búsqueda, y las lecciones propuestas esperan la aprobació
 - Cómputo → ítems de presupuesto (etapa 3). Actualizar avance de tareas del cronograma (después). La app de la PC (etapa 2).
 
 ## Bitácora del ejecutor
+
+- 2026-12-02 · La migración 0023 liga cada ruta informada a una versión subida por la misma sesión, y deja una referencia de origen en las lecciones. Un reintento de la misma salida conserva los IDs.
+- El cierre valida el esquema de S0 con el validador JSON ya instalado. Guarda el informe como PDF privado y encola el análisis y el indexado. El borrador de redes requiere difusión habilitada y un PNG disponible del proyecto.
+- Se verificaron el PDF, la búsqueda con aislamiento entre empresas y usuarios, el límite de subida y el rechazo de informes inválidos con un conector falso.
+- 2026-12-03 · Leo autorizó el ajuste de `app/services/bitacora.py` limitado a mostrar la sesión cerrada con enlace a su informe.
+
+> si te autorizo, continua
+
+- La bitácora muestra la fecha local de cierre calculada con el conversor de la aplicación y enlaza la primera versión del informe en PDF.
 
 ## Dictamen del auditor

@@ -1,11 +1,11 @@
 ---
 id: T-057
 titulo: Cierre de sesión con informe y versiones
-estado: en-curso
+estado: en-revision
 rama: codex/T-057-cierre-de-sesion-con-informe-y-versiones
 creada: 2026-12-02
 depende: T-056
-pr:
+pr: #88
 ---
 
 ## Objetivo

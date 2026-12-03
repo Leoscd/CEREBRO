@@ -15,6 +15,7 @@ from types import SimpleNamespace
 MOTOR = Path("D:/APLICACIONES/AUTOCAD-PYTHON")
 TOPE_SEGUNDOS = 600
 LIMITE_TEXTO = 4000
+_AVANCE = ".avance-autocad"
 _DESCRIPCIONES = {
     "analizar": "Analiza la copia activa y deja el informe en la carpeta de la sesión.",
     "computo": "Calcula el cómputo de la copia activa a partir del análisis de esta sesión.",
@@ -28,6 +29,32 @@ def _mensaje(error):
 def _resultado(datos):
     return {"isError": not datos.get("ok"),
             "content": [{"type": "text", "text": json.dumps(datos, ensure_ascii=False)}]}
+
+
+def registrar_avance(carpeta, fase):
+    ruta = carpeta / _AVANCE
+    if ruta.is_symlink():
+        raise ValueError("El avance de AutoCAD no puede redirigirse.")
+    with ruta.open("a", encoding="utf-8") as registro:
+        registro.write(" ".join(fase.split())[:200] + "\n")
+
+
+async def seguir_avance(carpeta, terminado, enviar):
+    ruta = carpeta / _AVANCE
+    posicion = 0
+    while True:
+        if ruta.is_file() and not ruta.is_symlink():
+            with ruta.open("rb") as registro:
+                registro.seek(posicion)
+                while (linea := registro.readline(1024)).endswith(b"\n"):
+                    posicion = registro.tell()
+                    await enviar(linea.decode("utf-8").rstrip())
+        if terminado.is_set():
+            return
+        try:
+            await asyncio.wait_for(terminado.wait(), timeout=0.2)
+        except TimeoutError:
+            pass
 
 
 class Motor:
@@ -94,7 +121,7 @@ def _inventario():
     ]
 
 
-async def servir(leer, enviar, motor):
+async def servir(leer, enviar, motor, *, registrar=None):
     activas = {}
 
     def responder(id_, resultado):
@@ -106,6 +133,8 @@ async def servir(leer, enviar, motor):
         def progreso(fase):
             nonlocal cantidad
             cantidad += 1
+            if registrar is not None:
+                registrar(fase)
             if token is not None:
                 enviar({"jsonrpc": "2.0", "method": "notifications/progress",
                         "params": {"progressToken": token, "progress": cantidad, "message": fase}})
@@ -266,7 +295,8 @@ def main():
     def comando(nombre):
         return [str(python), "-B", str(Path(__file__).resolve()), nombre, str(dibujo), str(salida)]
 
-    asyncio.run(servir(_leer, _escribir, Motor(comando, base, args.tope, entorno=entorno)))
+    asyncio.run(servir(_leer, _escribir, Motor(comando, base, args.tope, entorno=entorno),
+                       registrar=lambda fase: registrar_avance(salida, fase)))
 
 
 if __name__ == "__main__":

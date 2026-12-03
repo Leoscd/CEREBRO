@@ -107,3 +107,27 @@ def test_el_inventario_stdio_se_emite_en_utf8(tmp_path):
                                check=True, timeout=10)
     dato = json.loads(resultado.stdout.decode("utf-8"))
     assert "sesión" in dato["result"]["tools"][0]["description"]
+
+
+def test_el_conector_puede_leer_el_avance_sin_el_evento_de_codex(tmp_path):
+    from conector.conector_gsp.mcp.motor_autocad import registrar_avance, seguir_avance
+
+    async def prueba():
+        recibidas = []
+        avisado = asyncio.Event()
+        terminado = asyncio.Event()
+
+        async def enviar(fase):
+            recibidas.append(fase)
+            avisado.set()
+
+        lectura = asyncio.create_task(seguir_avance(tmp_path, terminado, enviar))
+        registrar_avance(tmp_path, "Leyendo metadatos")
+        await asyncio.wait_for(avisado.wait(), timeout=2)
+        assert recibidas == ["Leyendo metadatos"]
+        registrar_avance(tmp_path, "Informe listo")
+        terminado.set()
+        await lectura
+        assert recibidas == ["Leyendo metadatos", "Informe listo"]
+
+    asyncio.run(prueba())

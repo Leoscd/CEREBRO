@@ -220,8 +220,6 @@ class Orquestador:
                 uso = _tokens(datos)
             elif metodo == "item/agentMessage/delta":
                 await enviar(_evento(id_, hilo, turno, metodo, {"texto": datos.get("delta", "")}))
-            elif metodo == "item/mcpToolCall/progress":
-                await enviar(_evento(id_, hilo, turno, metodo, {"texto": datos.get("message", "")}))
             elif metodo in ("item/started", "item/completed"):
                 if metodo == "item/completed" and item.get("type") == "agentMessage":
                     texto = item.get("text", "")
@@ -284,7 +282,19 @@ class Orquestador:
                     "threadId": hilo, "input": [{"type": "text", "text": contexto + "\n" + mensaje["pedido"],
                                                 "text_elements": []}], "outputSchema": esquema,
                 }))["turn"]["id"]
-                estado, texto, uso = await self._turno(rpc, activa, id_, hilo, turno, enviar)
+                terminar_avance = asyncio.Event()
+                avance = None
+                if disciplina == "autocad":
+                    async def publicar(fase):
+                        await enviar(_evento(id_, hilo, turno, "item/mcpToolCall/progress", {"texto": fase}))
+
+                    avance = asyncio.create_task(motor_autocad.seguir_avance(carpeta, terminar_avance, publicar))
+                try:
+                    estado, texto, uso = await self._turno(rpc, activa, id_, hilo, turno, enviar)
+                finally:
+                    if avance is not None:
+                        terminar_avance.set()
+                        await avance
             if estado != "terminada":
                 await self._informar(enviar, id_, estado, hilo=hilo, turno=turno, uso=uso,
                                      error="El turno falló." if estado == "fallida" else None)

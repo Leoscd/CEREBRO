@@ -44,7 +44,7 @@ y ninguna sesión de Revit o AutoCAD escribe en un documento distinto del que au
   con el documento correcto → el pedido sigue a `aprobacion_pedida`.
 - [ ] CA4 En la PC con AutoCAD y una **copia** de prueba (pedile a Leo que la abra y esperá): `analizar` desde una sesión real devuelve el resumen o, si supera el tope,
   muestra el avance y corta limpio; registrarlo en la Bitácora.
-- [ ] `tests/test_permisos.py` sigue pasando y `python -m scripts.checks.fast` no imprime nada.
+- [x] `tests/test_permisos.py` sigue pasando y `python -m scripts.checks.fast` no imprime nada.
 
 ## Fuera de alcance
 - Herramientas de escritura de AutoCAD (`generar`, `presentar`…). SketchUp. Cómputo → presupuesto (etapa 3).
@@ -55,5 +55,7 @@ y ninguna sesión de Revit o AutoCAD escribe en un documento distinto del que au
 - 2026-12-03 · Se preparó `prueba-t060.dwg` a partir de la copia de T-053 y se verificó la huella. Se pidió abrirla como dibujo activo y autorización para habilitar las dos lecturas de AutoCAD en `seguridad.py`, archivo fuera de la lista de edición de T-060.
 - 2026-12-03 · El inventario del app-server real confirmó las herramientas `analizar` y `computo` del adaptador. La sonda detectó que la codificación por defecto de Windows podía romper el inventario. Se fijó UTF-8 y se reprodujo el caso en una prueba sin AutoCAD.
 - 2026-12-03 · El esquema del app-server admite solicitudes MCP sin ID de turno. El conector las vincula al único turno del hilo y rechaza un turno distinto cuando viene informado.
+- 2026-12-03 · El adaptador conserva los avisos MCP. El conector lee el avance desde la carpeta de sesión y lo envía al panel con el mensaje de eventos existente.
+- 2026-12-03 · Una sonda sintética observó que el app-server entrega `mcp__revit_mcp__get_project_info` al control local. Se pidió autorizar que `seguridad.py` reconozca los dos nombres normalizados de CAD, además de habilitar las dos lecturas de AutoCAD.
 
 ## Dictamen del auditor

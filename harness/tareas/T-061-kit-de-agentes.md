@@ -1,11 +1,11 @@
 ---
 id: T-061
 titulo: Kit de agentes
-estado: en-curso
+estado: en-revision
 rama: codex/T-061-kit-de-agentes
 creada: 2026-12-02
 depende: T-058
-pr:
+pr: #92
 ---
 
 ## Objetivo

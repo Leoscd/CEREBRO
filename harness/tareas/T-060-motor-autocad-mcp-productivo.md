@@ -1,11 +1,11 @@
 ---
 id: T-060
 titulo: Adaptadores CAD — motor-autocad MCP y documento activo
-estado: en-curso
+estado: en-revision
 rama: codex/T-060-motor-autocad-mcp-productivo
 creada: 2026-12-02
 depende: T-059
-pr:
+pr: #95
 ---
 
 ## Objetivo

@@ -63,4 +63,8 @@ mantiene sincronizado.
 
 > si dale
 
+- 2026-12-03 · El smoke de GitHub detectó que su contexto de construcción temporal omitía `kit-agentes/`. Leo autorizó ajustar únicamente la línea de copia de `scripts/probar_compose.sh` que prepara ese contexto.
+
+> si
+
 ## Dictamen del auditor

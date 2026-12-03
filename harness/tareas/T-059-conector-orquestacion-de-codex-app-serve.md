@@ -1,11 +1,11 @@
 ---
 id: T-059
 titulo: Conector — orquestación de Codex app-server
-estado: en-curso
+estado: en-revision
 rama: codex/T-059-conector-orquestacion-de-codex-app-serve
 creada: 2026-12-02
 depende: T-061
-pr:
+pr: #93
 ---
 
 ## Objetivo

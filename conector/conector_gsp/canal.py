@@ -24,7 +24,7 @@ async def sin_sesiones(mensaje, enviar):
 
 class Canal:
     def __init__(self, config, credenciales, capacidades, *, despachar=sin_sesiones,
-                 log=LOG, esperar=None, jitter=random.uniform):
+                 log=LOG, esperar=None, jitter=random.uniform, al_conectar=None, al_desconectar=None):
         self.config = config
         self.credenciales = credenciales
         self.capacidades = capacidades
@@ -37,6 +37,8 @@ class Canal:
         self._loop = None
         self._esperar = esperar or self._esperar_reintento
         self._jitter = jitter
+        self.al_conectar = al_conectar
+        self.al_desconectar = al_desconectar
 
     def _publicar(self, estado):
         if estado != self.estado:
@@ -88,6 +90,8 @@ class Canal:
             if self._detenido:
                 await socket.close()
                 return
+            if self.al_conectar is not None:
+                await self.al_conectar(token)
             await self._hola(enviar)
 
     async def _recibir(self, texto, enviar):
@@ -134,6 +138,8 @@ class Canal:
             finally:
                 control.cancel()
                 await asyncio.gather(control, return_exceptions=True)
+                if self.al_desconectar is not None:
+                    await self.al_desconectar()
 
     async def ejecutar(self):
         self._loop = asyncio.get_running_loop()

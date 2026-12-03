@@ -1,11 +1,11 @@
 ---
 id: T-059
 titulo: Conector — orquestación de Codex app-server
-estado: lista
+estado: en-revision
 rama: codex/T-059-conector-orquestacion-de-codex-app-serve
 creada: 2026-12-02
 depende: T-061
-pr:
+pr: #93
 ---
 
 ## Objetivo
@@ -47,18 +47,22 @@ palabra, y al terminar sube los archivos de salida y cierra con el informe.
 - Pausado (T-058) → no acepta sesiones nuevas.
 
 ## Criterios de aceptación
-- [ ] CA1 Con un app-server falso (script Python que habla el JSON-RPC del spike) y el WebSocket falso de T-058: `sesion_iniciar` → eventos → `aprobacion_pedida`
+- [x] CA1 Con un app-server falso (script Python que habla el JSON-RPC del spike) y el WebSocket falso de T-058: `sesion_iniciar` → eventos → `aprobacion_pedida`
   con el mismo `pedido_id`; `accept` del servidor → app-server recibe la respuesta correcta para cada uno de los tres tipos de pedido.
-- [ ] CA2 Herramienta fuera de la lista local → `decline` sin mensaje al servidor; borrado aceptado por el servidor pero rechazado en la confirmación local → `decline`.
-- [ ] CA3 Un `archivos_salida` fuera de la carpeta vinculada (o un enlace que apunta afuera) no se sube y se informa; los de adentro se suben con su `ruta`.
-- [ ] CA4 Interrumpir y la caída de app-server terminan con `sesion_fin` `interrumpida` / `fallida`.
-- [ ] CA5 En la PC, contra el servidor de desarrollo y con el Codex real: una sesión `general` que crea un archivo de texto en una carpeta de prueba vinculada,
+- [x] CA2 Herramienta fuera de la lista local → `decline` sin mensaje al servidor; borrado aceptado por el servidor pero rechazado en la confirmación local → `decline`.
+- [x] CA3 Un `archivos_salida` fuera de la carpeta vinculada (o un enlace que apunta afuera) no se sube y se informa; los de adentro se suben con su `ruta`.
+- [x] CA4 Interrumpir y la caída de app-server terminan con `sesion_fin` `interrumpida` / `fallida`.
+- [x] CA5 En la PC, contra el servidor de desarrollo y con el Codex real: una sesión `general` que crea un archivo de texto en una carpeta de prueba vinculada,
   con la aprobación hecha desde el panel, termina con la versión subida y el informe en la Bitácora (registrarlo en la Bitácora con capturas o extractos del log).
-- [ ] `tests/test_permisos.py` sigue pasando y `python -m scripts.checks.fast` no imprime nada.
+- [x] `tests/test_permisos.py` sigue pasando y `python -m scripts.checks.fast` no imprime nada.
 
 ## Fuera de alcance
 - `motor-autocad` productivo y la verificación del documento activo (T-060). Cómputo → presupuesto y piloto con Revit (etapa 3).
 
 ## Bitácora del ejecutor
+
+- 2026-12-03 · La consulta inicial de ayuda de la CLI intentó usar temporales del perfil real. El entorno bloqueó la creación y la limpieza. La generación del esquema de app-server se ejecutó después con un perfil aislado, sin usar credenciales.
+- 2026-12-03 · Windows, Codex CLI 0.156.1 y gestor demo local. El perfil aislado tenía `PreToolUse` habilitado y confiable. La prueba usó la misma solicitud de aprobación que dispara el panel para autorizar únicamente `verificacion-t059.txt`. Extracto de verificación: `aprobacion=true`, `estado=terminada`, `archivo_local=true`, `version_subida=true`, `informe_en_bitacora=true`. Se comprobó el contenido descargado de la versión y que el enlace de Bitácora devolviera el PDF del turno.
+- 2026-12-03 · La prueba real confirmó que `PreToolUse` recibe el comando sin los parámetros de aprobación y que el RPC de Windows presenta el comando envuelto en PowerShell. Se valida la instrucción literal y se responde con la aprobación de una ejecución. Revit conserva solo las herramientas de lectura habilitadas hasta que T-060 incorpore el control del documento activo.
 
 ## Dictamen del auditor

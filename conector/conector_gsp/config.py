@@ -1,7 +1,7 @@
 """Preferencias locales. El token se administra por separado."""
 import json
 import os
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from urllib.parse import urlsplit, urlunsplit
@@ -29,6 +29,7 @@ def normalizar_servidor(url):
 class Config:
     servidor: str
     nombre: str
+    carpetas: dict[str, str] = field(default_factory=dict)
 
     def __post_init__(self):
         object.__setattr__(self, "servidor", normalizar_servidor(self.servidor))
@@ -36,6 +37,9 @@ class Config:
         if not nombre or len(nombre) > 120 or not nombre.isprintable():
             raise ValueError("Ingresá un nombre de equipo de hasta 120 caracteres.")
         object.__setattr__(self, "nombre", nombre)
+        if (not isinstance(self.carpetas, dict)
+                or any(not isinstance(k, str) or not isinstance(v, str) for k, v in self.carpetas.items())):
+            raise ValueError("Las carpetas vinculadas no tienen un formato válido.")
 
     @property
     def websocket(self):
@@ -60,7 +64,19 @@ class ConfigLocal:
             return None
         if not isinstance(datos, dict) or any(not isinstance(datos.get(k), str) for k in ("servidor", "nombre")):
             raise ValueError("La configuración del conector no es válida.")
-        return Config(datos["servidor"], datos["nombre"])
+        return Config(datos["servidor"], datos["nombre"], datos.get("carpetas", {}))
+
+    def vincular_carpeta(self, codigo, ruta):
+        codigo = codigo.strip()
+        if not codigo or len(codigo) > 100 or not codigo.isprintable():
+            raise ValueError("Ingresá el código del proyecto.")
+        carpeta = Path(ruta).resolve(strict=True)
+        if not carpeta.is_dir() or carpeta == carpeta.parent:
+            raise ValueError("Elegí una carpeta de proyecto específica.")
+        config = self.leer()
+        if config is None:
+            raise ValueError("Vinculá primero este equipo al gestor.")
+        self.guardar(replace(config, carpetas=config.carpetas | {codigo: str(carpeta)}))
 
     def guardar(self, config):
         self.ruta.mkdir(parents=True, exist_ok=True)

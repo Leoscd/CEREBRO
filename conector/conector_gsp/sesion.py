@@ -1,0 +1,280 @@
+"""Ordena los turnos del conector y comunica su resultado al gestor."""
+import asyncio
+import json
+import os
+import shutil
+import tomllib
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from websockets.exceptions import ConnectionClosed
+
+from . import archivos
+from .aprobaciones import Aprobaciones
+from .carpetas import trabajo
+from .codex_app_server import AppServer, ErrorRPC, binario_codex, entorno_aislado
+from .kit_sync import ErrorKit, sincronizar
+from .seguridad import REVIT_LECTURA, Politica, confirmar_borrado, instalar_hook
+
+_ESQUEMA = Path(__file__).resolve().parents[2] / "app" / "sesiones" / "esquema_informe.json"
+_DISCIPLINAS = {"general", "revit", "autocad", "sketchup"}
+_CONFIG = (
+    'sandbox_mode = "workspace-write"\n'
+    'approval_policy = "on-request"\n'
+    'approvals_reviewer = "user"\n'
+    'web_search = "disabled"\n'
+    'cli_auth_credentials_store = "file"\n'
+    'allow_login_shell = false\n'
+)
+
+
+def conforme(valor, esquema):
+    """Comprueba los tipos y restricciones usados por el esquema del informe."""
+    tipo = esquema["type"]
+    if tipo == "string":
+        return isinstance(valor, str) and "\x00" not in valor
+    if tipo == "array":
+        return isinstance(valor, list) and all(conforme(v, esquema["items"]) for v in valor)
+    if tipo == "object":
+        props = esquema["properties"]
+        return (isinstance(valor, dict) and set(esquema["required"]) <= valor.keys()
+                and (esquema.get("additionalProperties", True) or valor.keys() <= props.keys())
+                and all(conforme(valor[k], props[k]) for k in valor.keys() & props.keys()))
+    return False
+
+
+def _config_sesion(carpeta, disciplina):
+    config = _CONFIG + '\n[sandbox_workspace_write]\nnetwork_access = false\n'
+    if os.name == "nt":
+        config += '\n[windows]\nsandbox = "unelevated"\n'
+    if disciplina == "revit":
+        index = os.environ.get("GSP_REVIT_MCP_INDEX")
+        node = shutil.which("node")
+        config += '\n[mcp_servers.revit-mcp]\ndisabled_tools = ["send_code_to_revit"]\n'
+        if node and index and Path(index).is_file():
+            config += (f"command = {json.dumps(node)}\nargs = {json.dumps([str(Path(index).resolve())])}\n"
+                       f"enabled_tools = {json.dumps(sorted(REVIT_LECTURA))}\n")
+        else:
+            config += "enabled = false\n"
+    (carpeta / "config.toml").write_text(config, encoding="utf-8")
+    return tomllib.loads(config)
+
+
+def _preparar(local, raiz, sesion_id, disciplina):
+    carpeta = trabajo(raiz, sesion_id)
+    kit = local.ruta / "kit"
+    shutil.copyfile(kit / "AGENTS.md", carpeta / "AGENTS.md")
+    if disciplina != "general":
+        shutil.copyfile(kit / "disciplinas" / disciplina / "AGENTS.md", carpeta / "AGENTS-disciplina.md")
+    shutil.copytree(kit / "skills", carpeta / ".agents" / "skills")
+    return carpeta, _config_sesion(carpeta, disciplina)
+
+
+def _evento(id_, hilo, turno, clase, datos):
+    salida = json.dumps(datos, ensure_ascii=False)
+    if len(salida.encode()) > 12 * 1024:
+        datos = {"texto": salida[:1800], "recortado": True}
+    return {"v": 1, "tipo": "evento", "sesion_id": id_, "thread_id": hilo, "turn_id": turno,
+            "clase": clase, "datos": datos}
+
+
+def _tokens(datos):
+    total = (datos.get("tokenUsage") or {}).get("total") or {}
+    valores = (total.get("inputTokens", 0), total.get("outputTokens", 0))
+    return tuple(v if type(v) is int and 0 <= v < 2**63 else 0 for v in valores)
+
+
+@dataclass
+class _Sesion:
+    interrupcion: asyncio.Event = field(default_factory=asyncio.Event)
+    aprobaciones: Aprobaciones | None = None
+    tarea: asyncio.Task | None = None
+    respuestas: set = field(default_factory=set)
+
+
+class Orquestador:
+    def __init__(self, local, credenciales, log, *, iniciar_app=None, sincronizar_kit=sincronizar,
+                 subir=archivos.subir, confirmar=confirmar_borrado):
+        self.local = local
+        self.credenciales = credenciales
+        self.log = log
+        self.iniciar_app = iniciar_app or AppServer.iniciar
+        self.sincronizar_kit = sincronizar_kit
+        self.subir = subir
+        self.confirmar = confirmar
+        self.activas = {}
+
+    async def al_conectar(self, token):
+        config = self.local.leer()
+        if config:
+            try:
+                await asyncio.to_thread(self.sincronizar_kit, self.local, config.servidor, token)
+            except (ErrorKit, OSError):
+                self.log.info("No se pudo actualizar el kit antes de anunciar el equipo.")
+
+    async def _informar(self, enviar, id_, estado, *, error=None, informe=None, uso=(0, 0), hilo=None, turno=None):
+        await enviar({"v": 1, "tipo": "sesion_fin", "sesion_id": id_, "estado": estado, "error": error,
+                      "informe": informe, "tokens_entrada": uso[0], "tokens_salida": uso[1],
+                      "thread_id": hilo, "turn_id": turno})
+
+    async def despachar(self, mensaje, enviar):
+        id_, tipo = mensaje["sesion_id"], mensaje["tipo"]
+        activa = self.activas.get(id_)
+        if tipo == "sesion_iniciar":
+            if activa is not None:
+                return
+            if self.activas:
+                await self._informar(enviar, id_, "fallida", error="Ya hay una sesión en curso en esta PC.")
+                return
+            activa = _Sesion()
+            self.activas[id_] = activa
+            activa.tarea = asyncio.create_task(self._ejecutar(id_, activa, mensaje, enviar))
+        elif activa is not None and tipo == "sesion_interrumpir":
+            activa.interrupcion.set()
+        elif activa is not None and tipo == "aprobacion_respuesta" and activa.aprobaciones is not None:
+            async def decidir():
+                try:
+                    await activa.aprobaciones.responder(mensaje)
+                except ErrorRPC:
+                    self.log.info("La sesión cerró antes de recibir la decisión.")
+
+            tarea = asyncio.create_task(decidir())
+            activa.respuestas.add(tarea)
+            tarea.add_done_callback(activa.respuestas.discard)
+
+    async def desconectar(self):
+        tareas = [a.tarea for a in self.activas.values()]
+        for tarea in tareas:
+            tarea.cancel()
+        await asyncio.gather(*tareas, return_exceptions=True)
+
+    async def _siguiente(self, rpc, interrupcion):
+        evento = asyncio.create_task(rpc.siguiente())
+        detenido = asyncio.create_task(interrupcion.wait())
+        try:
+            await asyncio.wait({evento, detenido}, return_when=asyncio.FIRST_COMPLETED)
+            return None if interrupcion.is_set() else evento.result()
+        finally:
+            for tarea in (evento, detenido):
+                if not tarea.done():
+                    tarea.cancel()
+            await asyncio.gather(evento, detenido, return_exceptions=True)
+
+    async def _turno(self, rpc, activa, id_, hilo, turno, enviar):
+        texto, uso = "", (0, 0)
+        while True:
+            mensaje = await self._siguiente(rpc, activa.interrupcion)
+            if mensaje is None:
+                await activa.aprobaciones.cancelar()
+                await rpc.pedir("turn/interrupt", {"threadId": hilo, "turnId": turno}, segundos=8)
+                return "interrumpida", "", uso
+            metodo = mensaje.get("method")
+            datos = mensaje.get("params") or {}
+            if "id" in mensaje:
+                await activa.aprobaciones.atender(mensaje, hilo, turno)
+                continue
+            if datos.get("threadId") != hilo:
+                continue
+            activa.aprobaciones.observar(metodo, datos)
+            if metodo == "turn/completed" and (fin := datos.get("turn") or {}).get("id") == turno:
+                estados = {"completed": "terminada", "interrupted": "interrumpida"}
+                return estados.get(fin.get("status"), "fallida"), texto, uso
+            if datos.get("turnId") != turno:
+                continue
+            item = datos.get("item") or {}
+            if metodo == "thread/tokenUsage/updated":
+                uso = _tokens(datos)
+            elif metodo == "item/agentMessage/delta":
+                await enviar(_evento(id_, hilo, turno, metodo, {"texto": datos.get("delta", "")}))
+            elif metodo in ("item/started", "item/completed"):
+                if metodo == "item/completed" and item.get("type") == "agentMessage":
+                    texto = item.get("text", "")
+                await enviar(_evento(id_, hilo, turno, metodo, {"elemento": item.get("type", "")}))
+
+    async def _comprobar_perfil(self, rpc, raiz, hook):
+        await rpc.pedir("initialize", {"clientInfo": {"name": "gsp-conector", "version": "1.0.0"}})
+        await rpc.enviar({"method": "initialized"})
+        cuenta = await rpc.pedir("account/read", {"refreshToken": False})
+        if not cuenta.get("account"):
+            raise ErrorRPC("Iniciá sesión con el comando login del conector.")
+        datos = await rpc.pedir("hooks/list", {"cwds": [str(raiz)]})
+        if not any(h.get("eventName") == "preToolUse" and h.get("enabled")
+                   and h.get("trustStatus") in ("trusted", "managed") and h.get("sourcePath")
+                   and Path(h["sourcePath"]).resolve() == hook.resolve()
+                   for fila in datos.get("data", []) for h in fila.get("hooks", [])):
+            raise ErrorRPC("Revisá y confiá en el control local del perfil aislado desde /hooks.")
+
+    async def _ejecutar(self, id_, activa, mensaje, enviar):
+        hilo = turno = None
+        try:
+            config = self.local.leer()
+            proyecto = mensaje.get("proyecto") or {}
+            codigo, disciplina = proyecto.get("codigo"), mensaje.get("disciplina")
+            if not config or not isinstance(codigo, str) or codigo not in config.carpetas:
+                raise ErrorRPC("Vinculá una carpeta para el proyecto desde el conector.")
+            if disciplina not in _DISCIPLINAS or not (token := self.credenciales.leer(config.servidor)):
+                raise ErrorRPC("La sesión no tiene disciplina o credencial válida.")
+            raiz = Path(config.carpetas[codigo]).resolve(strict=True)
+            await asyncio.to_thread(self.sincronizar_kit, self.local, config.servidor, token)
+            carpeta, ajustes = _preparar(self.local, raiz, id_, disciplina)
+            esquema = json.loads(_ESQUEMA.read_text(encoding="utf-8"))
+            casa = self.local.ruta / "codex-home"
+            entorno = entorno_aislado(casa) | {"GSP_RAIZ_SESION": str(raiz), "GSP_DISCIPLINA": disciplina}
+            hook = instalar_hook(casa.resolve())
+            codex = binario_codex()
+            if not codex:
+                raise ErrorRPC("Instalá Codex antes de ejecutar una sesión.")
+            comando = [codex, "app-server", "--listen", "stdio://"]
+            async with await self.iniciar_app(comando, raiz, entorno) as rpc:
+                await self._comprobar_perfil(rpc, raiz, hook)
+                hilo = (await rpc.pedir("thread/start", {
+                    "cwd": str(raiz), "sandbox": "workspace-write", "approvalPolicy": "on-request",
+                    "approvalsReviewer": "user", "ephemeral": True, "config": ajustes,
+                    "developerInstructions": (
+                        (carpeta / "AGENTS.md").read_text(encoding="utf-8")
+                        + (("\n\n" + (carpeta / "AGENTS-disciplina.md").read_text(encoding="utf-8"))
+                           if disciplina != "general" else "")
+                        + f"\n\nUsá {carpeta} como carpeta de temporales y sus skills."
+                    ),
+                }))["thread"]["id"]
+                activa.aprobaciones = Aprobaciones(id_, Politica(raiz, disciplina), rpc.enviar, enviar,
+                                                   self.confirmar, log=self.log)
+                contexto = json.dumps({"proyecto": proyecto, "archivo": mensaje.get("archivo")}, ensure_ascii=False)
+                turno = (await rpc.pedir("turn/start", {
+                    "threadId": hilo, "input": [{"type": "text", "text": contexto + "\n" + mensaje["pedido"],
+                                                "text_elements": []}], "outputSchema": esquema,
+                }))["turn"]["id"]
+                estado, texto, uso = await self._turno(rpc, activa, id_, hilo, turno, enviar)
+            if estado != "terminada":
+                await self._informar(enviar, id_, estado, hilo=hilo, turno=turno, uso=uso,
+                                     error="El turno falló." if estado == "fallida" else None)
+                return
+            informe = json.loads(texto)
+            if not conforme(informe, esquema):
+                raise ErrorRPC("El informe de salida no cumple el esquema.")
+            validas, omitidas = archivos.salidas(raiz, informe["archivos_salida"])
+            seleccionado = mensaje.get("archivo") or {}
+            for ruta, archivo in validas:
+                id_archivo = seleccionado.get("id") if archivo.name == seleccionado.get("nombre") else None
+                try:
+                    await asyncio.to_thread(self.subir, config.servidor, token, id_, ruta, archivo, id_archivo)
+                except OSError:
+                    omitidas.append(ruta)
+            if omitidas:
+                informe["pendientes"] += [f"Salida no subida: {Path(r).name}" for r in omitidas]
+            await self._informar(enviar, id_, estado, informe=informe, uso=uso, hilo=hilo, turno=turno)
+        except ConnectionClosed:
+            self.log.info("Se cerró el canal antes de informar el resultado de la sesión.")
+        except (ErrorRPC, ErrorKit, OSError, KeyError, TypeError, ValueError) as error:
+            estado = "interrumpida" if activa.interrupcion.is_set() else "fallida"
+            explicacion = str(error) if isinstance(error, (ErrorRPC, ErrorKit)) else "No se pudo completar la sesión."
+            self.log.info("Sesión %s terminó en %s.", id_, estado)
+            try:
+                await self._informar(enviar, id_, estado, error=explicacion, hilo=hilo, turno=turno)
+            except (ConnectionClosed, OSError, RuntimeError):
+                self.log.info("La conexión se cerró antes de informar el resultado.")
+        finally:
+            for tarea in activa.respuestas:
+                tarea.cancel()
+            await asyncio.gather(*activa.respuestas, return_exceptions=True)
+            self.activas.pop(id_, None)

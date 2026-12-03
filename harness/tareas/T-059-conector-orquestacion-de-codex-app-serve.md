@@ -1,7 +1,7 @@
 ---
 id: T-059
 titulo: Conector — orquestación de Codex app-server
-estado: en-revision
+estado: hecha
 rama: codex/T-059-conector-orquestacion-de-codex-app-serve
 creada: 2026-12-02
 depende: T-061
@@ -66,3 +66,4 @@ palabra, y al terminar sube los archivos de salida y cierra con el informe.
 - 2026-12-03 · La prueba real confirmó que `PreToolUse` recibe el comando sin los parámetros de aprobación y que el RPC de Windows presenta el comando envuelto en PowerShell. Se valida la instrucción literal y se responde con la aprobación de una ejecución. Revit conserva solo las herramientas de lectura habilitadas hasta que T-060 incorpore el control del documento activo.
 
 ## Dictamen del auditor
+DICTAMEN: APROBAR (Claude, 2026-12-03). Política local muy estricta con hook PreToolUse en el CODEX_HOME aislado (parches solo dentro de la carpeta y nunca sobre CAD, comandos acotados, Revit solo lectura hasta T-060); borrados con confirmación nativa y "No" por defecto; salidas solo dentro de la carpeta; prueba real terminada con versión e informe en Bitácora. Calidad: la lista de comandos permitidos es tan estrecha que va a haber que ampliarla con casos reales en el piloto. Merge: #93.

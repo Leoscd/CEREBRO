@@ -42,7 +42,7 @@ y ninguna sesión de Revit o AutoCAD escribe en un documento distinto del que au
 - [x] CA2 Documento activo distinto del autorizado → `analizar` no se ejecuta y responde el motivo.
 - [x] CA3 Revit: pedido de escritura con documento activo fuera de la carpeta vinculada → `decline` sin consultar al servidor si la confirmación local se rechaza;
   con el documento correcto → el pedido sigue a `aprobacion_pedida`.
-- [ ] CA4 En la PC con AutoCAD y una **copia** de prueba (pedile a Leo que la abra y esperá): `analizar` desde una sesión real devuelve el resumen o, si supera el tope,
+- [x] CA4 En la PC con AutoCAD y una **copia** de prueba (pedile a Leo que la abra y esperá): `analizar` desde una sesión real devuelve el resumen o, si supera el tope,
   muestra el avance y corta limpio; registrarlo en la Bitácora.
 - [x] `tests/test_permisos.py` sigue pasando y `python -m scripts.checks.fast` no imprime nada.
 
@@ -65,5 +65,10 @@ y ninguna sesión de Revit o AutoCAD escribe en un documento distinto del que au
 - 2026-12-03 · La sonda sintética real de app-server volvió a ejecutar `revit_mcp.get_project_info` con el control activo. La herramienta recibió el identificador de progreso y completó la llamada. El app-server no reenvió el aviso al cliente. En AutoCAD, el conector transmite las etapas al panel desde la carpeta de sesión.
 - 2026-12-03 · El ensayo con el motor y el DWG ficticios reprodujo una espera en Windows antes de la primera etapa. El proceso hijo heredaba la entrada de la conexión MCP. Con su entrada separada, devolvió las cuatro etapas y generó el informe en la carpeta de la sesión.
 - 2026-12-03 · El ensayo con el panel, el conector y app-server reales, y el motor y el DWG simulados, terminó con las cuatro etapas visibles, el informe adjunto y la huella del dibujo intacta. La prueba con AutoCAD queda pendiente de la confirmación de la copia activa.
+- 2026-12-03 · Leo confirmó que abrió la copia de prueba en AutoCAD.
+
+  > ya lo abri
+
+- 2026-12-03 · AutoCAD 2024 tenía activa la ruta exacta de la copia. El ensayo se lanzó cuando la página del gestor confirmó que el conector anunció AutoCAD disponible. Extracto del panel: «Comprobando el documento activo de AutoCAD», «Dibujo verificado: 46510 entidades en el espacio modelo» y «Analizando entidades y preparando el informe». Se usó un tope de prueba de 90 s. Al vencer, la sesión terminó con un informe del motivo y la versión del DWG conservó su huella SHA-256. La consulta de procesos devolvió `ProcesosDelAnalisisRestantes=0`. Los sensores rápidos y la suite completa pasaron.
 
 ## Dictamen del auditor

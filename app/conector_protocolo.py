@@ -34,6 +34,7 @@ class Capacidades(Estricto):
     sketchup: Aplicacion | None = None
     version_kit: str | None = None
     version_codex: str | None = None
+    pausado: bool | None = None
 
 
 class Hola(Entrada):

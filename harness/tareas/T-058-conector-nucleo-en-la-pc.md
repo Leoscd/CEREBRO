@@ -1,11 +1,11 @@
 ---
 id: T-058
 titulo: Conector núcleo en la PC
-estado: lista
+estado: en-revision
 rama: codex/T-058-conector-nucleo-en-la-pc
 creada: 2026-12-02
 depende: — (etapa 1 de L-009 en main)
-pr:
+pr: #91
 ---
 
 ## Objetivo
@@ -58,5 +58,16 @@ pausar. Todavía no ejecuta sesiones: eso es T-059.
 - Ejecutar sesiones (T-059), el kit (T-061), los adaptadores CAD (T-060), el instalador con PyInstaller y el arranque automático (piloto).
 
 ## Bitácora del ejecutor
+
+- 2026-12-03 · Permiso de descarga recibido para T-058.
+
+> Descargas permitidas: websockets, keyring, pystray y Pillow de PyPI, con versión fija, solo en conector/.venv.
+
+- 2026-12-03 · Leo autorizó agregar el campo opcional `pausado` al protocolo v1 y mostrar el estado en Mis dispositivos mediante `app/conector_protocolo.py`, `app/routers/conector.py` y `app/templates/dispositivos.html`. Autorizó además descargar de PyPI `pywin32-ctypes`, `jaraco.classes`, `jaraco.functools`, `jaraco.context`, `more-itertools` y `six`, fijadas y solo en `conector/.venv`.
+
+> si autorizo
+
+- Prueba en Windows con `python -m scripts.dev`, una empresa demo aislada y el conector en consola. El código se canjeó, `/conector/yo` confirmó la identidad y Mis dispositivos mostró **Conectado**. El token estaba solo en Credential Manager. Al revocar el dispositivo, el canal cerró con 4401 y eliminó esa credencial.
+- El servidor falso verificó el anuncio de pausa, reintentos crecientes, reemplazo por otra instancia e intercambio de mensajes v1. Instalación con versiones fijas y `pip check` sin dependencias faltantes.
 
 ## Dictamen del auditor

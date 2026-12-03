@@ -28,8 +28,13 @@ class Vinculacion(BaseModel):
 
 
 def _panel(request, user, db, codigo=None):
+    estados = {
+        dispositivo["id"]: "Pausado" if dispositivo["capacidades"].get("pausado") else "Conectado"
+        for dispositivo in conector_hub.conectados(user["empresa_id"], user["id"])
+    }
     return templates.TemplateResponse(
-        request, "dispositivos.html", {"user": user, "dispositivos": dispositivos.listar(db, user), "codigo": codigo},
+        request, "dispositivos.html",
+        {"user": user, "dispositivos": dispositivos.listar(db, user), "codigo": codigo, "estados": estados},
         headers={"Cache-Control": "no-store"},
     )
 

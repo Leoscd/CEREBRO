@@ -54,5 +54,6 @@ y ninguna sesión de Revit o AutoCAD escribe en un documento distinto del que au
 - 2026-12-03 · Las pruebas simuladas comprobaron avance, límite, cancelación y terminación del proceso hijo. La prueba de Revit rechazó un modelo original sin confirmación y volvió a consultar la ruta al recibir la aprobación del gestor.
 - 2026-12-03 · Se preparó `prueba-t060.dwg` a partir de la copia de T-053 y se verificó la huella. Se pidió abrirla como dibujo activo y autorización para habilitar las dos lecturas de AutoCAD en `seguridad.py`, archivo fuera de la lista de edición de T-060.
 - 2026-12-03 · El inventario del app-server real confirmó las herramientas `analizar` y `computo` del adaptador. La sonda detectó que la codificación por defecto de Windows podía romper el inventario. Se fijó UTF-8 y se reprodujo el caso en una prueba sin AutoCAD.
+- 2026-12-03 · El esquema del app-server admite solicitudes MCP sin ID de turno. El conector las vincula al único turno del hilo y rechaza un turno distinto cuando viene informado.
 
 ## Dictamen del auditor

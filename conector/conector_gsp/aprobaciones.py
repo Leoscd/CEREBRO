@@ -88,7 +88,9 @@ class Aprobaciones:
         id_valido = (type(id_) is int and -(2**63) <= id_ < 2**63) or (
             isinstance(id_, str) and 0 < len(id_) <= 256 and "\x00" not in id_
         )
-        coincide = datos.get("threadId") == hilo and datos.get("turnId") == turno
+        turno_pedido = datos.get("turnId")
+        # El conector corre un solo turno por hilo. MCP puede omitir el identificador del turno.
+        coincide = datos.get("threadId") == hilo and (turno_pedido == turno or metodo == MCP and turno_pedido is None)
         if not id_valido or not coincide:
             await self._decision(id_, metodo, "decline")
             return

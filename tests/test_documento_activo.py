@@ -39,7 +39,7 @@ def test_aprobacion_revit_valida_el_modelo_dos_veces(tmp_path):
         aprobaciones = Aprobaciones(1, Politica(vinculada, "revit"), enviar_rpc, enviar_web,
                                     lambda _: True, objetivo_mcp=control.objetivo)
         peticion = {"id": 34, "method": "mcpServer/elicitation/request", "params": {
-            "threadId": "h", "turnId": "t", "serverName": "revit-mcp", "mode": "form",
+            "threadId": "h", "turnId": None, "serverName": "revit-mcp", "mode": "form",
             "message": 'Allow the revit-mcp MCP server to run tool "create_text_note"?',
             "requestedSchema": {"type": "object", "properties": {}},
             "_meta": {"codex_approval_kind": "mcp_tool_call", "tool_params": {"text": "Prueba"}},
@@ -61,6 +61,9 @@ def test_aprobacion_revit_valida_el_modelo_dos_veces(tmp_path):
         await aprobaciones.atender(peticion | {"id": 36}, "h", "t")
         await aprobaciones.responder({"pedido_id": 36, "decision": "accept"})
         assert rpc[-1] == {"id": 36, "result": {"action": "accept", "content": {}}}
+        otro_turno = peticion["params"] | {"turnId": "t-distinto"}
+        await aprobaciones.atender({"id": 37, "method": peticion["method"], "params": otro_turno}, "h", "t")
+        assert rpc[-1] == {"id": 37, "result": {"action": "decline"}}
         assert len(calls) == 5
         assert all(m == "mcpServer/tool/call" and p["tool"] == "get_project_info" for m, p in calls)
 

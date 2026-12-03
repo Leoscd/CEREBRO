@@ -4,6 +4,9 @@
 <p class="breadcrumb"><a href="/">Proyectos</a> › <a href="/tipo/{{ p.tipo_slug }}">{{ p.tipo_nombre }}</a> › {{ p.codigo }}</p>
 <div class="section-heading">
   <h1>{{ p.nombre }}</h1>
+  {% if puede_subir and user.rol_empresa != "cliente" %}
+  <a class="btn small" href="/proyecto/{{ p.codigo }}/sesiones/nueva">Sesión de trabajo</a>
+  {% endif %}
   <span><span class="badge {{ p.estado }}">{{ ESTADOS[p.estado] }}</span> <span class="muted">{{ p.codigo }}</span></span>
 </div>
 <div class="grid-2">

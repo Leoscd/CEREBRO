@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Sesión de trabajo · {{ marca }}{% endblock %}
+{% block content %}
+<p><a href="/proyecto/{{ proyecto.codigo }}">{{ proyecto.nombre }}</a></p>
+<h1>Sesión de trabajo</h1>
+{% if archivo %}<p>Archivo vinculado · {{ archivo.nombre }}</p>{% endif %}
+{% if equipos %}
+<form class="card stack" method="post" action="/proyecto/{{ proyecto.codigo }}/sesiones">
+  <input type="hidden" name="csrf" value="{{ csrf_token(user.id) }}">
+  {% if archivo %}<input type="hidden" name="archivo_id" value="{{ archivo.id }}">{% endif %}
+  <label for="dispositivo_id">Tu PC conectada</label>
+  <select id="dispositivo_id" name="dispositivo_id" required>
+    {% for equipo in equipos %}
+    <option value="{{ equipo.id }}">{{ equipo.nombre }}{% for disciplina in ("revit", "autocad", "sketchup") if equipo.capacidades.get(disciplina, {}).get("disponible") %} · {{ disciplina }}{% endfor %}</option>
+    {% endfor %}
+  </select>
+  <label for="disciplina">Disciplina</label>
+  <select id="disciplina" name="disciplina">
+    <option value="general">General</option><option value="revit">Revit</option>
+    <option value="autocad">AutoCAD</option><option value="sketchup">SketchUp</option>
+  </select>
+  <label for="pedido">Pedido</label>
+  <textarea id="pedido" name="pedido" rows="5" maxlength="8000" required></textarea>
+  <button class="btn">Iniciar sesión</button>
+</form>
+{% else %}
+<p class="notice">Conectá tu PC para iniciar una sesión de trabajo.</p>
+<a class="btn small" href="/cuenta/dispositivos">Mis dispositivos</a>
+{% endif %}
+{% endblock %}

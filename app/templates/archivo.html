@@ -3,6 +3,9 @@
 {% block content %}
 <p class="breadcrumb"><a href="/proyecto/{{ archivo.codigo_proyecto }}#archivos">{{ archivo.codigo_proyecto }}</a> › {{ carpeta.nombre }}</p>
 <h1 class="titulo-archivo">{{ archivo.nombre }}</h1>
+{% if user.rol_empresa == "admin" or (user.rol_empresa == "miembro" and archivo.mi_rol in ("director", "colaborador", "dt", "administracion")) %}
+<p><a class="btn small" href="/proyecto/{{ archivo.codigo_proyecto }}/sesiones/nueva?archivo_id={{ archivo.id }}">Sesión de trabajo</a></p>
+{% endif %}
 <div class="vista-archivo" id="vista-archivo">
   <section class="card vista-archivo-visor" aria-label="Visor de archivo">
     {% if tipo == 'onlyoffice' %}

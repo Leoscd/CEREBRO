@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 from app import conector_hub, conector_protocolo as protocolo
 from app.db import db_dependency, pool
 from app.security import check_csrf, require_user
-from app.services import auditoria, dispositivos, limitador
+from app.services import auditoria, dispositivos, limitador, sesiones
 from app.templates import templates
 
 router = APIRouter()
@@ -104,11 +104,13 @@ def _contacto(dispositivo, capacidades=None):
         ).fetchone() is not None
 
 
-async def _registrar_recepcion(conexion, mensaje):
-    log.info("Conector %s: recibido %s", conexion.dispositivo["id"], mensaje.tipo)
+async def _recibir_sesion(conexion, mensaje):
+    respuesta = await run_in_threadpool(sesiones.recibir, conexion.dispositivo, mensaje)
+    if respuesta is not None:
+        await conexion.enviar(respuesta)
 
 
-manejadores = dict.fromkeys(("evento", "aprobacion_pedida", "sesion_fin"), _registrar_recepcion)
+manejadores = dict.fromkeys(("evento", "aprobacion_pedida", "sesion_fin"), _recibir_sesion)
 
 
 @router.websocket("/conector/ws")

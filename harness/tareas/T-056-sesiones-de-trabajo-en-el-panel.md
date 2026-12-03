@@ -1,7 +1,7 @@
 ---
 id: T-056
 titulo: Sesiones de trabajo en el panel
-estado: en-revision
+estado: hecha
 rama: codex/T-056-sesiones-de-trabajo-en-el-panel
 creada: 2026-12-02
 depende: T-055
@@ -62,3 +62,4 @@ interrumpir la sesión.
 - La prueba abarca el inicio, los eventos, dos tipos de aprobación, la interrupción, intentos de dispositivos ajenos y el aislamiento web. El informe y los archivos corresponden a T-057.
 
 ## Dictamen del auditor
+DICTAMEN: APROBAR (Claude, 2026-12-03). Sesión solo a una PC propia, conectada y capaz; el dispositivo solo escribe en sus sesiones (bloqueo de fila); aprobaciones por ID con una sola decisión y los tres tipos de S0, desconocidas → decline automático; panel con textContent; notificación al pedir aprobación. Merge: #87.

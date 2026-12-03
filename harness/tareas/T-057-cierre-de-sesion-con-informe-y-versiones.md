@@ -1,7 +1,7 @@
 ---
 id: T-057
 titulo: Cierre de sesión con informe y versiones
-estado: en-revision
+estado: hecha
 rama: codex/T-057-cierre-de-sesion-con-informe-y-versiones
 creada: 2026-12-02
 depende: T-056
@@ -63,3 +63,4 @@ del proyecto y en la búsqueda, y las lecciones propuestas esperan la aprobació
 - La bitácora muestra la fecha local de cierre calculada con el conversor de la aplicación y enlaza la primera versión del informe en PDF.
 
 ## Dictamen del auditor
+DICTAMEN: APROBAR (Claude, 2026-12-03). Subidas atadas a sesión, dispositivo y proyecto con reintento idempotente; informe validado contra el esquema de S0 (inválido → fallida); cierre en transacción: PDF en Bitácora, bitácora, lecciones en borrador y redes solo con difusión. `bitacora.py` con autorización citada. Usaba `jsonschema` sin declararlo (llegaba por `mcp`): el auditor lo fijó en requirements.txt. Merge: #88.

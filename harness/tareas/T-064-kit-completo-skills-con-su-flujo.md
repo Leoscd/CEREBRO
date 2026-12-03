@@ -1,0 +1,46 @@
+---
+id: T-064
+titulo: Kit completo — skills con su flujo
+estado: lista
+rama: codex/T-064-kit-completo-skills-con-su-flujo
+creada: 2026-12-03
+depende: T-060
+pr:
+---
+
+## Objetivo
+Las 8 skills del kit conservan el flujo de trabajo de las originales (pasos, puntos de aprobación, verificaciones, cuándo parar a preguntar y
+criterios), adaptado a cómo trabaja una sesión del conector, para que el piloto con Revit y AutoCAD salga como lo haría Leo.
+
+## Contexto mínimo
+- Auditoría de T-061 (#92): las skills migradas resumen demasiado. Ejemplo: `AUTOCAD-PYTHON/.claude/skills/estructura-fundaciones/SKILL.md` tiene 166 líneas
+  (pasos 0 a 7, `--aprobar` antes de `--dibujar`, "Cuándo detenerse a preguntar", referencia rápida) y `kit-agentes/skills/estructura-fundaciones/SKILL.md` tiene 12.
+- Fuentes (solo lectura): `D:\APLICACIONES\REVIT-MCP\.claude\skills\revit-*` y `D:\APLICACIONES\AUTOCAD-PYTHON\.claude\skills\{estructura-fundaciones,instalacion-electrica,presentar}`,
+  más los `criterios\*.md` que citan.
+- Qué hay en una sesión: herramientas MCP habilitadas por T-059/T-060 (`motor-autocad`: `analizar`, `computo`; Revit: las de lectura y las de escritura que T-060 habilite),
+  aprobaciones por el panel, `archivos_salida` en el cierre. El shell de la sesión **no** puede usar COM (S0).
+
+## Alcance
+- Tocar: `kit-agentes/skills/**`, `kit-agentes/criterios/**` (nuevo, si hace falta copiar criterios), `kit-agentes/VERSION` (subir la menor), `tests/test_kit.py`.
+- No tocar: las carpetas fuente, `app/`, `conector/` (salvo que `kit_sync` deba incluir `criterios/`: en ese caso solo `app/services/kit.py` y su prueba).
+
+## Diseño pedido
+- Cada skill conserva la estructura de la original: pasos numerados, qué se mira en cada paso, **dónde se espera el OK** (ahora por el panel), verificación y "cuándo parar a preguntar".
+- Cada comando de la original se reemplaza por la herramienta MCP equivalente si existe; si no existe en una sesión, se deja escrito como **"no disponible en la sesión: pedile a Leo
+  que lo corra o esperá la herramienta"**, sin inventar herramientas.
+- Los criterios que las skills citan se copian (sin datos de clientes, rutas personales ni credenciales) a `kit-agentes/criterios/` y las skills los citan con ruta relativa al kit.
+- Subí `VERSION` para que los conectores bajen el kit nuevo.
+
+## Criterios de aceptación
+- [ ] CA1 Una prueba verifica que cada skill del kit tiene las secciones de su original (pasos, aprobación, verificación, cuándo parar) y que ningún nombre de herramienta citado
+  falte en la lista de herramientas habilitadas o en el texto "no disponible en la sesión".
+- [ ] CA2 La prueba de privacidad de T-061 sigue pasando sobre todo el kit (incluidos los criterios copiados).
+- [ ] CA3 `GET /conector/kit` sirve la versión nueva y `kit_sync` la instala.
+- [ ] `tests/test_permisos.py` sigue pasando y `python -m scripts.checks.fast` no imprime nada.
+
+## Fuera de alcance
+- Skills de documentación (informe de visita, reportes de obra). Herramientas nuevas en el conector.
+
+## Bitácora del ejecutor
+
+## Dictamen del auditor

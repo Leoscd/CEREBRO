@@ -14,7 +14,7 @@ _ESTADOS = {
 }
 
 
-def iniciar(canal, archivo_log):
+def iniciar(canal, archivo_log, elegir_carpeta=None):
     import pystray
     from PIL import Image, ImageDraw
 
@@ -34,10 +34,28 @@ def iniciar(canal, archivo_log):
         canal.detener()
         icono.stop()
 
+    def vincular_carpeta(icono, item):
+        from tkinter import Tk, filedialog, messagebox, simpledialog
+
+        ventana = Tk()
+        ventana.withdraw()
+        try:
+            codigo = simpledialog.askstring("Proyecto", "Código que muestra el gestor", parent=ventana)
+            if codigo:
+                ruta = filedialog.askdirectory(title="Elegí la carpeta de la copia", parent=ventana)
+                if ruta:
+                    elegir_carpeta(codigo, ruta)
+        except (ValueError, OSError) as error:
+            messagebox.showerror("Carpeta del proyecto", str(error), parent=ventana)
+        finally:
+            ventana.destroy()
+
+    opcion_carpeta = (pystray.MenuItem("Vincular carpeta de proyecto", vincular_carpeta),) if elegir_carpeta else ()
     menu = pystray.Menu(
         pystray.MenuItem(lambda _: _ESTADOS[canal.estado], None, enabled=False),
         pystray.MenuItem(lambda _: "Reanudar" if canal.pausado else "Pausar", cambiar_pausa,
                          enabled=lambda _: canal.estado in ("conectado", "pausado", "reconectando")),
+        *opcion_carpeta,
         pystray.MenuItem("Abrir log", abrir_log),
         pystray.MenuItem("Salir", salir),
     )

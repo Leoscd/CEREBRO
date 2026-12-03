@@ -21,6 +21,9 @@
     {% if dispositivo.revocado_en %}
       <span class="muted">Revocado {{ dispositivo.revocado_en|fecha }}</span>
     {% else %}
+      {% if dispositivo.id in estados %}
+      <span class="badge">{{ estados[dispositivo.id] }}</span>
+      {% endif %}
       {% if dispositivo.ultimo_contacto_en %}
       <p class="muted">Último contacto {{ dispositivo.ultimo_contacto_en|fecha }}</p>
       {% endif %}

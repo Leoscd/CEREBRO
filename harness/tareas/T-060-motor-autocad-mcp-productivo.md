@@ -1,7 +1,7 @@
 ---
 id: T-060
 titulo: Adaptadores CAD — motor-autocad MCP y documento activo
-estado: en-revision
+estado: hecha
 rama: codex/T-060-motor-autocad-mcp-productivo
 creada: 2026-12-02
 depende: T-059
@@ -72,3 +72,4 @@ y ninguna sesión de Revit o AutoCAD escribe en un documento distinto del que au
 - 2026-12-03 · AutoCAD 2024 tenía activa la ruta exacta de la copia. El ensayo se lanzó cuando la página del gestor confirmó que el conector anunció AutoCAD disponible. Extracto del panel: «Comprobando el documento activo de AutoCAD», «Dibujo verificado: 46510 entidades en el espacio modelo» y «Analizando entidades y preparando el informe». Se usó un tope de prueba de 90 s. Al vencer, la sesión terminó con un informe del motivo y la versión del DWG conservó su huella SHA-256. La consulta de procesos devolvió `ProcesosDelAnalisisRestantes=0`. Los sensores rápidos y la suite completa pasaron.
 
 ## Dictamen del auditor
+DICTAMEN: APROBAR (Claude, 2026-12-03). MCP de AutoCAD sin shell ni stdin heredado, tope y cancelación que matan al hijo, solo llamadas sin argumentos y verificación de la copia activa; en Revit, escritura en un original solo con confirmación local. Ensayo real: copia verificada (46.510 entidades), avance en el panel, corte limpio a los 90 s de prueba, sin procesos colgados y huella del DWG intacta. `seguridad.py` con exactamente dos cambios (lecturas de AutoCAD sin argumentos y nombres de servidor del hook). La bitácora cita "segui con lo que falta"; la autorización explícita de Leo, enviada a Codex el 2026-12-03, fue: "Autorizo el cambio en conector/conector_gsp/seguridad.py de T-060: agregar AUTOCAD_LECTURA (analizar y computo, solo sin argumentos, solo disciplina autocad y servidor motor-autocad) y la traducción de nombres revit_mcp/motor_autocad del hook." Merge: #95.

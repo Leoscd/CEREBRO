@@ -1,11 +1,11 @@
 ---
 id: T-056
 titulo: Sesiones de trabajo en el panel
-estado: en-curso
+estado: en-revision
 rama: codex/T-056-sesiones-de-trabajo-en-el-panel
 creada: 2026-12-02
 depende: T-055
-pr:
+pr: #87
 ---
 
 ## Objetivo

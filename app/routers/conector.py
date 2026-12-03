@@ -6,7 +6,7 @@ from fastapi import (
     APIRouter, Depends, File, Form, Header, HTTPException, Request, UploadFile, WebSocket, WebSocketDisconnect,
 )
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import RedirectResponse
+from fastapi.responses import RedirectResponse, Response
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, Field
 
@@ -14,7 +14,7 @@ from app import conector_hub, conector_protocolo as protocolo
 from app.db import db_dependency, pool
 from app.formularios import id_opcional
 from app.security import check_csrf, require_user
-from app.services import auditoria, cierre_sesion, dispositivos, limitador, sesiones
+from app.services import auditoria, cierre_sesion, dispositivos, kit, limitador, sesiones
 from app.templates import templates
 
 router = APIRouter()
@@ -93,6 +93,16 @@ def dispositivo_actual(authorization: str = Header(""), db=Depends(db_dependency
 @router.get("/conector/yo")
 def yo(dispositivo=Depends(dispositivo_actual)):
     return dispositivo
+
+
+@router.get("/conector/kit")
+def descargar_kit(version: str | None = None, dispositivo=Depends(dispositivo_actual)):
+    actual = kit.version_actual()
+    headers = {"X-Kit-Version": actual, "Cache-Control": "private, no-store"}
+    if version == actual:
+        return Response(status_code=304, headers=headers)
+    datos, sha256 = kit.paquete(actual)
+    return Response(datos, media_type="application/zip", headers=headers | {"X-Kit-SHA256": sha256})
 
 
 @router.post("/conector/sesiones/{sesion_id}/archivos")

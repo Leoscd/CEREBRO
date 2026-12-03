@@ -30,7 +30,7 @@ trap terminar EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-cp -R "$repositorio/app" "$repositorio/scripts" "$aislado/"
+cp -R "$repositorio/app" "$repositorio/scripts" "$repositorio/kit-agentes" "$aislado/"
 cp "$repositorio/docker-compose.yml" "$repositorio/Dockerfile" "$repositorio/requirements.txt" "$aislado/"
 if [[ ! -f "$aislado/.env" ]]; then
     cp "$repositorio/.env.ci" "$aislado/.env"

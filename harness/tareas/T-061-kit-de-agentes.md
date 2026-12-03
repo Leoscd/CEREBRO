@@ -1,11 +1,11 @@
 ---
 id: T-061
 titulo: Kit de agentes
-estado: lista
+estado: en-revision
 rama: codex/T-061-kit-de-agentes
 creada: 2026-12-02
 depende: T-058
-pr:
+pr: #92
 ---
 
 ## Objetivo
@@ -55,5 +55,16 @@ mantiene sincronizado.
 - Las skills de documentación (informe de visita, reportes de obra) y las lecciones de la biblioteca en el kit (después). Ejecutar sesiones (T-059).
 
 ## Bitácora del ejecutor
+
+- 2026-12-03 · Criterios migrados de las fuentes de Revit, AutoCAD y SketchUp en modo lectura. Se generalizaron los ejemplos y quedaron ocho skills con encabezado de Codex y notas de herramientas pendientes.
+- El gestor compara la versión y genera el ZIP y su manifiesto con los bytes que sirve. El conector instala primero en una carpeta temporal, valida las rutas y ambos niveles de SHA-256, y conserva la versión instalada si el paquete se rechaza.
+- El comando `python -m conector_gsp.kit_sync` sincroniza el kit de una PC vinculada. T-059 lo reutilizará antes de preparar una sesión. El siguiente `hola` anuncia la versión instalada.
+- 2026-12-03 · Leo autorizó agregar una línea en `Dockerfile` para incluir `kit-agentes/` en la imagen del gestor.
+
+> si dale
+
+- 2026-12-03 · El smoke de GitHub detectó que su contexto de construcción temporal omitía `kit-agentes/`. Leo autorizó ajustar únicamente la línea de copia de `scripts/probar_compose.sh` que prepara ese contexto.
+
+> si
 
 ## Dictamen del auditor

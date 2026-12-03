@@ -2,7 +2,9 @@ import logging
 from collections import deque
 from time import monotonic
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Request, WebSocket, WebSocketDisconnect
+from fastapi import (
+    APIRouter, Depends, File, Form, Header, HTTPException, Request, UploadFile, WebSocket, WebSocketDisconnect,
+)
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import RedirectResponse
 from psycopg.types.json import Jsonb
@@ -10,8 +12,9 @@ from pydantic import BaseModel, Field
 
 from app import conector_hub, conector_protocolo as protocolo
 from app.db import db_dependency, pool
+from app.formularios import id_opcional
 from app.security import check_csrf, require_user
-from app.services import auditoria, dispositivos, limitador, sesiones
+from app.services import auditoria, cierre_sesion, dispositivos, limitador, sesiones
 from app.templates import templates
 
 router = APIRouter()
@@ -85,6 +88,20 @@ def dispositivo_actual(authorization: str = Header(""), db=Depends(db_dependency
 @router.get("/conector/yo")
 def yo(dispositivo=Depends(dispositivo_actual)):
     return dispositivo
+
+
+@router.post("/conector/sesiones/{sesion_id}/archivos")
+def subir_archivo_sesion(sesion_id: protocolo.Id, request: Request, archivo: UploadFile = File(),
+                        archivo_id: str = Form(""),
+                        ruta: str = Form("", max_length=1024),
+                        dispositivo=Depends(dispositivo_actual), db=Depends(db_dependency)):
+    sesion = sesiones.del_dispositivo(db, dispositivo, sesion_id)
+    if sesion["estado"] not in sesiones.ACTIVAS:
+        raise HTTPException(409, "La sesión ya está cerrada.")
+    destino = id_opcional(archivo_id, "el archivo")
+    resultado = cierre_sesion.subir(db, sesion, archivo, destino, ruta or None, request)
+    db.commit()
+    return resultado
 
 
 def _autenticar_canal(authorization):

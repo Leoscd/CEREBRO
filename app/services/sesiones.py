@@ -3,12 +3,13 @@ import json
 import logging
 
 from fastapi import HTTPException
+from fpdf.errors import FPDFException
 from psycopg.types.json import Jsonb
 
 from app import conector_hub, conector_protocolo as protocolo
 from app.db import pool
 from app.permisos import obtener_proyecto, puede_lanzar_sesion
-from app.services import auditoria, notificaciones
+from app.services import auditoria, cierre_sesion, notificaciones
 
 ACTIVAS = ("pendiente", "en_curso", "esperando_aprobacion")
 _LIMITE_EVENTO = 16 * 1024
@@ -113,7 +114,7 @@ def resultado_lanzamiento(db, sesion, enviado):
 
 
 def detalle_panel(db, sesion):
-    return {"sesion": sesion, "conectado": conectado(sesion)}
+    return {"sesion": sesion, "conectado": conectado(sesion), **cierre_sesion.detalle_panel(db, sesion)}
 
 
 def estado_panel(db, sesion, desde):
@@ -221,7 +222,19 @@ def interrumpir(db, usuario, sesion, request):
 
 
 def finalizar(db, sesion, mensaje):
-    _cambiar_estado(db, sesion, mensaje.estado, error=mensaje.error)
+    estado, error = mensaje.estado, mensaje.error
+    if estado == "terminada":
+        error = cierre_sesion.error_informe(mensaje.informe)
+        if error is None:
+            try:
+                with db.transaction():
+                    cierre_sesion.publicar(db, sesion, mensaje.informe)
+            except (FPDFException, HTTPException, OSError, ValueError) as exc:
+                log.warning("No se archivó el cierre de la sesión %s (%s)", sesion["id"], type(exc).__name__)
+                error = "No se pudo archivar el informe de la sesión."
+        if error is not None:
+            estado = "fallida"
+    _cambiar_estado(db, sesion, estado, error=error)
     db.execute(
         """UPDATE sesiones_trabajo SET tokens_entrada=%s,tokens_salida=%s
            WHERE (empresa_id,proyecto_id,id)=(%s,%s,%s)""",

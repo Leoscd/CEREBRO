@@ -10,6 +10,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY app ./app
 COPY scripts ./scripts
+COPY kit-agentes ./kit-agentes
 
 USER gsp
 EXPOSE 8000

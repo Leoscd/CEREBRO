@@ -59,6 +59,8 @@ mantiene sincronizado.
 - 2026-12-03 · Criterios migrados de las fuentes de Revit, AutoCAD y SketchUp en modo lectura. Se generalizaron los ejemplos y quedaron ocho skills con encabezado de Codex y notas de herramientas pendientes.
 - El gestor compara la versión y genera el ZIP y su manifiesto con los bytes que sirve. El conector instala primero en una carpeta temporal, valida las rutas y ambos niveles de SHA-256, y conserva la versión instalada si el paquete se rechaza.
 - El comando `python -m conector_gsp.kit_sync` sincroniza el kit de una PC vinculada. T-059 lo reutilizará antes de preparar una sesión. El siguiente `hola` anuncia la versión instalada.
-- Pendiente autorización para copiar `kit-agentes/` a la imagen mediante una línea en `Dockerfile`.
+- 2026-12-03 · Leo autorizó agregar una línea en `Dockerfile` para incluir `kit-agentes/` en la imagen del gestor.
+
+> si dale
 
 ## Dictamen del auditor

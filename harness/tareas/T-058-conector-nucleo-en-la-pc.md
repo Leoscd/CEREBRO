@@ -1,11 +1,11 @@
 ---
 id: T-058
 titulo: Conector núcleo en la PC
-estado: en-curso
+estado: en-revision
 rama: codex/T-058-conector-nucleo-en-la-pc
 creada: 2026-12-02
 depende: — (etapa 1 de L-009 en main)
-pr:
+pr: #91
 ---
 
 ## Objetivo

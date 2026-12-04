@@ -5,7 +5,7 @@ description: "Inventaría vistas y planifica láminas de Revit con rótulo y num
 
 # Revit — Armar láminas con vistas
 
-Confirmá que Revit tenga abierto el modelo acordado y el MCP Switch en ON.
+Confirmá con Leo que Revit tenga activa la copia autorizada y el MCP Switch en ON. Verificá la ruta completa de la copia antes de cada escritura.
 
 ## Flujo
 
@@ -13,7 +13,7 @@ Confirmá que Revit tenga abierto el modelo acordado y el MCP Switch en ON.
 
 - Confirmá la conexión y el modelo con `get_project_info`. Usá `export_elements_data` para listar Views en CSV con Name, View Name y View Type. Identificá los IDs disponibles. El inventario de referencia usa un máximo inicial de 300 elementos. Revisá si quedó truncado. Recuperá Viewports con Sheet Number, Sheet Name y View Name. La categoría Sheets puede devolver el número vacío.
 - Identificá vistas por ID explícito. `get_current_view_info` puede devolver una vista anterior. Si fallan los filtros de nombres o categorías, traé el inventario completo disponible y filtrá después. No confundas un resultado vacío del filtro con una vista inexistente.
-- Confirmá con Leo las carátulas cargadas del tipo Title Blocks, sus tamaños y sus IDs en el proyecto. La consulta original de tipos de familia no está habilitada y sus filtros históricos podían devolver otra categoría.
+- Consultá `get_available_family_types` y confirmá con Leo las carátulas de la categoría Title Blocks, sus tamaños e IDs. El filtro puede devolver otras categorías. Si pasa, contrastá la categoría antes de elegir. Usá `get_current_view_elements` para revisar el contenido de la vista activa cuando haga falta.
 
 ### 2. Planificar
 
@@ -25,7 +25,7 @@ Mostrá qué vistas van en cada hoja, con qué rótulo, escala y numeración. Re
 
 ### 4. Ejecutar
 
-Esta etapa es manual en la sesión actual. Pedile a Leo que cree la hoja con nombre, número y rótulo seleccionado, duplique las vistas con detalle y sufijo distintivo, y coloque los viewports uno a uno. Una vista solo puede estar en una hoja. Comprobá los IDs de los duplicados en un inventario nuevo por sufijo. Para A1 la grilla de referencia usa centros aproximados X 180, 420, 660 mm e Y 450, 290, 130 mm desde el origen de la hoja, ajustados a las vistas reales.
+Con el plan aprobado, usá `duplicate_view` con detalle y sufijo distintivo, `create_sheet` con el nombre, número y rótulo acordados y `place_viewport` para ubicar cada vista. Verificá la ruta activa y esperá la aprobación del panel para cada escritura. Una vista solo puede estar en una hoja. Comprobá los IDs de los duplicados en un inventario nuevo por sufijo. Para A1 la grilla de referencia usa centros aproximados X 180, 420, 660 mm e Y 450, 290, 130 mm desde el origen de la hoja, ajustados a las vistas reales.
 
 Los comandos originales de creación, duplicación y colocación podían devolver el resultado de la llamada anterior. Contrastá cada tanda con el inventario de `export_elements_data` antes de considerar la operación realizada.
 
@@ -35,11 +35,11 @@ Leé Viewports con los campos de número de hoja, nombre de hoja y nombre de vis
 
 ## Aprobación
 
-Esperá el OK explícito de Leo sobre el reparto, el rótulo y los números. Registrá en el panel cualquier aprobación de escritura que el conector llegue a solicitar. En la sesión actual, detenete en el relevo manual y retomá la comprobación con la confirmación del armado.
+Esperá el OK explícito de Leo sobre el reparto, el rótulo y los números. Registrá en el panel cualquier aprobación de escritura que el conector llegue a solicitar. Si cambia el documento activo o se rechaza una operación, frená el armado y reportalo.
 
 ## Verificación
 
-Reportá números de hoja, las vistas encontradas y cualquier vista faltante o de más. Cuando todas las vistas coincidan, pedí el visto bueno visual antes de cerrar.
+Reportá números de hoja, las vistas encontradas y cualquier vista faltante o de más. Cuando todas las vistas coincidan, pedí el visto bueno visual. Exportá PDF y PNG desde Revit por la interfaz con la copia verificada. Incluí los archivos del proyecto en `archivos_salida` y comprobá que el panel los muestre como versiones al cerrar.
 
 ## Cuándo parar a preguntar
 
@@ -52,10 +52,9 @@ Reportá números de hoja, las vistas encontradas y cualquier vista faltante o d
 - `get_project_info` — disponible en la sesión.
 - `get_current_view_info` — disponible en la sesión.
 - `export_elements_data` — disponible en la sesión.
-- `create_sheet` — no disponible en la sesión: pedile a Leo que lo corra o esperá la herramienta.
-- `duplicate_view` — no disponible en la sesión: pedile a Leo que lo corra o esperá la herramienta.
-- `place_viewport` — no disponible en la sesión: pedile a Leo que lo corra o esperá la herramienta.
-- `get_available_family_types` — no disponible en la sesión: pedile a Leo que lo corra o esperá la herramienta.
-- `get_current_view_elements` — no disponible en la sesión: pedile a Leo que lo corra o esperá la herramienta.
-- `find_*` — no disponible en la sesión: pedile a Leo que lo corra o esperá la herramienta.
+- `create_sheet` — disponible en la sesión.
+- `duplicate_view` — disponible en la sesión.
+- `place_viewport` — disponible en la sesión.
+- `get_available_family_types` — disponible en la sesión.
+- `get_current_view_elements` — disponible en la sesión.
 - `AskUserQuestion` — no disponible en la sesión: pedile a Leo que lo corra o esperá la herramienta.

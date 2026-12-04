@@ -6,6 +6,10 @@ Antes de cualquier escritura comprobá el modelo activo, la vista y la copia apr
 <!-- Fuente REVIT-ADD-INS/memory/extension-pyrevit-carpinterias.md -->
 Descubrí IDs, familias, tipos y rótulos en la copia actual. En Revit 2026 los IDs se leen con `ElementId.Value`. Antes de repetir un lote, verificá qué elementos ya existen y compará conteos y medidas. Probá una vista o un tipo y revisá el resultado visual antes de aplicar al resto.
 
+## Láminas
+
+Usá `get_available_family_types` y `get_current_view_elements` para inventariar la copia. Para cada `duplicate_view`, `create_sheet` y `place_viewport`, cotejá la ruta activa con la copia y esperá la aprobación del panel. Contrastá el resultado con un inventario nuevo.
+
 ## Cómputo para Presupuestos
 
 Guardá la salida de cómputo como `computo.json` en la carpeta de la sesión y declarala en `archivos_salida` con su ruta real, tipo `json` y descripción. Usá UTF-8 y el formato de `app/sesiones/esquema_computo.json`.

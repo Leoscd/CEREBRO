@@ -110,6 +110,72 @@ def test_rutas_de_escritura_y_salidas_contenidas(tmp_path):
     assert set(omitidas) == {fila["ruta"] for fila in candidatas[1:]}
 
 
+@pytest.mark.parametrize("herramienta", ["get_available_family_types", "get_current_view_elements",
+                                        "create_sheet", "duplicate_view", "place_viewport"])
+def test_herramientas_de_laminas_solo_en_revit(tmp_path, herramienta):
+    from conector.conector_gsp.seguridad import Politica, politica_hook
+
+    evento = {"cwd": str(tmp_path), "tool_name": f"mcp__revit_mcp__{herramienta}", "tool_input": {}}
+    for disciplina in ("revit", "autocad", "sketchup", "general"):
+        politica = Politica(tmp_path, disciplina)
+        assert bool(politica.mcp("revit-mcp", herramienta, {})) == (disciplina == "revit")
+        assert politica_hook(evento, tmp_path, disciplina) == (disciplina == "revit")
+        assert politica.mcp("motor-autocad", herramienta, {}) is None
+    for prohibida in ("send_code_to_revit", "find_replace"):
+        assert not politica_hook(evento | {"tool_name": f"mcp__revit_mcp__{prohibida}"}, tmp_path, "revit")
+
+
+@pytest.mark.parametrize("herramienta", ["create_sheet", "duplicate_view", "place_viewport"])
+def test_laminas_requieren_dos_verificaciones_y_aprobacion(tmp_path, herramienta):
+    from conector.conector_gsp.aprobaciones import Aprobaciones
+    from conector.conector_gsp.documento_activo import DocumentoActivo
+    from conector.conector_gsp.seguridad import Politica
+
+    raiz = tmp_path / "piloto"
+    raiz.mkdir()
+    copia = raiz / "copia.rvt"
+    copia.touch()
+    activo = None
+    llamadas, rpc, panel = [], [], []
+
+    async def leer(metodo, parametros):
+        llamadas.append((metodo, parametros["tool"]))
+        return {"content": [{"type": "text", "text": json.dumps({
+            "Success": True, "Response": {"filePath": str(activo)},
+        })}]}
+
+    async def enviar_rpc(mensaje):
+        rpc.append(mensaje)
+
+    async def enviar_web(mensaje):
+        panel.append(mensaje)
+
+    async def probar():
+        nonlocal activo
+        control = DocumentoActivo(leer, "h", raiz, copia.name)
+        aprobaciones = Aprobaciones(1, Politica(raiz, "revit"), enviar_rpc, enviar_web,
+                                    lambda _: False, objetivo_mcp=control.objetivo)
+        await aprobaciones.atender(_mcp(1, herramienta, {}), "h", "t")
+        assert not panel and rpc.pop()["result"] == {"action": "decline"}
+
+        activo = copia
+        await aprobaciones.atender(_mcp(2, herramienta, {}), "h", "t")
+        assert not rpc
+        assert panel[-1]["resumen"]["objetivo"] == str(copia.resolve())
+        activo = None
+        await aprobaciones.responder({"pedido_id": 2, "decision": "accept"})
+        assert rpc.pop()["result"] == {"action": "decline"}
+
+        activo = copia
+        await aprobaciones.atender(_mcp(3, herramienta, {}), "h", "t")
+        assert not rpc
+        await aprobaciones.responder({"pedido_id": 3, "decision": "accept"})
+        assert rpc.pop()["result"] == {"action": "accept", "content": {}}
+        assert llamadas == [("mcpServer/tool/call", "get_project_info")] * 5
+
+    asyncio.run(probar())
+
+
 def test_control_local_acepta_solo_la_creacion_de_texto_simple(tmp_path):
     from conector.conector_gsp.seguridad import Politica, politica_hook
 
@@ -148,6 +214,39 @@ for linea in sys.stdin:
                 await rpc.pedir("fin", {})
 
     asyncio.run(prueba())
+
+
+def test_canal_sincroniza_el_kit_antes_de_anunciar_capacidades():
+    from conector.conector_gsp.canal import Canal
+    from conector.conector_gsp.config import Config
+    from tests.test_conector_pc import CredencialesFalsas
+
+    token = "a" * 43
+    sincronizaciones, versiones = [], []
+
+    async def al_conectar(credencial):
+        sincronizaciones.append(credencial)
+        versiones.append("1.2.1")
+
+    async def probar():
+        saludos = []
+
+        async def gestor(ws):
+            saludos.append(validar(await ws.recv()).capacidades)
+            canal.pausar(True)
+            saludos.append(validar(await ws.recv()).capacidades)
+            await ws.close(code=4409)
+
+        async with serve(gestor, "127.0.0.1", 0) as falso:
+            url = f"http://127.0.0.1:{falso.sockets[0].getsockname()[1]}"
+            canal = Canal(Config(url, "PC piloto"), CredencialesFalsas(token),
+                          lambda: {"version_kit": versiones[-1] if versiones else ""}, al_conectar=al_conectar)
+            await asyncio.wait_for(canal.ejecutar(), 3)
+        assert sincronizaciones == [token]
+        assert [s.version_kit for s in saludos] == ["1.2.1", "1.2.1"]
+        assert [s.pausado for s in saludos] == [False, True]
+
+    asyncio.run(probar())
 
 
 _APP_FALSO = r'''

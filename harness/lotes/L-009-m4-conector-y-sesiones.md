@@ -3,7 +3,7 @@ id: L-009
 titulo: M4 — Conector y sesiones de trabajo
 hito: M4
 estado: abierto
-etapa_activa: 2        # etapa 1 (#83, #84, #87, #88) y etapa 2 (#91-#93, #95, #97) mergeadas al 2026-12-04; la etapa 3 se habilita cuando el auditor escriba T-062 y T-063
+etapa_activa: 3        # etapas 1 y 2 mergeadas al 2026-12-04; etapa 3 habilitada el 2026-12-04
 ---
 
 # Lote L-009 · M4 conector y sesiones de trabajo
@@ -51,11 +51,18 @@ Reglas de la etapa 2:
 
 **PARADA 2:** PRs de T-058, T-061, T-059, T-060 y T-064 abiertos con CI en verde → pará y reportá.
 
-## Etapa 3 — integración y piloto (se detalla después de la etapa 2)
-Tareas reservadas (borrador): T-062 cómputo → ítems de presupuesto, T-063 piloto.
-- Cómputo de Revit o AutoCAD → ítems de presupuesto propuestos por el agente de Presupuestos (con aprobación).
-- Piloto con Leo en su PC: "armá la lámina de plantas" con la skill de Revit sobre una copia → PDF y PNG como versión, informe en la bitácora, lección propuesta;
-  una escritura MCP aprobada de punta a punta; `send_code_to_revit` no disponible; un borrado pide confirmación local.
+## Etapa 3 — integración y piloto (solo si `etapa_activa: 3`)
+| Orden | Tarea | Depende de |
+|---|---|---|
+| 10 | `harness/tareas/T-062-computo-a-items-de-presupuesto.md` | — (sale de `main`) |
+| 11 | `harness/tareas/T-063-piloto-de-sesion-de-trabajo.md` | T-062 (PARADAS: Revit y AutoCAD con **copias**) |
+
+Reglas de la etapa 3:
+- Migración `0024` (T-062).
+- T-063 está autorizada a ampliar `conector/conector_gsp/seguridad.py` **solo** con las herramientas de láminas de Revit que lista la tarea; cualquier otro cambio de política, pará y preguntá.
+- En el piloto nunca se abre ni se escribe un original: antes de cada escritura verificá la ruta activa contra la copia y anotá las huellas.
+
+**PARADA 3 (fin de M4):** PRs de T-062 y T-063 abiertos con CI en verde y `docs/PILOTO-M4.md` completo → pará y reportá.
 
 ## Cuándo parar antes
 - CI rojo que no lográs arreglar en 3 intentos.

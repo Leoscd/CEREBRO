@@ -1,34 +1,55 @@
 ---
 id: T-062
-titulo: Computo a items de presupuesto
-estado: borrador   # se detalla cuando se habilite su etapa en L-009
+titulo: Cómputo a ítems de presupuesto
+estado: lista
 rama: codex/T-062-computo-a-items-de-presupuesto
-creada: 2026-12-02
+creada: 2026-12-04
+depende: — (etapa 2 de L-009 en main)
 pr:
 ---
 
 ## Objetivo
-Reservada para L-009 (ver la hoja de ruta del lote). El auditor la escribe completa cuando se habilite su etapa.
+El agente de Presupuestos puede leer el cómputo que dejó una sesión de trabajo (AutoCAD o Revit) y proponer los ítems con esas
+cantidades en un presupuesto en borrador. Los ítems quedan marcados con su origen y la sesión de la que salieron, y nada se
+agrega sin aprobación.
 
 ## Contexto mínimo
-<!-- Punteros, no copias: archivos, funciones, secciones de docs/PLAN.md. -->
--
+- Plan → "Dos formas de ejecutar agentes" (un agente web delega en una sesión y "el resultado vuelve como ítems de presupuesto para aprobar") y M4 ("Cómputo de Revit o AutoCAD → ítems de presupuesto").
+- Cómputo de AutoCAD: `D:\APLICACIONES\AUTOCAD-PYTHON\motor\computo.py` (solo lectura) escribe `<dibujo>_computo.xlsx` con la hoja **"Resumen"** y columnas
+  `Rubro, Ítem, Unidad, Neto, Desperdicio, Con desperdicio` (líneas 484-495). Lo sube la sesión como versión (`sesion_archivos`, T-057).
+- Ítems: `items_presupuesto.origen_cantidad` ya admite `manual | revit | autocad` (migración 0009). Agente: `app/agentes/herramientas_presupuestos.py`
+  (`Item`, `NuevosItems`, `_validar_items`, `_agregar_items`, que hoy fija `origen_cantidad: "manual"`, línea ~304) y `app/services/presupuestos.py` (`guardar_item`).
+- Excel: `openpyxl` ya está en `requirements.txt`. Sesiones: `sesiones_trabajo` y `sesion_archivos` (migraciones 0022 y 0023).
 
 ## Alcance
-- Tocar:
-- No tocar:
+- Tocar: `app/services/computo_sesion.py` (nuevo), `app/sesiones/esquema_computo.json` (nuevo), `app/agentes/herramientas_presupuestos.py`,
+  `app/db/migraciones/0024_origen_sesion_items.sql` (nuevo: `items_presupuesto.origen_sesion_id` con FK a la sesión), `kit-agentes/disciplinas/revit/AGENTS.md`
+  y `kit-agentes/VERSION` (solo para documentar el formato neutro), `tests/test_computo_sesion.py` (nuevo).
+- No tocar: `D:\APLICACIONES\AUTOCAD-PYTHON`, `conector/`, `app/permisos.py`, migraciones existentes.
+
+## Diseño pedido
+- `computo_sesion.leer(db, usuario, proyecto, sesion_id)`: sesión **terminada** del mismo proyecto y visible para el usuario; busca entre sus salidas:
+  - un `*_computo.xlsx` del motor → lee solo la hoja "Resumen" con `openpyxl` (`read_only=True`, `data_only=True`, tope de filas y de tamaño), toma `Con desperdicio`
+    como cantidad y devuelve filas `{rubro, item, unidad, cantidad, origen: "autocad"}`;
+  - un `computo.json` según `esquema_computo.json` (formato neutro para Revit: `{"elementos": [{"rubro","item","unidad","cantidad"}]}`) → `origen: "revit"`.
+  Archivo ausente, hoja o columnas distintas → error claro, sin adivinar. Cantidades como `Decimal`, finitas y ≥ 0.
+- Herramienta de lectura `computo_de_sesion(sesion_id)` para el agente de Presupuestos (devuelve las filas y el archivo de origen).
+- La herramienta de escritura existente de agregar ítems acepta, opcional, `origen_sesion_id`: si viene, valida que la sesión sea del mismo proyecto que el presupuesto
+  y esté terminada, fija `origen_cantidad` según el cómputo y guarda `origen_sesion_id`; las cantidades propuestas tienen que coincidir con las del cómputo
+  (el agente puede elegir qué filas, no cambiar su cantidad). Precio por APU o precio unitario como hoy (el agente busca en el catálogo).
+- `kit-agentes/disciplinas/revit/AGENTS.md`: cómo dejar `computo.json` en `archivos_salida` con el formato neutro. Subí la versión menor del kit.
 
 ## Criterios de aceptación
-<!-- Verificables. Cada uno se vuelve una prueba o una comprobación concreta. -->
-- [ ] CA1
-- [ ] CA2
+- [ ] CA1 Con un `*_computo.xlsx` de prueba armado con `openpyxl` (hoja "Resumen" con las columnas del motor) subido a una sesión terminada: `computo_de_sesion` devuelve las filas;
+  el agente (modelo falso) propone 2 ítems → aprobación pendiente; aprobar → ítems con `origen_cantidad='autocad'` y `origen_sesion_id`.
+- [ ] CA2 Una propuesta con una cantidad distinta de la del cómputo, o de una sesión de otro proyecto o no terminada → rechazada sin aprobación pendiente.
+- [ ] CA3 `computo.json` válido → `origen_cantidad='revit'`; inválido según el esquema → error claro.
+- [ ] CA4 Aislamiento: una sesión de otra empresa o de un proyecto sin acceso → "no encontrada".
 - [ ] `tests/test_permisos.py` sigue pasando y `python -m scripts.checks.fast` no imprime nada.
 
 ## Fuera de alcance
--
+- Que la sesión genere el cómputo de Revit (eso se prueba en el piloto, T-063). Lanzar la sesión desde el agente web (`lanzar_sesion_trabajo`, después).
 
 ## Bitácora del ejecutor
-<!-- Codex escribe acá mientras trabaja: decisiones, supuestos, dudas, lo que no pudo hacer. -->
 
 ## Dictamen del auditor
-<!-- Claude: APROBAR / CAMBIOS / RECHAZAR + motivos. Leo: merge sí/no. -->

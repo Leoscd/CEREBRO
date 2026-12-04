@@ -3,7 +3,7 @@ id: L-009
 titulo: M4 — Conector y sesiones de trabajo
 hito: M4
 estado: abierto
-etapa_activa: 2        # etapa 1 (#83, #84, #87, #88) mergeada el 2026-12-03; etapa 2 habilitada el 2026-12-03
+etapa_activa: 2        # etapa 1 (#83, #84, #87, #88) y etapa 2 (#91-#93, #95, #97) mergeadas al 2026-12-04; la etapa 3 se habilita cuando el auditor escriba T-062 y T-063
 ---
 
 # Lote L-009 · M4 conector y sesiones de trabajo

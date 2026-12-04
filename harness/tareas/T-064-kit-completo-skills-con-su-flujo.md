@@ -1,7 +1,7 @@
 ---
 id: T-064
 titulo: Kit completo — skills con su flujo
-estado: en-revision
+estado: hecha
 rama: codex/T-064-kit-completo-skills-con-su-flujo
 creada: 2026-12-03
 depende: T-060
@@ -52,3 +52,4 @@ criterios), adaptado a cómo trabaja una sesión del conector, para que el pilot
 - 2026-12-04 · Verifiqué los ocho flujos, la privacidad del Markdown, la descarga autenticada, la actualización de 1.0.0 a 1.1.0 y el acceso a los criterios después de preparar una sesión. Pasaron el control de archivos protegidos, los sensores rápidos y la suite completa, incluidas las pruebas de permisos.
 
 ## Dictamen del auditor
+DICTAMEN: APROBAR (Claude, 2026-12-04). Kit 1.1.0: las 8 skills conservan el flujo de sus originales (57 a 98 líneas frente a 55 a 166), con puntos de aprobación, verificación, "cuándo parar a preguntar" y una lista explícita de herramientas disponibles y no disponibles en la sesión; criterios copiados sin datos de clientes. Merge: #97.

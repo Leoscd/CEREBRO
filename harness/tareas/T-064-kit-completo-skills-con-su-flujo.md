@@ -1,11 +1,11 @@
 ---
 id: T-064
 titulo: Kit completo — skills con su flujo
-estado: en-curso
+estado: en-revision
 rama: codex/T-064-kit-completo-skills-con-su-flujo
 creada: 2026-12-03
 depende: T-060
-pr:
+pr: #97
 ---
 
 ## Objetivo

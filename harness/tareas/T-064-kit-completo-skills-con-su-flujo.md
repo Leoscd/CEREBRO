@@ -32,11 +32,11 @@ criterios), adaptado a cómo trabaja una sesión del conector, para que el pilot
 - Subí `VERSION` para que los conectores bajen el kit nuevo.
 
 ## Criterios de aceptación
-- [ ] CA1 Una prueba verifica que cada skill del kit tiene las secciones de su original (pasos, aprobación, verificación, cuándo parar) y que ningún nombre de herramienta citado
+- [x] CA1 Una prueba verifica que cada skill del kit tiene las secciones de su original (pasos, aprobación, verificación, cuándo parar) y que ningún nombre de herramienta citado
   falte en la lista de herramientas habilitadas o en el texto "no disponible en la sesión".
-- [ ] CA2 La prueba de privacidad de T-061 sigue pasando sobre todo el kit (incluidos los criterios copiados).
-- [ ] CA3 `GET /conector/kit` sirve la versión nueva y `kit_sync` la instala.
-- [ ] `tests/test_permisos.py` sigue pasando y `python -m scripts.checks.fast` no imprime nada.
+- [x] CA2 La prueba de privacidad de T-061 sigue pasando sobre todo el kit (incluidos los criterios copiados).
+- [x] CA3 `GET /conector/kit` sirve la versión nueva y `kit_sync` la instala.
+- [x] `tests/test_permisos.py` sigue pasando y `python -m scripts.checks.fast` no imprime nada.
 
 ## Fuera de alcance
 - Skills de documentación (informe de visita, reportes de obra). Herramientas nuevas en el conector.
@@ -49,5 +49,6 @@ criterios), adaptado a cómo trabaja una sesión del conector, para que el pilot
 
 - 2026-12-04 · El kit 1.1.0 conserva los criterios de uso general y sus preguntas abiertas. Se retiraron nombres, rutas, capturas y medidas particulares de los casos de clientes. Los comandos no habilitados tienen un relevo explícito con Leo.
 - 2026-12-04 · El ZIP publica los criterios en `criterios/` y los repite bajo `skills/criterios/` con los mismos bytes y hashes en el manifiesto. Así el conector los instala y su copia habitual de skills los deja accesibles dentro de la sesión. La implementación se mantuvo en el empaquetador autorizado.
+- 2026-12-04 · Verifiqué los ocho flujos, la privacidad del Markdown, la descarga autenticada, la actualización de 1.0.0 a 1.1.0 y el acceso a los criterios después de preparar una sesión. Pasaron el control de archivos protegidos, los sensores rápidos y la suite completa, incluidas las pruebas de permisos.
 
 ## Dictamen del auditor

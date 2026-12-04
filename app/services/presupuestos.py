@@ -99,26 +99,32 @@ def guardar_item(db: Connection, usuario: dict, presupuesto: dict, datos: dict, 
         return None
     campos = (rubro, datos["descripcion"], datos["unidad"], datos["cantidad"], apu,
               datos["precio_unitario_centavos"], datos["origen_cantidad"])
+    origen_sesion_id = datos.get("origen_sesion_id")
     if item_id is None:
         fila = db.execute(
             """INSERT INTO items_presupuesto(empresa_id,presupuesto_id,rubro_id,descripcion,unidad,cantidad,
-                                             apu_id,precio_unitario_centavos,origen_cantidad,orden)
-               SELECT %s,%s,%s,%s,%s,%s,%s,%s,%s,coalesce(max(orden),0)+1 FROM items_presupuesto
-                WHERE empresa_id=%s AND presupuesto_id=%s AND rubro_id=%s RETURNING id""",
-            (*ids, *campos, *ids, rubro),
+                                             apu_id,precio_unitario_centavos,origen_cantidad,origen_sesion_id,orden)
+               SELECT %s,%s,%s,%s,%s,%s,%s,%s,%s,%s,coalesce(max(orden),0)+1 FROM items_presupuesto
+                WHERE empresa_id=%s AND presupuesto_id=%s AND rubro_id=%s RETURNING id,origen_sesion_id""",
+            (*ids, *campos, origen_sesion_id, *ids, rubro),
         ).fetchone()
     else:
         fila = db.execute(
             """UPDATE items_presupuesto
                   SET rubro_id=%s,descripcion=%s,unidad=%s,cantidad=%s,apu_id=%s,
-                      precio_unitario_centavos=%s,origen_cantidad=%s
-                WHERE empresa_id=%s AND presupuesto_id=%s AND id=%s RETURNING id""",
-            (*campos, *ids, item_id),
+                      precio_unitario_centavos=%s,origen_cantidad=%s,
+                      origen_sesion_id=CASE
+                          WHEN (rubro_id,descripcion,unidad,cantidad,origen_cantidad)
+                              IS NOT DISTINCT FROM (%s::bigint,%s::text,%s::text,%s::numeric,%s::text)
+                          THEN origen_sesion_id END
+                WHERE empresa_id=%s AND presupuesto_id=%s AND id=%s RETURNING id,origen_sesion_id""",
+            (*campos, *campos[:4], datos["origen_cantidad"], *ids, item_id),
         ).fetchone()
     if fila:
         accion = "presupuesto.item_creado" if item_id is None else "presupuesto.item_editado"
         auditoria.registrar(db, usuario, accion, proyecto_id=presupuesto["proyecto_id"],
-                            objeto="item_presupuesto", objeto_id=fila["id"], request=request)
+                            objeto="item_presupuesto", objeto_id=fila["id"], request=request,
+                            detalle={"origen_sesion_id": fila["origen_sesion_id"]} if fila["origen_sesion_id"] else None)
     return fila["id"] if fila else None
 
 
@@ -173,8 +179,9 @@ def nueva_version(db: Connection, usuario: dict, presupuesto: dict, *, request=N
         ).fetchone()["id"]
         db.execute(
             """INSERT INTO items_presupuesto(empresa_id,presupuesto_id,rubro_id,descripcion,unidad,cantidad,
-                                             apu_id,precio_unitario_centavos,origen_cantidad,orden)
-               SELECT empresa_id,%s,%s,descripcion,unidad,cantidad,apu_id,precio_unitario_centavos,origen_cantidad,orden
+                                             apu_id,precio_unitario_centavos,origen_cantidad,origen_sesion_id,orden)
+               SELECT empresa_id,%s,%s,descripcion,unidad,cantidad,apu_id,precio_unitario_centavos,
+                      origen_cantidad,origen_sesion_id,orden
                  FROM items_presupuesto WHERE empresa_id=%s AND presupuesto_id=%s AND rubro_id=%s
                 ORDER BY orden,id""",
             (nuevo, nuevo_rubro, empresa, pid, rubro["id"]),

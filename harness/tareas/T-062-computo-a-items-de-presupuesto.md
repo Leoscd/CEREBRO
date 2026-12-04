@@ -1,11 +1,11 @@
 ---
 id: T-062
 titulo: Cómputo a ítems de presupuesto
-estado: en-curso
+estado: en-revision
 rama: codex/T-062-computo-a-items-de-presupuesto
 creada: 2026-12-04
 depende: — (etapa 2 de L-009 en main)
-pr:
+pr: "#100"
 ---
 
 ## Objetivo
@@ -45,7 +45,7 @@ agrega sin aprobación.
 - [x] CA2 Una propuesta con una cantidad distinta de la del cómputo, o de una sesión de otro proyecto o no terminada → rechazada sin aprobación pendiente.
 - [x] CA3 `computo.json` válido → `origen_cantidad='revit'`; inválido según el esquema → error claro.
 - [x] CA4 Aislamiento: una sesión de otra empresa o de un proyecto sin acceso → "no encontrada".
-- [ ] `tests/test_permisos.py` sigue pasando y `python -m scripts.checks.fast` no imprime nada.
+- [x] `tests/test_permisos.py` sigue pasando y `python -m scripts.checks.fast` no imprime nada.
 
 ## Fuera de alcance
 - Que la sesión genere el cómputo de Revit (eso se prueba en el piloto, T-063). Lanzar la sesión desde el agente web (`lanzar_sesion_trabajo`, después).
@@ -57,5 +57,7 @@ agrega sin aprobación.
 - 2026-12-04. Se reutilizó el alcance por dueño del panel de sesiones. El lector devuelve el archivo y la versión subidos por esa sesión. Si hay dos salidas de cómputo, pide resolver la ambigüedad.
 - 2026-12-04. Las pruebas fallaron antes de la implementación y después pasaron los 12 casos de T-062. Se verifica la coincidencia exacta de rubro, ítem, unidad y cantidad tanto al proponer como al ejecutar la aprobación. Los cambios de precio y las nuevas versiones mantienen el vínculo. Editar datos de la fila de cómputo lo elimina.
 - 2026-12-04. La migración 0024 agrega una FK acotada a la empresa. El servicio valida que sesión y presupuesto pertenezcan al mismo proyecto. La versión menor del kit pasa a 1.2.0.
+
+- 2026-12-04. Sensores rápidos sin salida y suite completa de pytest en verde, incluida la prueba de permisos. PR #100 contra `main`.
 
 ## Dictamen del auditor

@@ -5,7 +5,7 @@ estado: en-curso
 rama: codex/T-063-piloto-de-sesion-de-trabajo
 creada: 2026-12-04
 depende: T-062
-pr:
+pr: "#101"
 ---
 
 ## Objetivo
@@ -47,7 +47,7 @@ Lo que falle se arregla dentro del alcance o queda como tarea nueva.
 - [x] CA1 Pruebas nuevas: la política permite las herramientas de láminas solo en disciplina Revit y las de edición siguen exigiendo documento activo verificado; `send_code_to_revit` rechazada.
 - [ ] CA2 `docs/PILOTO-M4.md` con los 5 pasos y su resultado; los pasos 2 y 4 con evidencia (IDs de versión, de sesión y de ítems).
 - [ ] CA3 Ningún original se modificó: huellas SHA-256 de los originales antes y después, anotadas en el documento.
-- [ ] `tests/test_permisos.py` sigue pasando y `python -m scripts.checks.fast` no imprime nada.
+- [x] `tests/test_permisos.py` sigue pasando y `python -m scripts.checks.fast` no imprime nada.
 
 ## Fuera de alcance
 - SketchUp. Instalador con PyInstaller y arranque automático (se proponen como tarea si el piloto lo pide).
@@ -66,5 +66,7 @@ Lo que falle se arregla dentro del alcance o queda como tarea nueva.
 - 2026-12-04. T-062 ya sube el kit a 1.2.0. T-063 lo incrementa a 1.2.1 para que el conector detecte y descargue las nuevas instrucciones de láminas.
 - 2026-12-04. El gestor local aplicó 0024 y aceptó la vinculación. El canal omitía la sincronización inicial y al pausar intentaba usar un token fuera de alcance. Se movió la llamada existente al inicio de la conexión y se agregó una prueba. El conector local descargó 1.2.1 al reconectar.
 - 2026-12-04. Se pidió a Leo que abra las copias de Revit y AutoCAD y confirme sus rutas. Prueba con CAD en espera de confirmación.
+
+- 2026-12-04. Sensores rápidos sin salida y suite completa de pytest en verde, incluida la prueba de permisos. PR #101 en borrador contra la rama de T-062 (#100) mientras se esperan las confirmaciones del piloto.
 
 ## Dictamen del auditor

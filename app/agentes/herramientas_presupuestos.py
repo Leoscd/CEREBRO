@@ -2,6 +2,7 @@
 
 import json
 from calendar import monthrange
+from collections import Counter
 from contextlib import contextmanager
 from datetime import date, datetime, time
 from decimal import Decimal
@@ -10,13 +11,13 @@ from typing import Annotated
 
 from agents import RunContextWrapper, UserError, function_tool
 from fastapi import HTTPException
-from pydantic import BaseModel, Field, StringConstraints, ValidationError, model_validator
+from pydantic import BaseModel, Field, StringConstraints, ValidationError, model_serializer, model_validator
 
 from app.agentes import aprobaciones
 from app.agentes.calc import ExpresionInvalida, safe_eval
 from app.db import pool
 from app.permisos import exigir, puede_editar_presupuesto, puede_gestionar_precios
-from app.services import apus, auditoria, busqueda, dinero, precios, presupuestos, verificador
+from app.services import apus, auditoria, busqueda, computo_sesion, dinero, precios, presupuestos, verificador
 from app.services.tiempo import TZ
 
 Id = Annotated[int, Field(gt=0, le=2**63 - 1)]
@@ -54,7 +55,7 @@ class Item(BaseModel):
     rubro: Annotated[Texto, Field(max_length=120)]
     descripcion: Texto
     unidad: Annotated[Texto, Field(max_length=40)]
-    cantidad: Annotated[Decimal, Field(gt=0, max_digits=14, decimal_places=4)]
+    cantidad: Annotated[Decimal, Field(ge=0, max_digits=14, decimal_places=4)]
     apu_id: Id | None
     precio_unitario_centavos: Importe | None
 
@@ -68,6 +69,21 @@ class Item(BaseModel):
 class NuevosItems(BaseModel):
     presupuesto_id: Id
     items: Annotated[list[Item], Field(min_length=1, max_length=30)]
+    origen_sesion_id: Id | None = Field(default=None, description="Sesión de la que se leyó el cómputo, si corresponde.")
+
+    @model_validator(mode="after")
+    def cantidades_manuales_positivas(self):
+        if self.origen_sesion_id is None and any(item.cantidad == 0 for item in self.items):
+            raise ValueError("Las cantidades manuales deben ser mayores que cero.")
+        return self
+
+    @model_serializer(mode="wrap")
+    def serializar(self, handler):
+        datos = handler(self)
+        if self.origen_sesion_id is None:
+            # Conserva los argumentos exactos de las aprobaciones manuales ya guardadas.
+            datos.pop("origen_sesion_id", None)
+        return datos
 
 
 class Periodos(BaseModel):
@@ -200,6 +216,16 @@ def presupuesto_leer(ctx: Contexto, presupuesto_id: Id) -> str:
 
 
 @function_tool
+def computo_de_sesion(ctx: Contexto, sesion_id: Id) -> str:
+    """Lee cantidades y la versión de origen de una sesión terminada del proyecto activo."""
+    with _lectura(ctx) as (db, usuario, proyecto):
+        try:
+            return _json(computo_sesion.leer(db, usuario, proyecto, sesion_id))
+        except HTTPException as error:
+            return _error(error.detail)
+
+
+@function_tool
 def analizar_presupuesto(ctx: Contexto, presupuesto_id: Id) -> str:
     """Corre el verificador determinista de un presupuesto del proyecto activo."""
     with _lectura(ctx) as (db, usuario, proyecto):
@@ -288,11 +314,20 @@ def _validar_items(db, usuario, proyecto, datos, *, bloquear=False):
     for item in datos.items:
         if item.apu_id is not None and not _apu(db, usuario["empresa_id"], item.apu_id):
             raise HTTPException(404, "APU no encontrado.")
-    return p
+    origen = "manual"
+    if datos.origen_sesion_id is not None:
+        resultado = computo_sesion.leer(db, usuario, proyecto, datos.origen_sesion_id)
+        filas = resultado["filas"]
+        disponibles = Counter((f["rubro"], f["item"], f["unidad"], f["cantidad"]) for f in filas)
+        propuestas = Counter((i.rubro, i.descripcion, i.unidad, i.cantidad) for i in datos.items)
+        if propuestas - disponibles:
+            raise HTTPException(422, "Algún ítem no coincide con una fila disponible del cómputo.")
+        origen = filas[0]["origen"]
+    return p, origen
 
 
 def _agregar_items(db, usuario, proyecto, datos):
-    p = _validar_items(db, usuario, proyecto, datos, bloquear=True)
+    p, origen = _validar_items(db, usuario, proyecto, datos, bloquear=True)
     empresa = usuario["empresa_id"]
     rubros = {r["nombre"]: r["id"] for r in db.execute(
         "SELECT id,nombre FROM rubros_presupuesto WHERE empresa_id=%s AND presupuesto_id=%s", (empresa, p["id"]),
@@ -301,7 +336,8 @@ def _agregar_items(db, usuario, proyecto, datos):
     for item in datos.items:
         if item.rubro not in rubros:
             rubros[item.rubro] = presupuestos.agregar_rubro(db, usuario, p, item.rubro)
-        valores = item.model_dump() | {"rubro_id": rubros[item.rubro], "origen_cantidad": "manual"}
+        valores = item.model_dump() | {"rubro_id": rubros[item.rubro], "origen_cantidad": origen,
+                                       "origen_sesion_id": datos.origen_sesion_id}
         item_id = presupuestos.guardar_item(db, usuario, p, valores)
         if item_id is None:
             raise HTTPException(404, "Rubro o APU no encontrado.")
@@ -327,12 +363,15 @@ def _actualizar_por_indice(db, usuario, proyecto, datos):
     return _json({"cotizaciones": [_cargar(db, usuario, c) for c in datos.cotizaciones]})
 
 
-LECTURAS = [catalogo_buscar, precio_vigente, apu_detalle, presupuesto_leer, analizar_presupuesto, calc, buscar_en_criterios]
+LECTURAS = [catalogo_buscar, precio_vigente, apu_detalle, presupuesto_leer, computo_de_sesion,
+            analizar_presupuesto, calc, buscar_en_criterios]
 ESCRITURAS = (
     aprobaciones.Escritura("precio_cargar", "Cargar una cotización nueva", Cotizacion, _permiso_precios, _precio_cargar),
     aprobaciones.Escritura("presupuesto_crear", "Crear un presupuesto borrador", NuevoPresupuesto,
                            _permiso_presupuesto, _presupuesto_crear),
-    aprobaciones.Escritura("agregar_items", "Agregar ítems a un presupuesto", NuevosItems,
+    aprobaciones.Escritura("agregar_items", "Agregar ítems a un presupuesto. Para importar un cómputo, leelo con "
+                           "computo_de_sesion y pasá su ID de sesión, rubro, ítem, unidad y cantidad exactos.",
+                           NuevosItems,
                            _permiso_presupuesto, _agregar_items),
     aprobaciones.Escritura("actualizar_por_indice", "Agregar cotizaciones ajustadas por índice", Ajuste,
                            _permiso_precios, _actualizar_por_indice),

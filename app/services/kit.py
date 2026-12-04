@@ -23,12 +23,19 @@ def paquete(version):
     archivos = [RAIZ / n for n in ("AGENTS.md", "README.md", "VERSION")]
     archivos.extend(sorted(RAIZ.glob("disciplinas/*/AGENTS.md")))
     archivos.extend(sorted(RAIZ.glob("skills/*/SKILL.md")))
+    archivos.extend(sorted(RAIZ.glob("criterios/*.md")))
     contenidos = {}
     raiz = RAIZ.resolve()
     for archivo in archivos:
         if archivo.is_symlink() or not archivo.resolve().is_relative_to(raiz):
             raise ValueError("El kit contiene un enlace fuera de los archivos publicados.")
-        contenidos[archivo.relative_to(RAIZ).as_posix()] = archivo.read_bytes()
+        relativa = archivo.relative_to(RAIZ)
+        nombre = relativa.as_posix()
+        contenido = archivo.read_bytes()
+        contenidos[nombre] = contenido
+        # La sesión copia el árbol de skills a su carpeta de trabajo.
+        if relativa.parts[0] == "criterios":
+            contenidos[f"skills/{nombre}"] = contenido
     manifiesto = {"version": version, "archivos": {k: hashlib.sha256(v).hexdigest() for k, v in contenidos.items()}}
     contenidos["MANIFIESTO.json"] = (json.dumps(manifiesto, indent=2, sort_keys=True) + "\n").encode("utf-8")
     memoria = BytesIO()

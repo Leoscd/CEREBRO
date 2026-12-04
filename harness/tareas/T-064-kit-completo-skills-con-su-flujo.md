@@ -1,7 +1,7 @@
 ---
 id: T-064
 titulo: Kit completo — skills con su flujo
-estado: lista
+estado: en-curso
 rama: codex/T-064-kit-completo-skills-con-su-flujo
 creada: 2026-12-03
 depende: T-060
@@ -42,5 +42,12 @@ criterios), adaptado a cómo trabaja una sesión del conector, para que el pilot
 - Skills de documentación (informe de visita, reportes de obra). Herramientas nuevas en el conector.
 
 ## Bitácora del ejecutor
+
+- 2026-12-03 · Leo autorizó la rama desde `main` y la adaptación con fuentes de solo lectura:
+  > T-060 ya está mergeada: actualizá main (git pull) y sacá la rama codex/T-064-kit-completo-skills-con-su-flujo de main, con PR contra main.\
+  > Las fuentes (REVIT-MCP y AUTOCAD-PYTHON) son solo lectura. Cada skill tiene que conservar los pasos, los puntos de aprobación, la verificación y "cuándo parar a preguntar" de su original; los comandos que la sesión no puede correr van como "no disponible en la sesión", sin inventar herramientas.\
+
+- 2026-12-04 · El kit 1.1.0 conserva los criterios de uso general y sus preguntas abiertas. Se retiraron nombres, rutas, capturas y medidas particulares de los casos de clientes. Los comandos no habilitados tienen un relevo explícito con Leo.
+- 2026-12-04 · El ZIP publica los criterios en `criterios/` y los repite bajo `skills/criterios/` con los mismos bytes y hashes en el manifiesto. Así el conector los instala y su copia habitual de skills los deja accesibles dentro de la sesión. La implementación se mantuvo en el empaquetador autorizado.
 
 ## Dictamen del auditor

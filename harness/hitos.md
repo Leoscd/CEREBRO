@@ -16,6 +16,7 @@ Lo lee la barra de avance (mod `avance-gsp`) para calcular el porcentaje del pro
 | M3 | Seguimiento de obra | 2.5 | en-curso |
 | M4 | Conector y sesiones de trabajo | 3.5 | en-curso |
 | M5 | Redes y Gerencia | 2.0 | en-curso |
+| M6 | Visores v2 y pantalla única (maqueta de Leo, 2026-12-07) | 3.0 | en-curso |
 
 ## Notas de cierre
 - **M1 (2026-11-23):** 14 tareas aprobadas (L-001, L-002). Recorrido en el navegador con datos demo: subida, visor en `#page=2`,

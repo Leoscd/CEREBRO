@@ -1,11 +1,11 @@
 ---
 id: T-062
 titulo: Cómputo a ítems de presupuesto
-estado: en-revision
+estado: hecha
 rama: codex/T-062-computo-a-items-de-presupuesto
 creada: 2026-12-04
 depende: — (etapa 2 de L-009 en main)
-pr: "#100"
+pr: #100
 ---
 
 ## Objetivo
@@ -61,3 +61,4 @@ agrega sin aprobación.
 - 2026-12-04. Sensores rápidos sin salida y suite completa de pytest en verde, incluida la prueba de permisos. PR #100 contra `main`.
 
 ## Dictamen del auditor
+DICTAMEN: APROBAR (Claude, 2026-12-04). Cómputo del motor (hoja Resumen, solo lectura y con tope) o computo.json validado; los ítems tienen que coincidir exactamente en rubro, ítem, unidad y cantidad al proponer y al aprobar; origen_cantidad y origen_sesion_id guardados; sesión del mismo proyecto y terminada. presupuestos.py con autorización citada (pregunta y respuesta). Límite: solo quien lanzó la sesión importa su cómputo. Merge: #100.

@@ -124,4 +124,16 @@ Lo que falle se arregla dentro del alcance o queda como tarea nueva.
 - 2026-12-07. La copia reabierta no contenía T063. Se recuperó el armado aprobado en la sesión #4, con las tarjetas #7 a #11 cotejadas con la ruta y las huellas. La lámina quedó guardada en el RVT de prueba. Se verificó el PDF ISO A1 y el PNG generado de esa hoja. Quedó pendiente la respuesta de Leo para disparar la confirmación local de la tarjeta #12.
 - 2026-12-07. Se preparó en otra carpeta una nueva copia del DWG de prueba usado en T-060, con huella idéntica a la fuente de prueba. Se vinculó al proyecto demo de AutoCAD y se pidió a Leo que la abra. El gestor local requiere configurar OpenAI o acordar una prueba con modelo simulado para la fase de Presupuestos.
 
+- 2026-12-07. Leo confirmó que estaba listo para rechazar el borrado en Windows y que abrió el DWG de prueba.
+
+  > Sí, estoy listo para elegir No
+
+  > listo
+
+  Se envió desde el panel la tarjeta #12 luego de verificar la ruta y las huellas. AutoCAD devolvió por COM la ruta exacta de la copia también. Leo detuvo el control de Windows con Escape durante la verificación del cuadro local.
+
+- 2026-12-07. Leo autorizó continuar el cierre y actualizar la base del PR.
+
+  > Seguí T-063 (piloto) donde quedó: subí el PDF y el PNG de la lámina al cerrar la sesión, pedime el rechazo local de purge_unused, corré el cómputo de AutoCAD sobre la copia y completá docs/PILOTO-M4.md. T-062 ya está en main: rebasá o mergeá main en tu rama. Al terminar, marcá el PR #101 como listo.
+
 ## Dictamen del auditor

@@ -136,4 +136,6 @@ Lo que falle se arregla dentro del alcance o queda como tarea nueva.
 
   > Seguí T-063 (piloto) donde quedó: subí el PDF y el PNG de la lámina al cerrar la sesión, pedime el rechazo local de purge_unused, corré el cómputo de AutoCAD sobre la copia y completá docs/PILOTO-M4.md. T-062 ya está en main: rebasá o mergeá main en tu rama. Al terminar, marcá el PR #101 como listo.
 
+- 2026-12-07. La sesión #4 cerró con timeout de la confirmación de borrado. Quedaron informe y lección. Se abrió la sesión #5 para el cierre documental. El conector verificó las rutas y subió ambas salidas al cerrar: PDF versión #4, PNG versión #5, Bitácora versión #6 y lección #4 en borrador.
+
 ## Dictamen del auditor

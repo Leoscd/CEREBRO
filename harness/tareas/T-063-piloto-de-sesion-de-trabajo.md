@@ -69,4 +69,59 @@ Lo que falle se arregla dentro del alcance o queda como tarea nueva.
 
 - 2026-12-04. Sensores rápidos sin salida y suite completa de pytest en verde, incluida la prueba de permisos. PR #101 en borrador contra la rama de T-062 (#100) mientras se esperan las confirmaciones del piloto.
 
+- 2026-12-04. Leo pidió reintentar.
+
+  > proba ahora
+
+  El gestor local respondió HTTP 200, el conector mantuvo su conexión y el kit instalado informó 1.2.1. El perfil aislado seguía sin acceso y sin control local confiable. Windows no mostró procesos activos de Revit o AutoCAD. Quedó pendiente la confirmación de las copias.
+
+- 2026-12-04. Leo confirmó el acceso por navegador.
+
+  > listo
+
+  El perfil aislado devolvió acceso válido. Leo autorizó marcar como confiable el hook ya instalado en ese perfil.
+
+  > Sí, confiá en el hook de GSP
+
+- 2026-12-04. El hook se revisó individualmente en una carpeta temporal vacía y se marcó como confiable en el perfil aislado. La verificación posterior devolvió acceso y control local confiable.
+
+- 2026-12-04. Leo confirmó la apertura de Revit y el encendido del MCP.
+
+  > ya lo abri y encendi
+
+  > abri revit
+
+  El MCP respondió a la consulta de metadatos y devolvió una ruta local en la carpeta de proyectos. Se pidió confirmar si corresponde al original y abrir una copia en una carpeta de prueba separada antes del armado.
+
+- 2026-12-04. Leo autorizó usar el modelo detectado.
+
+  > usalo igual no problema
+
+  Se usó como fuente en solo lectura. Se generó una copia independiente en una carpeta de prueba ignorada por Git. Las huellas SHA-256 del original antes y después de copiar y la huella inicial de la copia coincidieron. Se vinculó esa carpeta al proyecto demo y se pidió a Leo activar la copia en Revit.
+
+- 2026-12-04. Leo confirmó la apertura de la copia generada.
+
+  > ya esta
+
+  La ventana de Revit y la consulta MCP coincidieron con la ruta de la copia autorizada. Se inició la sesión #1 de Revit en el gestor local.
+
+- 2026-12-04. Leo aprobó la propuesta T063 y autorizó confirmar las dos duplicaciones, la creación y las dos colocaciones desde el panel sobre la copia verificada.
+
+  > Sí, aprobá las cinco operaciones
+
+- 2026-12-04. Se cotejó la copia activa y se midieron las huellas antes de enviar las decisiones de las tarjetas #1 a #5 en la sesión #3. El inventario final confirmó la lámina 193799 y los viewports 193814 y 193815. La tarjeta de prueba #6 quedó pendiente mientras se preparaba la exportación.
+- 2026-12-07. Leo pidió retomar.
+
+  > retoma
+
+  El gestor y el conector estaban detenidos. Revit estaba cerrado. La huella de la copia en disco seguía en su valor inicial, igual a la del archivo de origen. Se pidió reabrir la copia para recuperar el recorrido.
+
+- 2026-12-07. El gestor recuperó la base de prueba y el conector volvió a enlazarse. El perfil conservó el acceso y el hook confiable. La sesión #3 perdió el turno activo durante la desconexión, por lo que se la interrumpió desde el panel. Se recuperaron los tiempos de #1, #2 y el último evento de #3. Se creó el presupuesto demo #1 para AutoCAD.
+- 2026-12-07. Leo confirmó que volvió a abrir la copia.
+
+  > listo
+
+- 2026-12-07. La copia reabierta no contenía T063. Se recuperó el armado aprobado en la sesión #4, con las tarjetas #7 a #11 cotejadas con la ruta y las huellas. La lámina quedó guardada en el RVT de prueba. Se verificó el PDF ISO A1 y el PNG generado de esa hoja. Quedó pendiente la respuesta de Leo para disparar la confirmación local de la tarjeta #12.
+- 2026-12-07. Se preparó en otra carpeta una nueva copia del DWG de prueba usado en T-060, con huella idéntica a la fuente de prueba. Se vinculó al proyecto demo de AutoCAD y se pidió a Leo que la abra. El gestor local requiere configurar OpenAI o acordar una prueba con modelo simulado para la fase de Presupuestos.
+
 ## Dictamen del auditor

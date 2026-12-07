@@ -46,6 +46,15 @@ jobs:
         if: hashFiles('scripts/verificar_vendor.py') != ''
         run: python -m scripts.verificar_vendor
 
+      - uses: actions/setup-node@v4
+        if: hashFiles('frontend-vendor/package-lock.json') != ''
+        with:
+          node-version: "22"
+
+      - name: Bundle reproducible (frontend-vendor contra lo publicado)
+        if: hashFiles('frontend-vendor/package-lock.json') != '' && hashFiles('scripts/verificar_bundle.py') != ''
+        run: python -m scripts.verificar_bundle
+
   humo-compose:
     runs-on: ubuntu-latest
     timeout-minutes: 20

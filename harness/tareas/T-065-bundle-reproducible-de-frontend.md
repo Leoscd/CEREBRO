@@ -1,0 +1,46 @@
+---
+id: T-065
+titulo: Bundle reproducible de frontend
+estado: lista
+rama: codex/T-065-bundle-reproducible-de-frontend
+creada: 2026-12-07
+depende: —
+pr:
+---
+
+## Objetivo
+Poder usar librerías de visores que necesitan empaquetarse (That Open, el visor CAD) sin perder la garantía de H-009: lo que sirve el
+gestor tiene que salir, byte a byte, de paquetes de npm fijados y de un build que CI puede repetir.
+
+## Contexto mínimo
+- Decisión de Leo (2026-12-07, maqueta aprobada): visores v2 con That Open para modelos y un visor CAD interactivo. En L-005 se evitó el bundle por H-009.
+- Hoy: `scripts/verificar_vendor.py` compara `app/static/vendor/*/ORIGEN.json` contra tarballs de npm.
+- CI: el auditor ya agregó en `.github/workflows/ci.yml` `setup-node@v4` (Node 22) y el paso `python -m scripts.verificar_bundle`, que corre solo si existe `frontend-vendor/package-lock.json`.
+
+## Alcance
+- Tocar: `frontend-vendor/` (nuevo: `package.json`, `package-lock.json`, `build.mjs`, `entradas/*.js`, `README.md`), `app/static/bundles/` (nuevo, salida del build),
+  `scripts/verificar_bundle.py` (nuevo), `tests/test_verificar_bundle.py` (nuevo), `.gitattributes` solo si hace falta `-text` para la salida (pedilo en la Bitácora: lo agrega el auditor).
+- No tocar: `app/static/vendor/**` (sigue igual), `.github/`.
+- **Permiso de descarga** (npm, con versión exacta en el lock): `esbuild`, `three`, `@thatopen/components`, `@thatopen/components-front`, `@thatopen/fragments`,
+  `web-ifc`, `dxf-viewer` y sus dependencias. Nada más sin pedir permiso. Licencias: MIT, MPL-2.0 o Apache-2.0; si alguna dependencia es GPL o AGPL, pará y reportá.
+
+## Diseño pedido
+- `frontend-vendor/build.mjs`: esbuild con configuración fija (sin fechas, sin rutas absolutas en la salida, `legalComments: "linked"`), una entrada por visor
+  (`modelo.js`, `cad.js`), salida en `app/static/bundles/<nombre>/` con un `MANIFIESTO.json` (versión de cada paquete y SHA-256 de cada archivo generado) y las licencias.
+- `scripts/verificar_bundle.py`: `npm ci --ignore-scripts` en una copia temporal de `frontend-vendor/`, corre `build.mjs` y compara byte a byte con `app/static/bundles/`.
+  Cualquier diferencia → falla con el archivo distinto. Las entradas pueden ser mínimas en esta tarea (importar y exponer las clases); los visores reales son T-067 y T-071.
+- Los WASM que necesita web-ifc se copian del paquete al bundle y se verifican igual.
+
+## Criterios de aceptación
+- [ ] CA1 `python -m scripts.verificar_bundle` pasa en CI y en la PC con Node 22.
+- [ ] CA2 Cambiar un byte de un archivo de `app/static/bundles/` hace fallar la verificación (prueba con una copia temporal).
+- [ ] CA3 El build corrido dos veces seguidas da los mismos bytes.
+- [ ] CA4 `MANIFIESTO.json` lista versión y licencia de cada paquete; ninguno GPL ni AGPL.
+- [ ] `tests/test_permisos.py` sigue pasando y `python -m scripts.checks.fast` no imprime nada.
+
+## Fuera de alcance
+- Los visores en sí (T-067, T-071).
+
+## Bitácora del ejecutor
+
+## Dictamen del auditor

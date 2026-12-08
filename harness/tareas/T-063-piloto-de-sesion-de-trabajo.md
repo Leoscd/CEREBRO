@@ -138,4 +138,14 @@ Lo que falle se arregla dentro del alcance o queda como tarea nueva.
 
 - 2026-12-07. La sesión #4 cerró con timeout de la confirmación de borrado. Quedaron informe y lección. Se abrió la sesión #5 para el cierre documental. El conector verificó las rutas y subió ambas salidas al cerrar: PDF versión #4, PNG versión #5, Bitácora versión #6 y lección #4 en borrador.
 
+- 2026-12-07. Se integró `origin/main` en la rama del piloto y se apuntó el PR #101 a `main`. El PR #100 ya estaba integrado. Los sensores y la suite completa pasaron sobre la rama actualizada. La sesión #6 comprobó la ruta activa de AutoCAD y la huella SHA-256 de la copia antes del análisis.
+
+- 2026-12-07. `analizar` agotó los 600 s de la sesión #6. El motor registró 46.510 entidades en la copia vinculada. El intento cerró con el informe versión #7, y las huellas de ambos DWG de prueba coincidieron antes y después. Se reintentó en la sesión #7, con 1.200 s por operación en la configuración local del piloto.
+
+- 2026-12-08. Leo pidió continuar.
+
+  > retoma
+
+  El gestor y el conector se recuperaron en la misma base de prueba. La sesión #7 quedó fallida a los 420,2 s sin informe ni planilla. Se vinculó una segunda copia de un archivo de estructura de prueba, de 618.555 bytes, para completar el recorrido. La huella inicial de la copia coincidió con la de su fuente. Se pidió a Leo que la abra y confirme.
+
 ## Dictamen del auditor

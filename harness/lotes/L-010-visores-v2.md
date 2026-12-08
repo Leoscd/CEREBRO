@@ -8,7 +8,7 @@ etapa_activa: 1
 
 # Lote L-010 · Visores v2 y pantalla única
 
-Base: la maqueta aprobada por Leo el 2026-12-07 (visor grande + panel con IA, Sesión, Comentarios y Versiones; modos Modelo, Plano, PDF y Láminas).
+Base: la maqueta aprobada por Leo el 2026-12-07 (`docs/diseno/PANTALLA-UNICA.md` y `docs/diseno/maqueta-pantalla-unica.png`, referencia obligatoria para todos los visores) (visor grande + panel con IA, Sesión, Comentarios y Versiones; modos Modelo, Plano, PDF y Láminas).
 Pedidos de Leo: modelos 3D con cortes, pisos y propiedades al tocar; planos y láminas del modelo; DWG directo con capas, medir y comentar;
 PDF anotable y comparar versiones; todo en una sola pantalla y con un diseño profesional.
 

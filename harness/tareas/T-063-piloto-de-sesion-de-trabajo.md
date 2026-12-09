@@ -1,7 +1,7 @@
 ---
 id: T-063
 titulo: Piloto de sesión de trabajo
-estado: en-curso
+estado: en-revision
 rama: codex/T-063-piloto-de-sesion-de-trabajo
 creada: 2026-12-04
 depende: T-062
@@ -45,8 +45,8 @@ Lo que falle se arregla dentro del alcance o queda como tarea nueva.
 
 ## Criterios de aceptación
 - [x] CA1 Pruebas nuevas: la política permite las herramientas de láminas solo en disciplina Revit y las de edición siguen exigiendo documento activo verificado; `send_code_to_revit` rechazada.
-- [ ] CA2 `docs/PILOTO-M4.md` con los 5 pasos y su resultado; los pasos 2 y 4 con evidencia (IDs de versión, de sesión y de ítems).
-- [ ] CA3 Ningún original se modificó: huellas SHA-256 de los originales antes y después, anotadas en el documento.
+- [x] CA2 `docs/PILOTO-M4.md` con los 5 pasos y su resultado; los pasos 2 y 4 con evidencia (IDs de versión, de sesión y de ítems).
+- [x] CA3 Ningún original se modificó: huellas SHA-256 de los originales antes y después, anotadas en el documento.
 - [x] `tests/test_permisos.py` sigue pasando y `python -m scripts.checks.fast` no imprime nada.
 
 ## Fuera de alcance
@@ -147,5 +147,45 @@ Lo que falle se arregla dentro del alcance o queda como tarea nueva.
   > retoma
 
   El gestor y el conector se recuperaron en la misma base de prueba. La sesión #7 quedó fallida a los 420,2 s sin informe ni planilla. Se vinculó una segunda copia de un archivo de estructura de prueba, de 618.555 bytes, para completar el recorrido. La huella inicial de la copia coincidió con la de su fuente. Se pidió a Leo que la abra y confirme.
+
+- 2026-12-08. Leo confirmó la copia de Revit, el MCP y su disponibilidad para rechazar la confirmación local.
+
+  > Copia activa, MCP encendido, listo para elegir No
+
+  Autorizó probar el agente de Presupuestos con un modelo simulado y la planilla real del piloto.
+
+  > Usá un modelo simulado
+
+  Confirmó la copia de AutoCAD destinada al nuevo intento.
+
+  > La copia de estructura está activa
+
+- 2026-12-08. La tarjeta #13 de la sesión #8 solicitó `purge_unused` con `dryRun=true`. Ante la pregunta sobre la respuesta local, Leo indicó lo siguiente.
+
+  > elegi si
+
+  El MCP encontró 300 candidatos y eliminó cero elementos. Para comprobar el rechazo se repite la simulación en otra sesión.
+
+- 2026-12-08. La tarjeta #14 de la sesión #9 volvió a solicitar `purge_unused` con `dryRun=true` sobre la copia verificada. El conector registró `decline` y devolvió `user rejected MCP tool call`. Cerró con informe versión #9. Las huellas del original y de la copia coincidieron con las medidas inmediatamente anteriores a la prueba.
+
+  Leo confirmó su decisión local.
+
+  > Elegí No
+
+- 2026-12-08. AutoCAD todavía no presentó un dibujo activo verificable. Leo pidió continuar más tarde.
+
+  > de3espues eguimos
+
+- 2026-12-09. Leo pidió retomar el tramo de AutoCAD y Presupuestos.
+
+  > retoma
+
+- 2026-12-09. Leo confirmó la apertura de la copia de estructura de prueba.
+
+  > Ya veo la copia activa en AutoCAD 2024
+
+  La verificación por COM cotejó la ruta completa de la copia. La sesión #10 repitió el cotejo y registró 1.213 entidades en el espacio modelo.
+
+- 2026-12-09. La sesión #10 completó el cómputo y archivó el XLSX en la versión #10. La ejecución #1 de Presupuestos, con el modelo simulado autorizado, propuso dos filas de esa versión. En el presupuesto #1 había cero ítems de la sesión antes de la aprobación #1. Después se verificaron los ítems #1 y #2, de 9,6000 m³ y 7,1700 m³, ambos vinculados a la sesión #10. Se comprobaron las huellas de las fuentes de prueba y del RVT original al cierre. Quedan propuestas para persistencia de telemetría durante el turno y rendimiento con dibujos grandes.
 
 ## Dictamen del auditor

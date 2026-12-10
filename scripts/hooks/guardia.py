@@ -26,7 +26,7 @@ DENEGAR = [
 ]
 
 PREGUNTAR = [
-    (r"\bgh\s+pr\s+merge\b", "El merge lo decide Leo."),
+    (r"\bgh\s+pr\s+merge\b", "Merge: solo si Leo lo pidió en el chat, con CI en verde y dictamen APROBAR."),
     (r"\bgit\s+push\b.*\b(main|master)\b", "main se actualiza solo por PR."),
     (r"\bgh\s+repo\s+(create|delete|edit)\b", "Cambia el repositorio en GitHub."),
     (r"\bgh\s+api\b.*-X\s*(DELETE|PUT|PATCH)", "Escritura directa en la API de GitHub."),

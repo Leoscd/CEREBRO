@@ -12,7 +12,7 @@ Leo ── pedido ──▶ Claude (planifica)  ──▶ harness/tareas/T-NNN.m
                                               │ (verde)
                      Claude audita el paquete del PR contra la rúbrica
                                               │ APROBAR / CAMBIOS / RECHAZAR
-                               Leo mergea ◀───┘  (nadie más puede)
+                               Leo decide el merge ◀───┘  (Claude lo ejecuta solo si Leo lo pide)
                                               │
                   fallo real → harness/log.md → sensor / regla / candidato
 ```
@@ -21,7 +21,7 @@ Leo ── pedido ──▶ Claude (planifica)  ──▶ harness/tareas/T-NNN.m
 | Rol | Quién | Puede | No puede |
 |---|---|---|---|
 | Decide | Leo | priorizar, mergear, promover reglas | — |
-| Planifica y audita | Claude (`.claude/skills/`) | escribir tareas, auditar PRs, registrar fallos | mergear, escribir el código de la tarea |
+| Planifica y audita | Claude (`.claude/skills/`) | escribir tareas, auditar PRs, registrar fallos, mergear si Leo lo pide | mergear por su cuenta, escribir el código de la tarea |
 | Ejecuta | Codex (`.agents/skills/ejecutar-tarea`) | código, pruebas, su archivo de tarea, candidatos | tocar el harness (lo frena `scripts/checks/protegidos.py` en CI) |
 
 ## Ciclo de una tarea
@@ -30,7 +30,7 @@ Leo ── pedido ──▶ Claude (planifica)  ──▶ harness/tareas/T-NNN.m
    `python -m scripts.harness codex T-NNN` (en la PC). El resto lo lee del repo.
 3. CI corre los sensores. Rojo → Codex corrige solo, sin intervención.
 4. Verde → Claude corre `python -m scripts.harness auditar <PR>` (paquete compacto) y dictamina con la skill `auditar-pr`.
-5. Leo mergea. Si había migración nueva: `python -m scripts.harness sellar`.
+5. Leo mergea (o se lo pide a Claude). Si había migración nueva: `python -m scripts.harness sellar`.
 
 **Varias tareas seguidas:** un lote (`harness/lotes/L-NNN-*.md`) fija el orden, las etapas y las PARADAS.
 A Codex: `Ejecutá el lote harness/lotes/L-001-m1.md`. Encadena PRs (cada uno con base en el anterior) y para

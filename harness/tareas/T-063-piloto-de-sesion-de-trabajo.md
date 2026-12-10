@@ -1,11 +1,11 @@
 ---
 id: T-063
 titulo: Piloto de sesión de trabajo
-estado: en-revision
+estado: hecha
 rama: codex/T-063-piloto-de-sesion-de-trabajo
 creada: 2026-12-04
 depende: T-062
-pr: "#101"
+pr: #101
 ---
 
 ## Objetivo
@@ -189,3 +189,4 @@ Lo que falle se arregla dentro del alcance o queda como tarea nueva.
 - 2026-12-09. La sesión #10 completó el cómputo y archivó el XLSX en la versión #10. La ejecución #1 de Presupuestos, con el modelo simulado autorizado, propuso dos filas de esa versión. En el presupuesto #1 había cero ítems de la sesión antes de la aprobación #1. Después se verificaron los ítems #1 y #2, de 9,6000 m³ y 7,1700 m³, ambos vinculados a la sesión #10. Se comprobaron las huellas de las fuentes de prueba y del RVT original al cierre. Quedan propuestas para persistencia de telemetría durante el turno y rendimiento con dibujos grandes.
 
 ## Dictamen del auditor
+DICTAMEN: APROBAR (Claude, 2026-12-09). Política de Revit ampliada solo con las cinco herramientas de láminas autorizadas (edición con doble verificación del documento activo y aprobación del panel; `send_code_to_revit` rechazada); kit 1.2.1 y sincronización del kit antes del saludo. Piloto en `docs/PILOTO-M4.md`: pasos 1 a 4 pasan con IDs de sesión, versión e ítems; paso 5 falla (consumo perdido en una desconexión). Originales con la misma huella. Seguimientos: T-074 (sesiones y consumo tras un corte), T-075 (avisos del cómputo en la aprobación), T-076 (spike AutoCAD con dibujos grandes, unidades y huella de la copia). Merge: #101.

@@ -37,6 +37,7 @@ class Escritura:
     argumentos: type[BaseModel]
     permiso: Callable[[Connection, dict, dict], bool]
     ejecutar: Callable[[Connection, dict, dict, BaseModel], str]
+    detalle: Callable[[Connection, dict, dict, BaseModel], dict] | None = None
 
 
 @dataclass(frozen=True)
@@ -133,9 +134,19 @@ def _solicitudes(db, registro, contexto):
             AND estado='pendiente' AND sdk_call_id IS NOT NULL ORDER BY id""",
         (contexto.usuario["empresa_id"], contexto.run_id),
     ).fetchall()
+    tarjetas = []
+    for fila in filas:
+        regla = registro.regla(fila["herramienta"])
+        tarjeta = fila | {"descripcion": regla.descripcion}
+        if regla.detalle is not None:
+            argumentos = regla.argumentos.model_validate(fila["argumentos"])
+            detalle = regla.detalle(db, contexto.usuario, contexto.proyecto, argumentos)
+            if detalle:
+                tarjeta["detalle"] = detalle
+        tarjetas.append(tarjeta)
     return {
         "estado": "esperando_aprobacion", "run_id": contexto.run_id, "conversacion_id": contexto.conversacion_id,
-        "aprobaciones": [fila | {"descripcion": registro.regla(fila["herramienta"]).descripcion} for fila in filas],
+        "aprobaciones": tarjetas,
     }
 
 

@@ -59,6 +59,18 @@ function mostrarAprobaciones(datos) {
         detalle.textContent = JSON.stringify(llamada.argumentos, null, 2);
         detalle.style.whiteSpace = "pre-wrap";
         tarjeta.append(titulo, detalle);
+        const avisos = llamada.detalle?.avisos;
+        if (avisos?.length) {
+            const encabezado = document.createElement("strong");
+            encabezado.textContent = "Avisos del cómputo — revisalos antes de aprobar";
+            const lista = document.createElement("ul");
+            for (const aviso of avisos) {
+                const item = document.createElement("li");
+                item.textContent = aviso;
+                lista.append(item);
+            }
+            tarjeta.append(encabezado, lista);
+        }
         for (const [accion, etiqueta] of [["aprobar", "Aprobar"], ["rechazar", "Rechazar"]]) {
             const control = document.createElement("button");
             control.type = "button";

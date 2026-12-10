@@ -1,3 +1,7 @@
+import asyncio
+from concurrent.futures import ThreadPoolExecutor
+from threading import Event
+
 import pytest
 
 from tests.conftest import csrf_de
@@ -121,6 +125,111 @@ def test_evento_ajeno_y_aprobacion_desconocida(db, mundo, como, pc_falsa, caplog
         assert db.execute(
             "SELECT estado,pedido_id FROM sesion_aprobaciones WHERE sesion_id=%s", (sid,)
         ).fetchone() == {"estado": "rechazada", "pedido_id": "solicitud-7"}
+
+
+def test_consumo_solo_del_dispositivo_y_nunca_retrocede(db, mundo, como, pc_falsa):
+    ana, p = mundo["ana"], mundo["p1"]
+    web, pc = como(ana["email"]), pc_falsa(ana)
+    misma_empresa, otra_empresa = pc_falsa(ana), pc_falsa(mundo["admin_b"])
+
+    def tokens(sid):
+        fila = db.execute(
+            "SELECT tokens_entrada,tokens_salida FROM sesiones_trabajo WHERE id=%s", (sid,),
+        ).fetchone()
+        return fila["tokens_entrada"], fila["tokens_salida"]
+
+    with pc.ws() as ws, misma_empresa.ws() as otro, otra_empresa.ws() as ajeno:
+        ruta, sid, _ = iniciar(web, ana, p, pc, ws)
+        consumo = {"v": 1, "tipo": "consumo", "sesion_id": sid, "tokens_entrada": 12, "tokens_salida": 8}
+        ws.send_json(consumo)
+        esperar(lambda: tokens(sid) == (12, 8))
+        ws.send_json(consumo | {"tokens_entrada": 11, "tokens_salida": 9})
+        esperar(lambda: tokens(sid) == (12, 9))
+        for equipo, socket, usuario in ((misma_empresa, otro, ana), (otra_empresa, ajeno, mundo["admin_b"])):
+            socket.send_json(consumo | {"tokens_entrada": 999, "tokens_salida": 999})
+            equipo.hola(socket, CAPACIDADES | {"version_kit": "barrera"})
+            esperar(lambda: any(d["id"] == equipo.dispositivo["id"] and d["capacidades"].get("version_kit") == "barrera"
+                                for d in conectados(usuario)))
+        assert tokens(sid) == (12, 9)
+        ws.send_json(consumo | {"tipo": "sesion_fin", "estado": "fallida", "tokens_entrada": 1, "tokens_salida": 1})
+        esperar(lambda: estado(web, ruta)["estado"] == "fallida")
+        assert tokens(sid) == (12, 9)
+
+
+def test_hola_reconcilia_solo_las_sesiones_perdidas_de_esa_pc(db, mundo, como, pc_falsa):
+    ana, p = mundo["ana"], mundo["p1"]
+    web, pc, otro = como(ana["email"]), pc_falsa(ana), pc_falsa(ana)
+
+    with otro.ws() as ws_otro:
+        ruta_otro, _, _ = iniciar(web, ana, p, otro, ws_otro)
+        with pc.ws() as ws:
+            ruta, sid, _ = iniciar(web, ana, p, pc, ws)
+            ws.send_json({"v": 1, "tipo": "consumo", "sesion_id": sid, "tokens_entrada": 120, "tokens_salida": 35})
+            pedir(ws, sid)
+            tarjeta = esperar(lambda: estado(web, ruta)["aprobaciones"])[0]
+        with pc.ws() as reconexion:
+            pc.hola(reconexion, CAPACIDADES | {"version_kit": "viejo"})
+            esperar(lambda: any(d["id"] == pc.dispositivo["id"] and d["capacidades"].get("version_kit") == "viejo"
+                                for d in conectados(ana)))
+            assert estado(web, ruta)["estado"] == "esperando_aprobacion"
+            reconexion.send_json({"v": 1, "tipo": "hola", "capacidades": CAPACIDADES | {"version_kit": "activa"},
+                                  "sesiones_activas": [sid]})
+            esperar(lambda: any(d["id"] == pc.dispositivo["id"] and d["capacidades"].get("version_kit") == "activa"
+                                for d in conectados(ana)))
+            assert estado(web, ruta)["estado"] == "esperando_aprobacion"
+            reconexion.send_json({"v": 1, "tipo": "hola", "capacidades": CAPACIDADES, "sesiones_activas": []})
+            esperar(lambda: estado(web, ruta)["estado"] == "fallida")
+            assert estado(web, ruta)["error"] == "La PC se reinició o perdió la sesión durante el trabajo."
+            pagina = web.get(ruta)
+            assert pagina.status_code == 200
+            assert "La PC se reinició o perdió la sesión durante el trabajo." in pagina.text
+            assert "Tokens registrados · Entrada 120 · Salida 35" in pagina.text
+            assert estado(web, ruta_otro)["estado"] == "en_curso"
+        fila = db.execute("SELECT estado,decidida_en FROM sesion_aprobaciones WHERE id=%s", (tarjeta["id"],)).fetchone()
+        assert fila["estado"] == "rechazada" and fila["decidida_en"]
+        assert db.execute(
+            "SELECT count(*) AS n FROM auditoria WHERE accion='sesion.perdida' AND empresa_id=%s",
+            (ana["empresa_id"],),
+        ).fetchone()["n"] == 1
+
+
+def test_lanzamiento_no_se_reenvia_a_la_conexion_de_reemplazo(db, mundo, como, pc_falsa, monkeypatch):
+    from app import conector_hub
+
+    ana, p = mundo["ana"], mundo["p1"]
+    web, pc = como(ana["email"]), pc_falsa(ana)
+    por_enviar, continuar = Event(), Event()
+    enviar = conector_hub.enviar
+
+    async def demorar(*args):
+        por_enviar.set()
+        if not await asyncio.to_thread(continuar.wait, 12):
+            raise RuntimeError("La prueba no liberó el lanzamiento.")
+        return await enviar(*args)
+
+    monkeypatch.setattr(conector_hub, "enviar", demorar)
+    with pc.ws() as anterior, ThreadPoolExecutor(max_workers=1) as ejecutor:
+        pc.hola(anterior)
+        esperar(lambda: any(d["capacidades"] for d in conectados(ana)))
+        lanzamiento = ejecutor.submit(lanzar, web, ana, p, pc.dispositivo["id"])
+        try:
+            assert por_enviar.wait(timeout=5)
+            with pc.ws() as nueva:
+                nueva.send_json({"v": 1, "tipo": "hola", "capacidades": CAPACIDADES, "sesiones_activas": []})
+                esperar(lambda: (fila := db.execute("SELECT estado FROM sesiones_trabajo").fetchone())
+                        and fila["estado"] == "fallida")
+                db.commit()
+                continuar.set()
+                respuesta = lanzamiento.result(timeout=10)
+                assert respuesta.status_code == 409, respuesta.text
+                esperar(lambda: any(d["capacidades"] for d in conectados(ana)))
+                monkeypatch.setattr(conector_hub, "enviar", enviar)
+                _, sid, _ = iniciar(web, ana, p, pc, nueva)
+                assert db.execute("SELECT estado FROM sesiones_trabajo WHERE id<%s", (sid,)).fetchone() == {
+                    "estado": "fallida",
+                }
+        finally:
+            continuar.set()
 
 
 @pytest.mark.parametrize("otro", ["cliente", "admin_b", "admin_a"])

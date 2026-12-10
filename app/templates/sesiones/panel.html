@@ -15,6 +15,7 @@
   <p>{{ sesion.pedido }}</p>
   <p id="sesion-conexion" class="notice" role="status" {% if conectado or not activa %}hidden{% endif %}>La PC se desconectó.</p>
   <p id="sesion-error" class="error" role="status" {% if not sesion.error %}hidden{% endif %}>{{ sesion.error or '' }}</p>
+  {% if not activa %}<p class="muted">Tokens registrados · Entrada {{ sesion.tokens_entrada|cantidad }} · Salida {{ sesion.tokens_salida|cantidad }}</p>{% endif %}
   <p id="sesion-accion-error" class="error" role="status" hidden></p>
   <div id="sesion-aprobaciones" class="stack"></div>
   <details open>

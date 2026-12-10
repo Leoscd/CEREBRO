@@ -14,6 +14,7 @@ class Conexion:
     dispositivo: dict
     loop: asyncio.AbstractEventLoop
     capacidades: dict = field(default_factory=dict)
+    saludada: bool = False
     _lock_envio: asyncio.Lock = field(default_factory=asyncio.Lock)
     _cerrada: bool = False
 
@@ -84,6 +85,7 @@ def actualizar_capacidades(conexion, capacidades):
     with _lock:
         if _conexiones.get(conexion.dispositivo["id"]) is conexion:
             conexion.capacidades = capacidades
+            conexion.saludada = True
 
 
 def conectados(empresa_id, usuario_id):
@@ -95,10 +97,23 @@ def conectados(empresa_id, usuario_id):
         ]
 
 
-async def enviar(dispositivo_id, mensaje: Salida):
+def para_sesion(dispositivo_id, empresa_id, usuario_id, disciplina):
     with _lock:
         conexion = _conexiones.get(dispositivo_id)
+        if conexion is None or not conexion.saludada:
+            return None
+        if (conexion.dispositivo["empresa_id"], conexion.dispositivo["usuario_id"]) != (empresa_id, usuario_id):
+            return None
+        if disciplina == "general" or (conexion.capacidades.get(disciplina) or {}).get("disponible"):
+            return conexion
+    return None
+
+
+async def enviar(dispositivo_id, mensaje: Salida, conexion=None):
     if conexion is None:
+        with _lock:
+            conexion = _conexiones.get(dispositivo_id)
+    if conexion is None or conexion.dispositivo["id"] != dispositivo_id or not vigente(conexion):
         return False
     if not await _en_su_loop(conexion, conexion.enviar, mensaje):
         quitar(conexion)

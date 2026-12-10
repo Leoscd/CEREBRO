@@ -71,7 +71,7 @@ class Canal:
             except TimeoutError:
                 break
 
-    async def _hola(self, enviar):
+    async def _hola(self, enviar, sesiones_activas=None):
         capacidades = await asyncio.to_thread(self.capacidades)
         pausado = self.pausado
         capacidades = capacidades | {"pausado": pausado}
@@ -80,7 +80,10 @@ class Canal:
                 programa: {"disponible": False, "documento_activo": None}
                 for programa in ("revit", "autocad", "sketchup")
             }
-        await enviar({"v": 1, "tipo": "hola", "capacidades": capacidades})
+        saludo = {"v": 1, "tipo": "hola", "capacidades": capacidades}
+        if sesiones_activas is not None:
+            saludo["sesiones_activas"] = sesiones_activas
+        await enviar(saludo)
         self._publicar("pausado" if pausado else "conectado")
 
     async def _control(self, socket, enviar):
@@ -126,9 +129,8 @@ class Canal:
                     raise ValueError("El mensaje supera el tope del canal.")
                 await socket.send(trama)
 
-            if self.al_conectar is not None:
-                await self.al_conectar(token)
-            await self._hola(enviar)
+            sesiones_activas = await self.al_conectar(token) if self.al_conectar is not None else None
+            await self._hola(enviar, sesiones_activas)
             control = asyncio.create_task(self._control(socket, enviar))
             try:
                 async for mensaje in socket:

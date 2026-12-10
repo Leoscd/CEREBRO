@@ -142,7 +142,7 @@ async def _recibir_sesion(conexion, mensaje):
         await conexion.enviar(respuesta)
 
 
-manejadores = dict.fromkeys(("evento", "aprobacion_pedida", "sesion_fin"), _recibir_sesion)
+manejadores = dict.fromkeys(("evento", "consumo", "aprobacion_pedida", "sesion_fin"), _recibir_sesion)
 
 
 @router.websocket("/conector/ws")
@@ -190,6 +190,10 @@ async def canal(websocket: WebSocket):
                 if not await run_in_threadpool(_contacto, dispositivo, capacidades):
                     await conexion.cerrar(4401)
                     break
+                if not conector_hub.vigente(conexion):
+                    break
+                if mensaje.sesiones_activas is not None:
+                    await run_in_threadpool(sesiones.reconciliar, conexion, mensaje.sesiones_activas)
                 conector_hub.actualizar_capacidades(conexion, capacidades)
             elif manejador := manejadores.get(mensaje.tipo):
                 await manejador(conexion, mensaje)

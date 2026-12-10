@@ -8,6 +8,7 @@ import sys
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
+from time import monotonic
 
 from websockets.exceptions import ConnectionClosed
 
@@ -124,11 +125,12 @@ class _Sesion:
     aprobaciones: Aprobaciones | None = None
     tarea: asyncio.Task | None = None
     respuestas: set = field(default_factory=set)
+    uso: tuple[int, int] = (0, 0)
 
 
 class Orquestador:
     def __init__(self, local, credenciales, log, *, iniciar_app=None, sincronizar_kit=sincronizar,
-                 subir=archivos.subir, confirmar=confirmar_borrado):
+                 subir=archivos.subir, confirmar=confirmar_borrado, reloj=monotonic):
         self.local = local
         self.credenciales = credenciales
         self.log = log
@@ -136,6 +138,7 @@ class Orquestador:
         self.sincronizar_kit = sincronizar_kit
         self.subir = subir
         self.confirmar = confirmar
+        self.reloj = reloj
         self.activas = {}
 
     async def al_conectar(self, token):
@@ -145,6 +148,7 @@ class Orquestador:
                 await asyncio.to_thread(self.sincronizar_kit, self.local, config.servidor, token)
             except (ErrorKit, OSError):
                 self.log.info("No se pudo actualizar el kit antes de anunciar el equipo.")
+        return list(self.activas)
 
     async def _informar(self, enviar, id_, estado, *, error=None, informe=None, uso=(0, 0), hilo=None, turno=None):
         await enviar({"v": 1, "tipo": "sesion_fin", "sesion_id": id_, "estado": estado, "error": error,
@@ -195,13 +199,13 @@ class Orquestador:
             await asyncio.gather(evento, detenido, return_exceptions=True)
 
     async def _turno(self, rpc, activa, id_, hilo, turno, enviar):
-        texto, uso = "", (0, 0)
+        texto, ultimo_consumo = "", None
         while True:
             mensaje = await self._siguiente(rpc, activa.interrupcion)
             if mensaje is None:
                 await activa.aprobaciones.cancelar()
                 await rpc.pedir("turn/interrupt", {"threadId": hilo, "turnId": turno}, segundos=8)
-                return "interrumpida", "", uso
+                return "interrumpida", "", activa.uso
             metodo = mensaje.get("method")
             datos = mensaje.get("params") or {}
             if "id" in mensaje:
@@ -212,12 +216,18 @@ class Orquestador:
             activa.aprobaciones.observar(metodo, datos)
             if metodo == "turn/completed" and (fin := datos.get("turn") or {}).get("id") == turno:
                 estados = {"completed": "terminada", "interrupted": "interrumpida"}
-                return estados.get(fin.get("status"), "fallida"), texto, uso
+                return estados.get(fin.get("status"), "fallida"), texto, activa.uso
             if datos.get("turnId") != turno:
                 continue
             item = datos.get("item") or {}
             if metodo == "thread/tokenUsage/updated":
-                uso = _tokens(datos)
+                entrada, salida = _tokens(datos)
+                activa.uso = max(activa.uso[0], entrada), max(activa.uso[1], salida)
+                ahora = self.reloj()
+                if ultimo_consumo is None or ahora - ultimo_consumo >= 10:
+                    await enviar({"v": 1, "tipo": "consumo", "sesion_id": id_, "thread_id": hilo, "turn_id": turno,
+                                  "tokens_entrada": activa.uso[0], "tokens_salida": activa.uso[1]})
+                    ultimo_consumo = ahora
             elif metodo == "item/agentMessage/delta":
                 await enviar(_evento(id_, hilo, turno, metodo, {"texto": datos.get("delta", "")}))
             elif metodo in ("item/started", "item/completed"):
@@ -319,7 +329,7 @@ class Orquestador:
             explicacion = str(error) if isinstance(error, (ErrorRPC, ErrorKit)) else "No se pudo completar la sesión."
             self.log.info("Sesión %s terminó en %s.", id_, estado)
             try:
-                await self._informar(enviar, id_, estado, error=explicacion, hilo=hilo, turno=turno)
+                await self._informar(enviar, id_, estado, error=explicacion, uso=activa.uso, hilo=hilo, turno=turno)
             except (ConnectionClosed, OSError, RuntimeError):
                 self.log.info("La conexión se cerró antes de informar el resultado.")
         finally:

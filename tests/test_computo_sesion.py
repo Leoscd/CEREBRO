@@ -7,7 +7,7 @@ from openpyxl import Workbook
 
 from app.agentes import presupuestos as agente
 from app.agentes.modelo_falso import ModeloFalso
-from app.services import presupuestos
+from app.services import computo_sesion, presupuestos
 from tests.test_agente_presupuestos import _respuesta, _salidas, _sesion, _texto
 from tests.test_cierre_sesion import INFORME, terminar
 from tests.test_conector_canal import CAPACIDADES, conectados, esperar, pc_falsa as pc_falsa
@@ -20,7 +20,7 @@ from tests.test_subida import directorio_almacen as directorio_almacen
 COLUMNAS = ("Rubro", "Ítem", "Unidad", "Neto", "Desperdicio", "Con desperdicio")
 
 
-def planilla(*, hoja="Resumen", columnas=COLUMNAS):
+def planilla(*, hoja="Resumen", columnas=COLUMNAS, avisos=("Revisar la escala.",)):
     libro = Workbook()
     resumen = libro.active
     resumen.title = hoja
@@ -33,8 +33,10 @@ def planilla(*, hoja="Resumen", columnas=COLUMNAS):
     resumen.append([])
     resumen.append(["Total excavación", "", "m³", 4])
     resumen.append([])
-    resumen.append(["Avisos"])
-    resumen.append(["Revisar la escala."])
+    if avisos:
+        resumen.append(["Avisos"])
+        for aviso in avisos:
+            resumen.append([aviso])
     libro.create_sheet("Detalle").append(["Esta hoja no forma parte del cómputo de ítems."])
     salida = BytesIO()
     libro.save(salida)
@@ -103,6 +105,10 @@ def test_autocad_del_archivo_al_presupuesto_con_aprobacion(db, mundo, como, pres
     respuesta = web.post(ruta, headers=headers, json={"mensaje": "Importá el cómputo de AutoCAD."})
     assert respuesta.status_code == 200, respuesta.text
     assert respuesta.json()["estado"] == "esperando_aprobacion"
+    llamada, = respuesta.json()["aprobaciones"]
+    assert "avisos" not in llamada["argumentos"]
+    assert llamada["detalle"] == {"avisos": ["Revisar la escala."]}
+    assert web.get(ruta).json()["aprobaciones"][0]["detalle"] == llamada["detalle"]
     consulta = """SELECT descripcion, cantidad, origen_cantidad, origen_sesion_id
                     FROM items_presupuesto WHERE presupuesto_id=%s AND descripcion IN ('Zanjas','Barras del 8')
                     ORDER BY id"""
@@ -117,12 +123,13 @@ def test_autocad_del_archivo_al_presupuesto_con_aprobacion(db, mundo, como, pres
 
 @pytest.mark.parametrize(("caso", "codigo", "mensaje"), [
     ("cantidad", 422, "no coincide"), ("duplicado", 422, "no coincide"),
-    ("proyecto", 404, "no encontrada"), ("pendiente", 409, "terminada"),
+    ("proyecto", 404, "no encontrada"), ("empresa", 404, "no encontrada"), ("pendiente", 409, "terminada"),
 ])
 def test_rechaza_antes_de_la_aprobacion(db, mundo, como, presupuesto_muestra, monkeypatch, salida_sesion, caso, codigo, mensaje):
     p = presupuesto_muestra
-    proyecto = mundo["p2" if caso == "proyecto" else "p1"]
-    sid, _ = salida_sesion(mundo["admin_a"], proyecto, "prueba_computo.xlsx", planilla(),
+    proyecto = mundo[{"proyecto": "p2", "empresa": "pb"}.get(caso, "p1")]
+    usuario = mundo["admin_b" if caso == "empresa" else "admin_a"]
+    sid, _ = salida_sesion(usuario, proyecto, "prueba_computo.xlsx", planilla(),
                           finalizada=caso != "pendiente")
 
     class Guion(ModeloFalso):
@@ -135,7 +142,34 @@ def test_rechaza_antes_de_la_aprobacion(db, mundo, como, presupuesto_muestra, mo
     respuesta = web.post(ruta, headers=headers, json={"mensaje": "Importá el cómputo."})
     assert respuesta.status_code == codigo, respuesta.text
     assert mensaje in respuesta.json()["detail"]
+    assert "Revisar la escala." not in respuesta.text
     assert not db.execute("SELECT 1 FROM tool_calls").fetchone()
+
+
+@pytest.mark.parametrize("avisos", [(), ("x" * 310, "", *(f"Aviso {n}" for n in range(24)))])
+def test_lee_avisos_despues_de_los_totales(db, mundo, salida_sesion, avisos):
+    usuario, proyecto = mundo["admin_a"], mundo["p1"]
+    sid, _ = salida_sesion(usuario, proyecto, "prueba_computo.xlsx", planilla(avisos=avisos))
+
+    resultado = computo_sesion.leer(db, usuario, proyecto, sid)
+
+    assert [fila["cantidad"] for fila in resultado["filas"]] == [Decimal("4.5"), Decimal("6")]
+    assert resultado["avisos"] == [aviso[:300] for aviso in avisos if aviso][:20]
+
+
+def test_propuesta_manual_sin_detalle(mundo, como, presupuesto_muestra, monkeypatch):
+    p = presupuesto_muestra
+
+    class Guion(ModeloFalso):
+        async def get_response(self, *_args, **_kwargs):
+            return proponer(p, None, [("Excavación", "Zanjas", "m³", "4.5")])
+
+    monkeypatch.setattr(agente, "crear_modelo_falso", Guion)
+    web, ruta, headers = _sesion(como, mundo, p, monkeypatch)
+    respuesta = web.post(ruta, headers=headers, json={"mensaje": "Agregá un ítem manual."})
+
+    assert respuesta.status_code == 200, respuesta.text
+    assert "detalle" not in respuesta.json()["aprobaciones"][0]
 
 
 def test_revit_con_decimal_exacta_y_origen(db, mundo, como, presupuesto_muestra, monkeypatch, salida_sesion):

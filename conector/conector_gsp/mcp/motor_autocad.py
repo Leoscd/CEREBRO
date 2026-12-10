@@ -210,6 +210,8 @@ def _exportar_computo(doc, dibujo, salida, temporal, avisar):
     avisar("Calculando cantidades y preparando Excel")
     resultado = computo.calcular(elementos, parametros)
     resultado["avisos"] = avisos + resultado["avisos"]
+    if aviso_unidades := datos.get("aviso_unidades"):
+        resultado["avisos"].insert(0, f"Unidades: {aviso_unidades}")
     destino = temporal / (dibujo.stem + "_computo.xlsx")
     computo.excel(resultado, parametros, str(destino), "CÓMPUTO DE FUNDACIONES - " + dibujo.stem)
     return [destino]

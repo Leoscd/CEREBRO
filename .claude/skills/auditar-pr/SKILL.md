@@ -30,7 +30,7 @@ Calidad (no bloquea):
 Para el harness: (fallo repetible → H-NNN propuesto, o "nada")
 ```
 Publicarlo en GitHub (`gh pr review <N> --comment -F archivo` o `--request-changes`) solo si Leo lo pide.
-Nunca `gh pr merge`.
+Mergeá (`gh pr merge N --merge`) solo si Leo lo pide en el chat y el dictamen es APROBAR con CI en verde (ver `CLAUDE.md`).
 
 ## Paso 4 — trinquete
 Si el fallo fue de un tipo que una máquina podría atrapar o que ya pasó antes:

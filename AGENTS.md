@@ -19,7 +19,7 @@ archivos con visor y un agente IA especializado al lado. Plan completo y por hit
 
 ## Cómo trabajamos (harness) — leé `harness/README.md`
 - Codex **ejecuta** tareas de `harness/tareas/` con la skill `.agents/skills/ejecutar-tarea/SKILL.md`,
-  en ramas `codex/T-NNN-slug`, y abre PR. Claude **audita** contra `harness/rubricas/general.md`. Leo **mergea**.
+  en ramas `codex/T-NNN-slug`, y abre PR. Claude **audita** contra `harness/rubricas/general.md`. Leo **decide el merge** (lo ejecuta él o Claude si él lo pide).
 - Antes de dar algo por terminado: `python -m scripts.checks.fast` (no imprime nada si está bien) y `python -m pytest -q`.
 - Los agentes no editan el harness (AGENTS.md, CLAUDE.md, `.agents/`, `.claude/`, `.github/`, `scripts/checks/`,
   `scripts/hooks/`, rúbricas, log): proponen en `harness/candidatos/`. CI lo hace cumplir.

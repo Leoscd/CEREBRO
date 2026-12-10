@@ -1,0 +1,55 @@
+---
+id: T-074
+titulo: Sesiones que sobreviven a un corte
+estado: lista
+rama: codex/T-074-sesiones-que-sobreviven-a-un-corte
+creada: 2026-12-09
+pr:
+---
+
+## Objetivo
+Que un corte de la PC (desconexión, reinicio del conector o apagado) no deje sesiones de trabajo "activas" para siempre ni pierda
+el consumo de tokens: el panel muestra la sesión cerrada con un motivo claro y con los tokens que se llegaron a gastar.
+
+## Contexto mínimo
+- Origen: piloto T-063 (`docs/PILOTO-M4.md`, paso 5 y "Hallazgos"). La sesión #3 perdió el turno al desconectarse, quedó activa con la
+  tarjeta #6 pendiente y su consumo quedó en 0: el conector solo lo informa en `sesion_fin`.
+- Conector: `conector/conector_gsp/sesion.py` → `Orquestador._turno` (el uso se acumula en `uso` con `thread/tokenUsage/updated`, ~línea 220)
+  y `_informar` (manda `tokens_entrada/salida` solo al cerrar). `self.activas` = sesiones vivas en el proceso.
+- Saludo: `conector/conector_gsp/canal.py` → `_hola`; capacidades del saludo en `conector/conector_gsp/capacidades.py`.
+- Protocolo: `app/conector_protocolo.py` → `Capacidades`, `Hola`, `Evento`, `SesionFin` (modelos estrictos, `extra="forbid"`).
+- Servidor: `app/routers/conector.py` ~línea 188 (manejo de `Hola`); `app/services/sesiones.py` → `ACTIVAS`, `_cambiar_estado`,
+  `recibir`, `finalizar` (escribe tokens), `interrumpir` (exige `conectado`).
+- Esquema: `app/db/migraciones/0022_sesiones_trabajo.sql` (estados de `sesiones_trabajo` y `sesion_aprobaciones`).
+
+## Alcance
+- Tocar: `conector/conector_gsp/sesion.py`, `conector/conector_gsp/canal.py` o `capacidades.py` (lo mínimo para el saludo),
+  `app/conector_protocolo.py`, `app/services/sesiones.py`, `app/routers/conector.py`, `tests/test_conector_sesion.py`,
+  `tests/test_sesiones.py` (casos nuevos). Migración nueva solo si hace falta un estado nuevo en las aprobaciones.
+- No tocar: `seguridad.py`, `aprobaciones.py` del conector, el kit, `app/static/` salvo un texto de estado si hiciera falta.
+
+## Diseño pedido
+- **Consumo durante el turno:** cuando llega `thread/tokenUsage/updated`, el conector manda un mensaje nuevo `consumo` (`sesion_id`,
+  `tokens_entrada`, `tokens_salida`), como máximo uno cada 10 s por sesión (el último siempre se manda al cerrar con `sesion_fin`, como hoy).
+  El servidor lo guarda en `sesiones_trabajo` **solo si es mayor** que lo guardado (nunca baja) y solo para sesiones del dispositivo.
+- **Reconciliación al saludar:** `Hola` suma `sesiones_activas: list[int]` (opcional para conectores viejos; tope 20).
+  Al recibirlo, el servidor marca como `fallida` cada sesión de **ese dispositivo** que esté en `ACTIVAS` y no figure en la lista, con
+  error "La PC se reinició o perdió la sesión durante el trabajo.", y pasa sus aprobaciones pendientes a `rechazada` (decidida_en = now()).
+  Se registra con `auditoria.registrar` (`sesion.perdida`, con `usuario=None` y `empresa_id` explícito, como `_pedir_aprobacion` en `app/services/sesiones.py` ~línea 189).
+- Si el `Hola` no trae `sesiones_activas` (conector viejo), no se reconcilia nada.
+
+## Criterios de aceptación
+- [ ] CA1 Conector: con un app-server falso que emite tres `thread/tokenUsage/updated` en el turno, se envía al menos un `consumo`
+  antes de `sesion_fin` y nunca más de uno cada 10 s (reloj inyectable).
+- [ ] CA2 Servidor: `consumo` actualiza tokens solo hacia arriba; un `consumo` de otro dispositivo o de otra empresa no cambia nada.
+- [ ] CA3 Reconciliación: sesión `esperando_aprobacion` con tarjeta pendiente + `Hola` con `sesiones_activas=[]` → sesión `fallida`
+  con el mensaje pedido, tarjeta `rechazada`, fila en `auditoria`; una sesión de **otro dispositivo** del mismo usuario no se toca.
+- [ ] CA4 `Hola` sin `sesiones_activas` sigue validando y no cambia estados (compatibilidad).
+- [ ] `tests/test_permisos.py` sigue pasando y `python -m scripts.checks.fast` no imprime nada.
+
+## Fuera de alcance
+- Reanudar el turno perdido en Codex (retomar el hilo). Reintentos automáticos. Cambios visuales del panel.
+
+## Bitácora del ejecutor
+
+## Dictamen del auditor

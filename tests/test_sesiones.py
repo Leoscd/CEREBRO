@@ -1,3 +1,7 @@
+import asyncio
+from concurrent.futures import ThreadPoolExecutor
+from threading import Event
+
 import pytest
 
 from tests.conftest import csrf_de
@@ -167,7 +171,11 @@ def test_hola_reconcilia_solo_las_sesiones_perdidas_de_esa_pc(db, mundo, como, p
             esperar(lambda: any(d["id"] == pc.dispositivo["id"] and d["capacidades"].get("version_kit") == "viejo"
                                 for d in conectados(ana)))
             assert estado(web, ruta)["estado"] == "esperando_aprobacion"
-            reconexion.send_json({"v": 1, "tipo": "hola", "capacidades": CAPACIDADES, "sesiones_activas": [sid]})
+            reconexion.send_json({"v": 1, "tipo": "hola", "capacidades": CAPACIDADES | {"version_kit": "activa"},
+                                  "sesiones_activas": [sid]})
+            esperar(lambda: any(d["id"] == pc.dispositivo["id"] and d["capacidades"].get("version_kit") == "activa"
+                                for d in conectados(ana)))
+            assert estado(web, ruta)["estado"] == "esperando_aprobacion"
             reconexion.send_json({"v": 1, "tipo": "hola", "capacidades": CAPACIDADES, "sesiones_activas": []})
             esperar(lambda: estado(web, ruta)["estado"] == "fallida")
             assert estado(web, ruta)["error"] == "La PC se reinició o perdió la sesión durante el trabajo."
@@ -178,6 +186,45 @@ def test_hola_reconcilia_solo_las_sesiones_perdidas_de_esa_pc(db, mundo, como, p
             "SELECT count(*) AS n FROM auditoria WHERE accion='sesion.perdida' AND empresa_id=%s",
             (ana["empresa_id"],),
         ).fetchone()["n"] == 1
+
+
+def test_lanzamiento_no_se_reenvia_a_la_conexion_de_reemplazo(db, mundo, como, pc_falsa, monkeypatch):
+    from app import conector_hub
+
+    ana, p = mundo["ana"], mundo["p1"]
+    web, pc = como(ana["email"]), pc_falsa(ana)
+    por_enviar, continuar = Event(), Event()
+    enviar = conector_hub.enviar
+
+    async def demorar(*args):
+        por_enviar.set()
+        if not await asyncio.to_thread(continuar.wait, 12):
+            raise RuntimeError("La prueba no liberó el lanzamiento.")
+        return await enviar(*args)
+
+    monkeypatch.setattr(conector_hub, "enviar", demorar)
+    with pc.ws() as anterior, ThreadPoolExecutor(max_workers=1) as ejecutor:
+        pc.hola(anterior)
+        esperar(lambda: any(d["capacidades"] for d in conectados(ana)))
+        lanzamiento = ejecutor.submit(lanzar, web, ana, p, pc.dispositivo["id"])
+        try:
+            assert por_enviar.wait(timeout=5)
+            with pc.ws() as nueva:
+                nueva.send_json({"v": 1, "tipo": "hola", "capacidades": CAPACIDADES, "sesiones_activas": []})
+                esperar(lambda: (fila := db.execute("SELECT estado FROM sesiones_trabajo").fetchone())
+                        and fila["estado"] == "fallida")
+                db.commit()
+                continuar.set()
+                respuesta = lanzamiento.result(timeout=10)
+                assert respuesta.status_code == 409, respuesta.text
+                esperar(lambda: any(d["capacidades"] for d in conectados(ana)))
+                monkeypatch.setattr(conector_hub, "enviar", enviar)
+                _, sid, _ = iniciar(web, ana, p, pc, nueva)
+                assert db.execute("SELECT estado FROM sesiones_trabajo WHERE id<%s", (sid,)).fetchone() == {
+                    "estado": "fallida",
+                }
+        finally:
+            continuar.set()
 
 
 @pytest.mark.parametrize("otro", ["cliente", "admin_b", "admin_a"])

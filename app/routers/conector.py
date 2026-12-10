@@ -193,7 +193,7 @@ async def canal(websocket: WebSocket):
                 if not conector_hub.vigente(conexion):
                     break
                 if mensaje.sesiones_activas is not None:
-                    await run_in_threadpool(sesiones.reconciliar, dispositivo, mensaje.sesiones_activas)
+                    await run_in_threadpool(sesiones.reconciliar, conexion, mensaje.sesiones_activas)
                 conector_hub.actualizar_capacidades(conexion, capacidades)
             elif manejador := manejadores.get(mensaje.tipo):
                 await manejador(conexion, mensaje)

@@ -39,13 +39,13 @@ el consumo de tokens: el panel muestra la sesión cerrada con un motivo claro y 
 - Si el `Hola` no trae `sesiones_activas` (conector viejo), no se reconcilia nada.
 
 ## Criterios de aceptación
-- [ ] CA1 Conector: con un app-server falso que emite tres `thread/tokenUsage/updated` en el turno, se envía al menos un `consumo`
+- [x] CA1 Conector: con un app-server falso que emite tres `thread/tokenUsage/updated` en el turno, se envía al menos un `consumo`
   antes de `sesion_fin` y nunca más de uno cada 10 s (reloj inyectable).
-- [ ] CA2 Servidor: `consumo` actualiza tokens solo hacia arriba; un `consumo` de otro dispositivo o de otra empresa no cambia nada.
-- [ ] CA3 Reconciliación: sesión `esperando_aprobacion` con tarjeta pendiente + `Hola` con `sesiones_activas=[]` → sesión `fallida`
+- [x] CA2 Servidor: `consumo` actualiza tokens solo hacia arriba; un `consumo` de otro dispositivo o de otra empresa no cambia nada.
+- [x] CA3 Reconciliación: sesión `esperando_aprobacion` con tarjeta pendiente + `Hola` con `sesiones_activas=[]` → sesión `fallida`
   con el mensaje pedido, tarjeta `rechazada`, fila en `auditoria`; una sesión de **otro dispositivo** del mismo usuario no se toca.
-- [ ] CA4 `Hola` sin `sesiones_activas` sigue validando y no cambia estados (compatibilidad).
-- [ ] `tests/test_permisos.py` sigue pasando y `python -m scripts.checks.fast` no imprime nada.
+- [x] CA4 `Hola` sin `sesiones_activas` sigue validando y no cambia estados (compatibilidad).
+- [x] `tests/test_permisos.py` sigue pasando y `python -m scripts.checks.fast` no imprime nada.
 
 ## Fuera de alcance
 - Reanudar el turno perdido en Codex (retomar el hilo). Reintentos automáticos. Cambios visuales del panel.
@@ -54,5 +54,11 @@ el consumo de tokens: el panel muestra la sesión cerrada con un motivo claro y 
 
 - 2026-12-09. El saludo inicial incluye las sesiones que el proceso conserva. El gestor reconcilia por dispositivo y audita las pérdidas. Los contadores conservan el máximo por campo al recibir consumo parcial o el cierre. Pasaron las pruebas de canal, sesiones y permisos.
 - 2026-12-09. Se encontró una carrera entre guardar el lanzamiento y enviarlo por ID de dispositivo durante un reemplazo de conexión. Se consultó a Leo para ajustar el hub y la ruta de lanzamiento.
+
+- 2026-12-09. Leo autorizó tocar `app/conector_hub.py` y `app/routers/sesiones.py` para corregir esa carrera.
+
+  > Sí, autorizo esos dos archivos para T‑074
+
+  La regresión reprodujo un HTTP 303 después de reconciliar la sesión como perdida. El envío queda ligado a la conexión elegida al crear la sesión. Si se reemplaza, responde 409 y la conexión nueva solo recibe lanzamientos posteriores. Se verificaron los flujos de sesión, cierre y permisos.
 
 ## Dictamen del auditor

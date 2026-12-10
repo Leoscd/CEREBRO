@@ -4,7 +4,7 @@ titulo: Sesiones que sobreviven a un corte
 estado: en-curso
 rama: codex/T-074-sesiones-que-sobreviven-a-un-corte
 creada: 2026-12-09
-pr:
+pr: "#110"
 ---
 
 ## Objetivo
@@ -60,5 +60,7 @@ el consumo de tokens: el panel muestra la sesión cerrada con un motivo claro y 
   > Sí, autorizo esos dos archivos para T‑074
 
   La regresión reprodujo un HTTP 303 después de reconciliar la sesión como perdida. El envío queda ligado a la conexión elegida al crear la sesión. Si se reemplaza, responde 409 y la conexión nueva solo recibe lanzamientos posteriores. Se verificaron los flujos de sesión, cierre y permisos.
+
+- 2026-12-10. Pasaron los sensores y la suite completa en tres grupos. Se abrió el PR #110 en borrador. La plantilla ya muestra el error al recargar tras el cierre. Se pidió autorización para agregar los contadores al panel.
 
 ## Dictamen del auditor

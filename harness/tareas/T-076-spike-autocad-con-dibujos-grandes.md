@@ -1,7 +1,7 @@
 ---
 id: T-076
 titulo: Spike AutoCAD con dibujos grandes
-estado: lista
+estado: en-curso
 rama: codex/T-076-spike-autocad-con-dibujos-grandes
 creada: 2026-12-09
 pr:
@@ -54,5 +54,7 @@ analizarla. **Es un spike: mide y propone; no arregla el motor.**
 - Cambiar el motor, el adaptador o los topes por defecto. Optimizar. Cualquier dibujo que no sea copia de prueba.
 
 ## Bitácora del ejecutor
+
+- 2026-12-09. Se preparó un guion que toma huellas y mide el adaptador sobre copias verificadas por COM. Se pidió a Leo elegir los tres dibujos. El análisis histórico descartó el vencimiento de los topes configurados en #7 y encontró un respaldo de la copia grande con la huella inicial.
 
 ## Dictamen del auditor

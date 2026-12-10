@@ -1,7 +1,7 @@
 ---
 id: T-065
 titulo: Bundle reproducible de frontend
-estado: lista
+estado: en-curso
 rama: codex/T-065-bundle-reproducible-de-frontend
 creada: 2026-12-07
 depende: —
@@ -42,5 +42,13 @@ gestor tiene que salir, byte a byte, de paquetes de npm fijados y de un build qu
 - Los visores en sí (T-067, T-071).
 
 ## Bitácora del ejecutor
+
+- 2026-12-09. Se resolvió un lock de metadatos sin instalar código. El árbol incluye `earcut`, `inherits` y `lru-cache` (ISC), `pako` (MIT y Zlib) y `jszip` (MIT o GPL, con elección MIT). Se pidió autorización para las excepciones transitivas. T-066 depende de esta decisión.
+
+- 2026-12-09. Leo decidió conservar la lista de licencias del lote.
+
+  > Mantener la lista actual
+
+  `earcut` es ISC tanto en la versión 3.0.0 como en la versión resuelta del lock. Lo declaran versiones de `@thatopen/components-front` de las series 2 y 3 y también `@thatopen/fragments` 3.4.0. El bundle queda detenido en la barrera de licencias.
 
 ## Dictamen del auditor

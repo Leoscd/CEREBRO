@@ -1,10 +1,10 @@
 ---
 id: T-075
 titulo: Avisos del cómputo en la aprobación
-estado: en-curso
+estado: en-revision
 rama: codex/T-075-avisos-del-computo-en-la-aprobacion
 creada: 2026-12-09
-pr:
+pr: "#109"
 ---
 
 ## Objetivo
@@ -57,5 +57,6 @@ aprobar una cantidad dudosa sin saberlo.
 
 - 2026-12-09. El motor falso reprodujo la falta del aviso de unidades. La exportación lo agrega antes de los demás avisos.
 - 2026-12-09. La tarjeta consulta la versión del cómputo con los permisos vigentes. Las pruebas verificaron avisos en el historial, límite de 20 textos, ausencia de detalle en propuestas manuales y 404 para sesiones de otro proyecto o empresa. Pasaron los sensores y las pruebas de computo, conector, Presupuestos y permisos.
+- 2026-12-09. Pasó la suite completa en la PC. Se abrió el PR #109 contra `main`.
 
 ## Dictamen del auditor

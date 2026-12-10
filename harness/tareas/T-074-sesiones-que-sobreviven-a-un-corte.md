@@ -1,7 +1,7 @@
 ---
 id: T-074
 titulo: Sesiones que sobreviven a un corte
-estado: en-curso
+estado: en-revision
 rama: codex/T-074-sesiones-que-sobreviven-a-un-corte
 creada: 2026-12-09
 pr: "#110"
@@ -62,5 +62,11 @@ el consumo de tokens: el panel muestra la sesión cerrada con un motivo claro y 
   La regresión reprodujo un HTTP 303 después de reconciliar la sesión como perdida. El envío queda ligado a la conexión elegida al crear la sesión. Si se reemplaza, responde 409 y la conexión nueva solo recibe lanzamientos posteriores. Se verificaron los flujos de sesión, cierre y permisos.
 
 - 2026-12-10. Pasaron los sensores y la suite completa en tres grupos. Se abrió el PR #110 en borrador. La plantilla ya muestra el error al recargar tras el cierre. Se pidió autorización para agregar los contadores al panel.
+
+- 2026-12-10. Leo autorizó el cambio de plantilla y el cierre del PR.
+
+  > Sí, autorizo agregar la línea con los tokens en `app/templates/sesiones/panel.html`. Terminá T‑074 y dejá el PR #110 listo para revisión con CI en verde.
+
+  El panel cerrado muestra los tokens de entrada y salida guardados. La prueba de reconexión verifica los dos contadores junto al motivo del cierre.
 
 ## Dictamen del auditor

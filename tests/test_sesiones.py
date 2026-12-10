@@ -164,6 +164,7 @@ def test_hola_reconcilia_solo_las_sesiones_perdidas_de_esa_pc(db, mundo, como, p
         ruta_otro, _, _ = iniciar(web, ana, p, otro, ws_otro)
         with pc.ws() as ws:
             ruta, sid, _ = iniciar(web, ana, p, pc, ws)
+            ws.send_json({"v": 1, "tipo": "consumo", "sesion_id": sid, "tokens_entrada": 120, "tokens_salida": 35})
             pedir(ws, sid)
             tarjeta = esperar(lambda: estado(web, ruta)["aprobaciones"])[0]
         with pc.ws() as reconexion:
@@ -179,6 +180,10 @@ def test_hola_reconcilia_solo_las_sesiones_perdidas_de_esa_pc(db, mundo, como, p
             reconexion.send_json({"v": 1, "tipo": "hola", "capacidades": CAPACIDADES, "sesiones_activas": []})
             esperar(lambda: estado(web, ruta)["estado"] == "fallida")
             assert estado(web, ruta)["error"] == "La PC se reinició o perdió la sesión durante el trabajo."
+            pagina = web.get(ruta)
+            assert pagina.status_code == 200
+            assert "La PC se reinició o perdió la sesión durante el trabajo." in pagina.text
+            assert "Tokens registrados · Entrada 120 · Salida 35" in pagina.text
             assert estado(web, ruta_otro)["estado"] == "en_curso"
         fila = db.execute("SELECT estado,decidida_en FROM sesion_aprobaciones WHERE id=%s", (tarjeta["id"],)).fetchone()
         assert fila["estado"] == "rechazada" and fila["decidida_en"]

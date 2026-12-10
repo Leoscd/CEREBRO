@@ -90,8 +90,6 @@ class Canal:
             if self._detenido:
                 await socket.close()
                 return
-            if self.al_conectar is not None:
-                await self.al_conectar(token)
             await self._hola(enviar)
 
     async def _recibir(self, texto, enviar):
@@ -128,6 +126,8 @@ class Canal:
                     raise ValueError("El mensaje supera el tope del canal.")
                 await socket.send(trama)
 
+            if self.al_conectar is not None:
+                await self.al_conectar(token)
             await self._hola(enviar)
             control = asyncio.create_task(self._control(socket, enviar))
             try:

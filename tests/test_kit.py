@@ -57,8 +57,7 @@ RELEVOS = {
     "revit-acotar-vista": {"send_code_to_revit", "AskUserQuestion"},
     "revit-colocar-tags": {"send_code_to_revit", "tag_all_walls", "tag_all_rooms", "get_available_family_types",
                           "AskUserQuestion", "Add-Type -AssemblyName System.Drawing"},
-    "revit-laminas-vistas": {"create_sheet", "duplicate_view", "place_viewport", "get_available_family_types",
-                           "get_current_view_elements", "find_*", "AskUserQuestion"},
+    "revit-laminas-vistas": {"AskUserQuestion"},
     "revit-planilla-carpinterias": {"send_code_to_revit", "AskUserQuestion"},
     "revit-tipo-piso": {"send_code_to_revit"},
 }
@@ -219,3 +218,11 @@ def test_skill_conserva_flujo_y_permiso_real_de_sus_herramientas(nombre):
         assert "`../criterios/`" in texto
     for enlace in enlaces:
         assert (ruta.parent / f"../../criterios/{enlace}.md").is_file()
+
+
+def test_kit_declara_herramientas_de_laminas_habilitadas():
+    texto = (KIT / "skills" / "revit-laminas-vistas" / "SKILL.md").read_text(encoding="utf-8")
+    for nombre in ("get_available_family_types", "get_current_view_elements",
+                   "create_sheet", "duplicate_view", "place_viewport"):
+        assert f"- `{nombre}` — disponible en la sesión." in texto
+    assert tuple(map(int, (KIT / "VERSION").read_text().strip().split("."))) >= (1, 2, 1)

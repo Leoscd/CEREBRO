@@ -11,8 +11,14 @@ if __package__:
 else:
     from carpetas import dentro
 
-REVIT_LECTURA = frozenset({"get_project_info", "get_current_view_info", "export_elements_data"})
-REVIT_EDICION = frozenset({"create_text_note", "delete_elements", "purge_unused"})
+REVIT_LECTURA = frozenset({
+    "get_project_info", "get_current_view_info", "export_elements_data",
+    "get_available_family_types", "get_current_view_elements",
+})
+REVIT_EDICION = frozenset({
+    "create_text_note", "delete_elements", "purge_unused",
+    "create_sheet", "duplicate_view", "place_viewport",
+})
 AUTOCAD_LECTURA = frozenset({"analizar", "computo"})
 _NOMBRES_CAD_DEL_HOOK = {"revit_mcp": "revit-mcp", "motor_autocad": "motor-autocad"}
 BORRADOS = frozenset({"delete_elements", "purge_unused"})

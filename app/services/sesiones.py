@@ -143,6 +143,31 @@ def _cambiar_estado(db, sesion, estado, *, error=None):
     )
 
 
+def reconciliar(dispositivo, activas):
+    alcance = (dispositivo["empresa_id"], dispositivo["usuario_id"], dispositivo["id"])
+    with pool().connection() as db:
+        perdidas = db.execute(
+            """SELECT s.id,s.empresa_id,s.proyecto_id
+                 FROM sesiones_trabajo s
+                 JOIN dispositivos d ON (d.empresa_id,d.usuario_id,d.id)=(s.empresa_id,s.usuario_id,s.dispositivo_id)
+                 JOIN usuarios u ON (u.empresa_id,u.id)=(s.empresa_id,s.usuario_id)
+                WHERE (s.empresa_id,s.usuario_id,s.dispositivo_id)=(%s,%s,%s)
+                  AND s.estado=ANY(%s) AND s.id <> ALL(%s::bigint[])
+                  AND d.revocado_en IS NULL AND u.activo
+                ORDER BY s.id FOR UPDATE OF s FOR SHARE OF d""",
+            (*alcance, list(ACTIVAS), activas),
+        ).fetchall()
+        for sesion in perdidas:
+            _cambiar_estado(db, sesion, "fallida", error="La PC se reinició o perdió la sesión durante el trabajo.")
+            db.execute(
+                """UPDATE sesion_aprobaciones SET estado='rechazada',decidida_en=now()
+                   WHERE sesion_id=%s AND estado='pendiente'""",
+                (sesion["id"],),
+            )
+            auditoria.registrar(db, None, "sesion.perdida", empresa_id=sesion["empresa_id"],
+                                proyecto_id=sesion["proyecto_id"], objeto="sesion", objeto_id=sesion["id"])
+
+
 def _agregar_evento(db, sesion, tipo, datos):
     texto = json.dumps(datos, ensure_ascii=False)
     if len(texto.encode()) > _LIMITE_EVENTO:
@@ -235,8 +260,13 @@ def finalizar(db, sesion, mensaje):
         if error is not None:
             estado = "fallida"
     _cambiar_estado(db, sesion, estado, error=error)
+    _guardar_consumo(db, sesion, mensaje)
+
+
+def _guardar_consumo(db, sesion, mensaje):
     db.execute(
-        """UPDATE sesiones_trabajo SET tokens_entrada=%s,tokens_salida=%s
+        """UPDATE sesiones_trabajo SET tokens_entrada=greatest(tokens_entrada,%s),
+                                       tokens_salida=greatest(tokens_salida,%s)
            WHERE (empresa_id,proyecto_id,id)=(%s,%s,%s)""",
         (mensaje.tokens_entrada, mensaje.tokens_salida, sesion["empresa_id"], sesion["proyecto_id"], sesion["id"]),
     )
@@ -263,6 +293,8 @@ def recibir(dispositivo, mensaje):
         )
         if isinstance(mensaje, protocolo.Evento):
             _agregar_evento(db, sesion, mensaje.clase, mensaje.datos)
+        elif isinstance(mensaje, protocolo.Consumo):
+            _guardar_consumo(db, sesion, mensaje)
         elif isinstance(mensaje, protocolo.AprobacionPedida):
             return _pedir_aprobacion(db, sesion, mensaje)
         elif isinstance(mensaje, protocolo.SesionFin):

@@ -1,7 +1,7 @@
 ---
 id: T-074
 titulo: Sesiones que sobreviven a un corte
-estado: lista
+estado: en-curso
 rama: codex/T-074-sesiones-que-sobreviven-a-un-corte
 creada: 2026-12-09
 pr:
@@ -51,5 +51,8 @@ el consumo de tokens: el panel muestra la sesión cerrada con un motivo claro y 
 - Reanudar el turno perdido en Codex (retomar el hilo). Reintentos automáticos. Cambios visuales del panel.
 
 ## Bitácora del ejecutor
+
+- 2026-12-09. El saludo inicial incluye las sesiones que el proceso conserva. El gestor reconcilia por dispositivo y audita las pérdidas. Los contadores conservan el máximo por campo al recibir consumo parcial o el cierre. Pasaron las pruebas de canal, sesiones y permisos.
+- 2026-12-09. Se encontró una carrera entre guardar el lanzamiento y enviarlo por ID de dispositivo durante un reemplazo de conexión. Se consultó a Leo para ajustar el hub y la ruta de lanzamiento.
 
 ## Dictamen del auditor

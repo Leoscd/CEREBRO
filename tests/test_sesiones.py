@@ -123,6 +123,63 @@ def test_evento_ajeno_y_aprobacion_desconocida(db, mundo, como, pc_falsa, caplog
         ).fetchone() == {"estado": "rechazada", "pedido_id": "solicitud-7"}
 
 
+def test_consumo_solo_del_dispositivo_y_nunca_retrocede(db, mundo, como, pc_falsa):
+    ana, p = mundo["ana"], mundo["p1"]
+    web, pc = como(ana["email"]), pc_falsa(ana)
+    misma_empresa, otra_empresa = pc_falsa(ana), pc_falsa(mundo["admin_b"])
+
+    def tokens(sid):
+        fila = db.execute(
+            "SELECT tokens_entrada,tokens_salida FROM sesiones_trabajo WHERE id=%s", (sid,),
+        ).fetchone()
+        return fila["tokens_entrada"], fila["tokens_salida"]
+
+    with pc.ws() as ws, misma_empresa.ws() as otro, otra_empresa.ws() as ajeno:
+        ruta, sid, _ = iniciar(web, ana, p, pc, ws)
+        consumo = {"v": 1, "tipo": "consumo", "sesion_id": sid, "tokens_entrada": 12, "tokens_salida": 8}
+        ws.send_json(consumo)
+        esperar(lambda: tokens(sid) == (12, 8))
+        ws.send_json(consumo | {"tokens_entrada": 11, "tokens_salida": 9})
+        esperar(lambda: tokens(sid) == (12, 9))
+        for equipo, socket, usuario in ((misma_empresa, otro, ana), (otra_empresa, ajeno, mundo["admin_b"])):
+            socket.send_json(consumo | {"tokens_entrada": 999, "tokens_salida": 999})
+            equipo.hola(socket, CAPACIDADES | {"version_kit": "barrera"})
+            esperar(lambda: any(d["id"] == equipo.dispositivo["id"] and d["capacidades"].get("version_kit") == "barrera"
+                                for d in conectados(usuario)))
+        assert tokens(sid) == (12, 9)
+        ws.send_json(consumo | {"tipo": "sesion_fin", "estado": "fallida", "tokens_entrada": 1, "tokens_salida": 1})
+        esperar(lambda: estado(web, ruta)["estado"] == "fallida")
+        assert tokens(sid) == (12, 9)
+
+
+def test_hola_reconcilia_solo_las_sesiones_perdidas_de_esa_pc(db, mundo, como, pc_falsa):
+    ana, p = mundo["ana"], mundo["p1"]
+    web, pc, otro = como(ana["email"]), pc_falsa(ana), pc_falsa(ana)
+
+    with otro.ws() as ws_otro:
+        ruta_otro, _, _ = iniciar(web, ana, p, otro, ws_otro)
+        with pc.ws() as ws:
+            ruta, sid, _ = iniciar(web, ana, p, pc, ws)
+            pedir(ws, sid)
+            tarjeta = esperar(lambda: estado(web, ruta)["aprobaciones"])[0]
+        with pc.ws() as reconexion:
+            pc.hola(reconexion, CAPACIDADES | {"version_kit": "viejo"})
+            esperar(lambda: any(d["id"] == pc.dispositivo["id"] and d["capacidades"].get("version_kit") == "viejo"
+                                for d in conectados(ana)))
+            assert estado(web, ruta)["estado"] == "esperando_aprobacion"
+            reconexion.send_json({"v": 1, "tipo": "hola", "capacidades": CAPACIDADES, "sesiones_activas": [sid]})
+            reconexion.send_json({"v": 1, "tipo": "hola", "capacidades": CAPACIDADES, "sesiones_activas": []})
+            esperar(lambda: estado(web, ruta)["estado"] == "fallida")
+            assert estado(web, ruta)["error"] == "La PC se reinició o perdió la sesión durante el trabajo."
+            assert estado(web, ruta_otro)["estado"] == "en_curso"
+        fila = db.execute("SELECT estado,decidida_en FROM sesion_aprobaciones WHERE id=%s", (tarjeta["id"],)).fetchone()
+        assert fila["estado"] == "rechazada" and fila["decidida_en"]
+        assert db.execute(
+            "SELECT count(*) AS n FROM auditoria WHERE accion='sesion.perdida' AND empresa_id=%s",
+            (ana["empresa_id"],),
+        ).fetchone()["n"] == 1
+
+
 @pytest.mark.parametrize("otro", ["cliente", "admin_b", "admin_a"])
 def test_panel_y_acciones_aislados(mundo, como, pc_falsa, otro):
     ana, p, ajeno = (mundo[k] for k in ("ana", "p1", otro))

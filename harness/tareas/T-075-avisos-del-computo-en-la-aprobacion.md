@@ -1,10 +1,10 @@
 ---
 id: T-075
 titulo: Avisos del cómputo en la aprobación
-estado: en-revision
+estado: hecha
 rama: codex/T-075-avisos-del-computo-en-la-aprobacion
 creada: 2026-12-09
-pr: "#109"
+pr: #109
 ---
 
 ## Objetivo
@@ -60,3 +60,4 @@ aprobar una cantidad dudosa sin saberlo.
 - 2026-12-09. Pasó la suite completa en la PC. Se abrió el PR #109 contra `main`.
 
 ## Dictamen del auditor
+DICTAMEN: APROBAR (Claude, 2026-12-10). Aviso de unidades primero en el XLSX; avisos leídos del archivo en el servidor (tope 20 de 300 caracteres) y mostrados con `textContent` antes de los botones; cantidades sin cambios; otro proyecto u otra empresa → 404 sin avisos. Pendiente menor: si el archivo deja de poder leerse, falla la conversación entera en vez de la tarjeta. Merge: #109.

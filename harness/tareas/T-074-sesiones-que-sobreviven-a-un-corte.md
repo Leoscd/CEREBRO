@@ -1,10 +1,10 @@
 ---
 id: T-074
 titulo: Sesiones que sobreviven a un corte
-estado: en-revision
+estado: hecha
 rama: codex/T-074-sesiones-que-sobreviven-a-un-corte
 creada: 2026-12-09
-pr: "#110"
+pr: #110
 ---
 
 ## Objetivo
@@ -70,3 +70,4 @@ el consumo de tokens: el panel muestra la sesión cerrada con un motivo claro y 
   El panel cerrado muestra los tokens de entrada y salida guardados. La prueba de reconexión verifica los dos contadores junto al motivo del cierre.
 
 ## Dictamen del auditor
+DICTAMEN: APROBAR (Claude, 2026-12-10). Consumo informado durante el turno (máx. uno cada 10 s) y guardado solo hacia arriba; al saludar, las sesiones activas de esa PC que no informa pasan a `fallida`, con tarjeta rechazada y auditoría `sesion.perdida`; saludo viejo sin cambios. Otra PC u otra empresa no modifican nada. Fuera de 'Tocar' con autorización citada: `conector_hub.py` y `routers/sesiones.py` (lanzamiento ligado a la conexión elegida, 409 si se reemplazó) y `panel.html` (tokens al cerrar). Límite: un corte de red breve también cancela la sesión. Merge: #110.

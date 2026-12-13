@@ -346,6 +346,13 @@ def _agregar_items(db, usuario, proyecto, datos):
     return _json({"presupuesto_id": p["id"], "items_agregados": ids, "total_centavos": resultado["total_centavos"]})
 
 
+def _detalle_computo(db, usuario, proyecto, datos):
+    if datos.origen_sesion_id is None:
+        return {}
+    avisos = computo_sesion.leer(db, usuario, proyecto, datos.origen_sesion_id)["avisos"]
+    return {"avisos": avisos} if avisos else {}
+
+
 def _validar_ajuste(db, usuario, proyecto, datos):
     materiales = set()
     for cotizacion in datos.cotizaciones:
@@ -372,7 +379,7 @@ ESCRITURAS = (
     aprobaciones.Escritura("agregar_items", "Agregar ítems a un presupuesto. Para importar un cómputo, leelo con "
                            "computo_de_sesion y pasá su ID de sesión, rubro, ítem, unidad y cantidad exactos.",
                            NuevosItems,
-                           _permiso_presupuesto, _agregar_items),
+                           _permiso_presupuesto, _agregar_items, detalle=_detalle_computo),
     aprobaciones.Escritura("actualizar_por_indice", "Agregar cotizaciones ajustadas por índice", Ajuste,
                            _permiso_precios, _actualizar_por_indice),
 )

@@ -289,8 +289,9 @@ for linea in sys.stdin:
     if metodo == "turn/start":
         if modo == "caida":
             sys.exit(2)
-        mandar({"method": "thread/tokenUsage/updated", "params": {"threadId": "h", "turnId": "t", "tokenUsage": {
-            "total": {"inputTokens": 12, "outputTokens": 8}}}})
+        for entrada, salida in [(12, 8), (13, 9), (14, 10), (15, 11)]:
+            mandar({"method": "thread/tokenUsage/updated", "params": {"threadId": "h", "turnId": "t", "tokenUsage": {
+                "total": {"inputTokens": entrada, "outputTokens": salida}}}})
         mandar({"method": "item/started", "params": {"threadId": "h", "turnId": "t", "item": {
             "id": "x", "type": "fileChange", "changes": [{"path": "resultado.txt", "kind": {"type": "add"}}],
         }}})
@@ -335,7 +336,8 @@ def test_sesion_completa_por_websocket_con_app_server_falso(tmp_path, monkeypatc
 
     async def prueba():
         async def gestor(ws):
-            assert validar(await ws.recv()).tipo == "hola"
+            hola = validar(await ws.recv())
+            assert hola.tipo == "hola" and hola.sesiones_activas == []
             await ws.send(json.dumps({"v": 1, "tipo": "sesion_iniciar", "sesion_id": 11,
                                       "proyecto": {"codigo": "PR-1", "nombre": "Prueba"},
                                       "disciplina": "general", "pedido": "Crear un archivo.", "archivo": None}))
@@ -356,14 +358,19 @@ def test_sesion_completa_por_websocket_con_app_server_falso(tmp_path, monkeypatc
             config = Config(url, "PC de prueba", {"PR-1": str(raiz)})
             local.guardar(config)
             credenciales = CredencialesFalsas("a" * 43)
+            instantes = iter((0, 9, 10, 11))
             orq = Orquestador(local, credenciales, logging.getLogger("prueba"),
-                              iniciar_app=ejecutar_app, sincronizar_kit=lambda *_: "1.0.0", subir=subir)
-            canal = Canal(config, credenciales, dict, despachar=orq.despachar, al_desconectar=orq.desconectar)
+                              iniciar_app=ejecutar_app, sincronizar_kit=lambda *_: "1.0.0", subir=subir,
+                              reloj=lambda: next(instantes))
+            canal = Canal(config, credenciales, dict, despachar=orq.despachar,
+                          al_conectar=orq.al_conectar, al_desconectar=orq.desconectar)
             await asyncio.wait_for(canal.ejecutar(), 12)
         assert recibidos[-1].estado == esperado
         if modo == "completa":
             assert subidas == [("resultado.txt", "archivo de prueba")]
-            assert (recibidos[-1].tokens_entrada, recibidos[-1].tokens_salida) == (12, 8)
+            consumos = [(r.tokens_entrada, r.tokens_salida) for r in recibidos[:-1] if r.tipo == "consumo"]
+            assert consumos == [(12, 8), (14, 10)]
+            assert (recibidos[-1].tokens_entrada, recibidos[-1].tokens_salida) == (15, 11)
             assert recibidos[-1].informe["pendientes"] == ["Salida no subida: ajeno.txt"]
         else:
             assert not subidas

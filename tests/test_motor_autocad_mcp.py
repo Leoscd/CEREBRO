@@ -151,3 +151,36 @@ def test_el_conector_puede_leer_el_avance_sin_el_evento_de_codex(tmp_path):
         assert recibidas == ["Leyendo metadatos", "Informe listo"]
 
     asyncio.run(prueba())
+
+
+def test_computo_exporta_el_aviso_de_unidades_primero(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from openpyxl import Workbook, load_workbook
+
+    from conector.conector_gsp.mcp.motor_autocad import _exportar_computo
+
+    def exportar(resultado, _parametros, destino, _titulo):
+        libro = Workbook()
+        libro.active.title = "Resumen"
+        libro.active.append(["Avisos"])
+        for aviso in resultado["avisos"]:
+            libro.active.append([aviso])
+        libro.save(destino)
+
+    computo = SimpleNamespace(AQUI=tmp_path, leer_dwg=lambda *_: ([], ["Sin metadatos."]),
+                             calcular=lambda *_: {"avisos": ["Bases centradas."]}, excel=exportar)
+    monkeypatch.setitem(sys.modules, "motor", SimpleNamespace(computo=computo))
+    dibujo = tmp_path / "prueba.dwg"
+    (tmp_path / "prueba_analisis.json").write_text(
+        json.dumps({"aviso_unidades": "El dibujo declara mm y se interpretó en m."}), encoding="utf-8")
+    (tmp_path / "estandar_estructura.json").write_text('{"computo":{}}', encoding="utf-8")
+
+    archivo, = _exportar_computo(object(), dibujo, tmp_path, tmp_path, lambda _: None)
+
+    with archivo.open("rb") as entrada:
+        libro = load_workbook(entrada)
+        assert list(libro["Resumen"].values) == [
+            ("Avisos",), ("Unidades: El dibujo declara mm y se interpretó en m.",),
+            ("Sin metadatos.",), ("Bases centradas.",),
+        ]

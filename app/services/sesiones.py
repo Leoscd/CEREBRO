@@ -79,12 +79,8 @@ def archivo_del_proyecto(db, proyecto, archivo_id):
 
 
 def crear(db, usuario, proyecto, dispositivo_id, disciplina, pedido, archivo, request):
-    capaz = any(
-        d["id"] == dispositivo_id and (disciplina == "general"
-                                      or (d["capacidades"].get(disciplina) or {}).get("disponible"))
-        for d in equipos(usuario)
-    )
-    if not capaz or not db.execute(
+    conexion = conector_hub.para_sesion(dispositivo_id, usuario["empresa_id"], usuario["id"], disciplina)
+    if conexion is None or not db.execute(
         """SELECT 1 FROM dispositivos WHERE (empresa_id,usuario_id,id)=(%s,%s,%s)
            AND revocado_en IS NULL FOR SHARE""",
         (usuario["empresa_id"], usuario["id"], dispositivo_id),
@@ -99,7 +95,7 @@ def crear(db, usuario, proyecto, dispositivo_id, disciplina, pedido, archivo, re
     ).fetchone()
     auditoria.registrar(db, usuario, "sesion.lanzada", proyecto_id=proyecto["id"], objeto="sesion",
                         objeto_id=fila["id"], detalle={"dispositivo_id": dispositivo_id}, request=request)
-    return fila
+    return fila, conexion
 
 
 def resultado_lanzamiento(db, sesion, enviado):
@@ -141,6 +137,34 @@ def _cambiar_estado(db, sesion, estado, *, error=None):
            WHERE (empresa_id,proyecto_id,id)=(%s,%s,%s)""",
         (estado, error, activa, sesion["empresa_id"], sesion["proyecto_id"], sesion["id"]),
     )
+
+
+def reconciliar(conexion, activas):
+    dispositivo = conexion.dispositivo
+    alcance = (dispositivo["empresa_id"], dispositivo["usuario_id"], dispositivo["id"])
+    with pool().connection() as db:
+        perdidas = db.execute(
+            """SELECT s.id,s.empresa_id,s.proyecto_id
+                 FROM sesiones_trabajo s
+                 JOIN dispositivos d ON (d.empresa_id,d.usuario_id,d.id)=(s.empresa_id,s.usuario_id,s.dispositivo_id)
+                 JOIN usuarios u ON (u.empresa_id,u.id)=(s.empresa_id,s.usuario_id)
+                WHERE (s.empresa_id,s.usuario_id,s.dispositivo_id)=(%s,%s,%s)
+                  AND s.estado=ANY(%s) AND s.id <> ALL(%s::bigint[])
+                  AND d.revocado_en IS NULL AND u.activo
+                ORDER BY s.id FOR UPDATE OF s FOR SHARE OF d""",
+            (*alcance, list(ACTIVAS), activas),
+        ).fetchall()
+        if not conector_hub.vigente(conexion):
+            return
+        for sesion in perdidas:
+            _cambiar_estado(db, sesion, "fallida", error="La PC se reinició o perdió la sesión durante el trabajo.")
+            db.execute(
+                """UPDATE sesion_aprobaciones SET estado='rechazada',decidida_en=now()
+                   WHERE sesion_id=%s AND estado='pendiente'""",
+                (sesion["id"],),
+            )
+            auditoria.registrar(db, None, "sesion.perdida", empresa_id=sesion["empresa_id"],
+                                proyecto_id=sesion["proyecto_id"], objeto="sesion", objeto_id=sesion["id"])
 
 
 def _agregar_evento(db, sesion, tipo, datos):
@@ -235,10 +259,16 @@ def finalizar(db, sesion, mensaje):
         if error is not None:
             estado = "fallida"
     _cambiar_estado(db, sesion, estado, error=error)
+    _guardar_consumo(db, sesion, mensaje)
+
+
+def _guardar_consumo(db, sesion, mensaje):
+    entrada, salida = mensaje.tokens_entrada, mensaje.tokens_salida
     db.execute(
-        """UPDATE sesiones_trabajo SET tokens_entrada=%s,tokens_salida=%s
-           WHERE (empresa_id,proyecto_id,id)=(%s,%s,%s)""",
-        (mensaje.tokens_entrada, mensaje.tokens_salida, sesion["empresa_id"], sesion["proyecto_id"], sesion["id"]),
+        """UPDATE sesiones_trabajo SET tokens_entrada=greatest(tokens_entrada,%s),
+                                       tokens_salida=greatest(tokens_salida,%s)
+           WHERE (empresa_id,proyecto_id,id)=(%s,%s,%s) AND (tokens_entrada<%s OR tokens_salida<%s)""",
+        (entrada, salida, sesion["empresa_id"], sesion["proyecto_id"], sesion["id"], entrada, salida),
     )
 
 
@@ -263,6 +293,8 @@ def recibir(dispositivo, mensaje):
         )
         if isinstance(mensaje, protocolo.Evento):
             _agregar_evento(db, sesion, mensaje.clase, mensaje.datos)
+        elif isinstance(mensaje, protocolo.Consumo):
+            _guardar_consumo(db, sesion, mensaje)
         elif isinstance(mensaje, protocolo.AprobacionPedida):
             return _pedir_aprobacion(db, sesion, mensaje)
         elif isinstance(mensaje, protocolo.SesionFin):

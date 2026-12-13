@@ -51,4 +51,6 @@ gestor tiene que salir, byte a byte, de paquetes de npm fijados y de un build qu
 
   `earcut` es ISC tanto en la versión 3.0.0 como en la versión resuelta del lock. Lo declaran versiones de `@thatopen/components-front` de las series 2 y 3 y también `@thatopen/fragments` 3.4.0. El bundle queda detenido en la barrera de licencias.
 
+- 2026-12-13. Se contrastaron las versiones estables publicadas en npm. Las 83 versiones 2.x de `@thatopen/components-front` declaran `earcut`. Las 14 de la serie 3.x que omiten esa dependencia directa requieren `@thatopen/fragments` 3.1.x o 3.2.x. Las 21 versiones estables de esas dos líneas incluyen dependencias fuera de la lista. La única versión 1.x, 1.5.0, contiene solo `package.json` y carece de su punto de entrada. Sigue vigente la decisión de licencias y queda bloqueada la etapa 1.
+
 ## Dictamen del auditor

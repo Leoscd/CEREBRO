@@ -20,6 +20,8 @@ _FORMATO = json.loads(_ESQUEMA.read_text(encoding="utf-8"))
 _VALIDADOR = Draft7Validator(_FORMATO)
 _MAX_FILAS = _FORMATO["properties"]["elementos"]["maxItems"]
 _MAX_BYTES = 4 * 1024 * 1024
+_MAX_AVISOS = 20
+_MAX_TEXTO_AVISO = 300
 _COLUMNAS = ("Rubro", "Ítem", "Unidad", "Neto", "Desperdicio", "Con desperdicio")
 
 
@@ -44,6 +46,22 @@ def _revit(contenido):
     ]
 
 
+def _avisos_resumen(filas):
+    avisos = []
+    for _, fila in islice(filas, _MAX_FILAS):
+        if fila and isinstance(fila[0], str):
+            aviso = fila[0].replace("\x00", "").strip()
+            if aviso:
+                avisos.append(aviso[:_MAX_TEXTO_AVISO])
+                if len(avisos) == _MAX_AVISOS:
+                    break
+    return avisos
+
+
+def _inicio_avisos(fila):
+    return bool(fila and fila[0] == "Avisos" and all(c in (None, "") for c in fila[1:]))
+
+
 def _filas_resumen(hoja):
     hoja.reset_dimensions()
     filas = enumerate(hoja.values, 1)
@@ -59,10 +77,16 @@ def _filas_resumen(hoja):
             raise HTTPException(413, f"El Resumen supera el límite de {_MAX_FILAS} filas.")
         if all(c in (None, "") for c in fila):
             continue
-        if fila[0] in ("Total hormigón", "Total excavación", "Avisos") and all(
+        if _inicio_avisos(fila):
+            return resultado, _avisos_resumen(filas)
+        if fila[0] in ("Total hormigón", "Total excavación") and all(
             c in (None, "") for c in (*fila[1:2], *fila[4:])
         ):
-            break  # Los totales y avisos del motor aparecen después de los ítems.
+            # Las filas de totales no forman parte del cómputo importable.
+            for _, resto in islice(filas, _MAX_FILAS):
+                if _inicio_avisos(resto):
+                    return resultado, _avisos_resumen(filas)
+            break
         if len(fila) < 6 or any(c is not None for c in fila[6:]):
             raise HTTPException(422, f"Revisá las columnas en Resumen, fila {numero}.")
         rubro, item, unidad, _, _, valor = fila[:6]
@@ -73,7 +97,7 @@ def _filas_resumen(hoja):
             raise HTTPException(422, f"Cantidad con desperdicio inválida en Resumen, fila {numero}.")
         resultado.append({"rubro": rubro.strip(), "item": item.strip(), "unidad": unidad.strip(),
                           "cantidad": cantidad, "origen": "autocad"})
-    return resultado
+    return resultado, []
 
 
 def _autocad(contenido):
@@ -131,6 +155,6 @@ def leer(db, usuario, proyecto, sesion_id):
     if len(contenido) > _MAX_BYTES:
         raise HTTPException(413, "El archivo de cómputo supera los 4 MB.")
     nombre = salida["ruta"].rsplit("/", 1)[-1]
-    filas = _revit(contenido) if nombre.lower() == "computo.json" else _autocad(contenido)
-    return {"filas": filas, "archivo": {"archivo_id": salida["archivo_id"], "version_id": salida["version_id"],
-                                        "nombre": nombre}}
+    filas, avisos = (_revit(contenido), []) if nombre.lower() == "computo.json" else _autocad(contenido)
+    return {"filas": filas, "avisos": avisos,
+            "archivo": {"archivo_id": salida["archivo_id"], "version_id": salida["version_id"], "nombre": nombre}}

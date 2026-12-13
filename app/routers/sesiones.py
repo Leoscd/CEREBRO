@@ -46,14 +46,14 @@ def lanzar(codigo: str, request: Request, dispositivo_id: int = Form(gt=0, le=2*
     if not pedido or "\x00" in pedido:
         raise HTTPException(400, "Escribí el pedido de la sesión.")
     archivo = sesiones.archivo_del_proyecto(db, proyecto, id_opcional(archivo_id, "el archivo"))
-    fila = sesiones.crear(db, user, proyecto, dispositivo_id, disciplina, pedido, archivo, request)
+    fila, conexion = sesiones.crear(db, user, proyecto, dispositivo_id, disciplina, pedido, archivo, request)
     db.commit()
     mensaje = protocolo.SesionIniciar(
         sesion_id=fila["id"], disciplina=disciplina, pedido=pedido,
         proyecto=protocolo.ProyectoSesion(codigo=proyecto["codigo"], nombre=proyecto["nombre"]),
         archivo=protocolo.ArchivoSesion(**archivo) if archivo else None,
     )
-    enviado = from_thread.run(conector_hub.enviar, dispositivo_id, mensaje)
+    enviado = from_thread.run(conector_hub.enviar, dispositivo_id, mensaje, conexion)
     sesiones.resultado_lanzamiento(db, fila, enviado)
     db.commit()
     if not enviado:

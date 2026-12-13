@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field, JsonValue, TypeAdapter
 MAX_BYTES = 256 * 1024
 Disciplina = Literal["revit", "autocad", "sketchup", "general"]
 Id = Annotated[int, Field(gt=0, le=2**63 - 1)]
+Tokens = Annotated[int, Field(ge=0, le=2**63 - 1)]
 PedidoId = Annotated[int, Field(ge=-(2**63), le=2**63 - 1)] | Annotated[str, Field(min_length=1, max_length=256)]
 
 
@@ -40,6 +41,7 @@ class Capacidades(Estricto):
 class Hola(Entrada):
     tipo: Literal["hola"]
     capacidades: Capacidades
+    sesiones_activas: list[Id] | None = Field(default=None, max_length=20)
 
 
 class MensajeSesion(Entrada):
@@ -52,6 +54,12 @@ class Evento(MensajeSesion):
     tipo: Literal["evento"]
     clase: str = Field(min_length=1, max_length=100)
     datos: dict[str, JsonValue]
+
+
+class Consumo(MensajeSesion):
+    tipo: Literal["consumo"]
+    tokens_entrada: Tokens
+    tokens_salida: Tokens
 
 
 class ResumenAprobacion(Estricto):
@@ -74,8 +82,8 @@ class SesionFin(MensajeSesion):
     tipo: Literal["sesion_fin"]
     estado: Literal["terminada", "fallida", "interrumpida"] = "terminada"
     informe: JsonValue = None
-    tokens_entrada: Annotated[int, Field(ge=0, le=2**63 - 1)] = 0
-    tokens_salida: Annotated[int, Field(ge=0, le=2**63 - 1)] = 0
+    tokens_entrada: Tokens = 0
+    tokens_salida: Tokens = 0
     error: str | None = Field(default=None, max_length=2000)
 
 
@@ -119,7 +127,7 @@ class Ping(Salida):
 
 
 _MENSAJE = TypeAdapter(
-    Annotated[Hola | Evento | AprobacionPedida | SesionFin | Pong, Field(discriminator="tipo")]
+    Annotated[Hola | Evento | Consumo | AprobacionPedida | SesionFin | Pong, Field(discriminator="tipo")]
 )
 
 

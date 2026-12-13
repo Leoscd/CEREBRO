@@ -1,10 +1,10 @@
 ---
 id: T-075
 titulo: Avisos del cómputo en la aprobación
-estado: lista
+estado: en-revision
 rama: codex/T-075-avisos-del-computo-en-la-aprobacion
 creada: 2026-12-09
-pr:
+pr: "#109"
 ---
 
 ## Objetivo
@@ -41,18 +41,22 @@ aprobar una cantidad dudosa sin saberlo.
 - Si el cómputo no tiene avisos, la tarjeta queda igual que hoy.
 
 ## Criterios de aceptación
-- [ ] CA1 `_exportar_computo` con un análisis que trae `aviso_unidades` → el XLSX generado (motor falso) tiene ese aviso primero.
-- [ ] CA2 `computo_sesion.leer` sobre un XLSX con filas, totales y bloque `Avisos` → mismas filas que hoy y los avisos en orden; con 25 avisos
+- [x] CA1 `_exportar_computo` con un análisis que trae `aviso_unidades` → el XLSX generado (motor falso) tiene ese aviso primero.
+- [x] CA2 `computo_sesion.leer` sobre un XLSX con filas, totales y bloque `Avisos` → mismas filas que hoy y los avisos en orden; con 25 avisos
   devuelve 20; un XLSX sin bloque `Avisos` devuelve `avisos=[]`.
-- [ ] CA3 Una propuesta `agregar_items` con `origen_sesion_id` produce una tarjeta pendiente cuyo detalle trae los avisos del archivo, aunque
+- [x] CA3 Una propuesta `agregar_items` con `origen_sesion_id` produce una tarjeta pendiente cuyo detalle trae los avisos del archivo, aunque
   los argumentos del modelo no los mencionen; sin `origen_sesion_id` no hay detalle.
-- [ ] CA4 Aislamiento: el detalle se calcula con el usuario de la sesión; una sesión de otro proyecto u otra empresa → la propuesta falla
+- [x] CA4 Aislamiento: el detalle se calcula con el usuario de la sesión; una sesión de otro proyecto u otra empresa → la propuesta falla
   como hoy (404) y no se filtra ningún aviso.
-- [ ] `tests/test_permisos.py` sigue pasando y `python -m scripts.checks.fast` no imprime nada.
+- [x] `tests/test_permisos.py` sigue pasando y `python -m scripts.checks.fast` no imprime nada.
 
 ## Fuera de alcance
 - Corregir la inferencia de unidades o los supuestos del motor (es otro repo; ver T-076). Bloquear la aprobación por tener avisos.
 
 ## Bitácora del ejecutor
+
+- 2026-12-09. El motor falso reprodujo la falta del aviso de unidades. La exportación lo agrega antes de los demás avisos.
+- 2026-12-09. La tarjeta consulta la versión del cómputo con los permisos vigentes. Las pruebas verificaron avisos en el historial, límite de 20 textos, ausencia de detalle en propuestas manuales y 404 para sesiones de otro proyecto o empresa. Pasaron los sensores y las pruebas de computo, conector, Presupuestos y permisos.
+- 2026-12-09. Pasó la suite completa en la PC. Se abrió el PR #109 contra `main`.
 
 ## Dictamen del auditor

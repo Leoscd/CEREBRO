@@ -52,9 +52,21 @@ def registrar(carpeta, etapa, **datos):
 
 
 def huellas(carpeta, etapa, fuente, copia):
-    resultado = {"fuente": sha256(fuente), "copia": sha256(copia)}
+    resultado = {"fuente": sha256(fuente) if fuente else None, "copia": sha256(copia)}
     registrar(carpeta, etapa, **resultado)
     return resultado
+
+
+def registrar_caso(carpeta, copia, fuente, etapa, *, verificar_igualdad=False):
+    inicial = huellas(carpeta, etapa, fuente, copia)
+    if verificar_igualdad and inicial["fuente"] != inicial["copia"]:
+        raise ValueError("La copia inicial difiere de su referencia.")
+    (carpeta / "caso.json").write_text(
+        json.dumps({"copia": str(copia), "fuente": str(fuente) if fuente else None,
+                    "sha256": inicial["fuente"]}),
+        encoding="utf-8",
+    )
+    print(copia)
 
 
 def preparar(carpeta, fuente):
@@ -63,12 +75,16 @@ def preparar(carpeta, fuente):
     carpeta.mkdir(parents=True, exist_ok=False)
     copia = carpeta / "copia T076.dwg"
     shutil.copyfile(fuente, copia)
-    inicial = huellas(carpeta, "copia recién creada", fuente, copia)
-    if inicial["fuente"] != inicial["copia"]:
-        raise ValueError("La copia inicial difiere de su referencia.")
-    (carpeta / "caso.json").write_text(json.dumps({"fuente": str(fuente), "sha256": inicial["fuente"]}),
-                                       encoding="utf-8")
-    print(copia)
+    registrar_caso(carpeta, copia, fuente, "copia recién creada", verificar_igualdad=True)
+
+
+def registrar_copia(carpeta, copia, fuente):
+    if copia.suffix.lower() != ".dwg" or not copia.is_file():
+        raise ValueError("Indicá el DWG de ensayo autorizado.")
+    if fuente is not None and (not fuente.is_file() or copia.samefile(fuente)):
+        raise ValueError("La referencia de huella tiene que ser otro archivo.")
+    carpeta.mkdir(parents=True, exist_ok=False)
+    registrar_caso(carpeta, copia, fuente, "archivo de ensayo existente")
 
 
 def verificar_abierta(adaptador, copia):
@@ -129,6 +145,9 @@ def analizar(carpeta, fuente, copia):
                 cambios.enter_context(patch.object(
                     analizador, etapa, medir_funcion(carpeta, etapa, getattr(analizador, etapa)),
                 ))
+            cambios.enter_context(patch.object(
+                analizador.com, "entidades", medir_funcion(carpeta, "seleccionar entidades COM", analizador.com.entidades),
+            ))
             analizador.main()
 
     try:
@@ -142,9 +161,10 @@ def analizar(carpeta, fuente, copia):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("etapa", choices=("preparar", "verificar", "analizar", "cerrar"))
+    parser.add_argument("etapa", choices=("preparar", "registrar-copia", "verificar", "analizar", "cerrar"))
     parser.add_argument("caso", help="Nombre de carpeta de prueba dentro de data/t076")
     parser.add_argument("--fuente", type=Path)
+    parser.add_argument("--copia", type=Path)
     args = parser.parse_args()
     if Path(args.caso).name != args.caso or args.caso in {"", ".", ".."}:
         parser.error("Indicá un nombre simple para el caso.")
@@ -157,10 +177,16 @@ def main():
             parser.error("Indicá la fuente que Leo eligió.")
         preparar(carpeta, args.fuente.resolve(strict=True))
         return
+    if args.etapa == "registrar-copia":
+        if args.copia is None:
+            parser.error("Indicá el archivo de ensayo que Leo autorizó.")
+        fuente = args.fuente.resolve(strict=True) if args.fuente else None
+        registrar_copia(carpeta, args.copia.resolve(strict=True), fuente)
+        return
     caso = json.loads((carpeta / "caso.json").read_text(encoding="utf-8"))
-    fuente = Path(caso["fuente"]).resolve(strict=True)
-    copia = carpeta / "copia T076.dwg"
-    if copia.resolve(strict=True) != copia or copia.samefile(fuente) or sha256(fuente) != caso["sha256"]:
+    fuente = Path(caso["fuente"]).resolve(strict=True) if caso["fuente"] else None
+    copia = Path(caso.get("copia", carpeta / "copia T076.dwg"))
+    if copia.resolve(strict=True) != copia or (fuente and (copia.samefile(fuente) or sha256(fuente) != caso["sha256"])):
         raise ValueError("La copia o la fuente difiere del caso preparado.")
     if args.etapa == "cerrar":
         verificar_cerrada(copia)

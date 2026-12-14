@@ -1,10 +1,10 @@
 ---
 id: T-076
 titulo: Spike AutoCAD con dibujos grandes
-estado: en-curso
+estado: en-revision
 rama: codex/T-076-spike-autocad-con-dibujos-grandes
 creada: 2026-12-09
-pr:
+pr: '#112'
 ---
 
 ## Objetivo
@@ -48,7 +48,7 @@ analizarla. **Es un spike: mide y propone; no arregla el motor.**
 - [x] CA3 Veredicto de unidades con INSUNITS, valor inferido, dos cotas verificadas a mano y el texto del aviso del motor.
 - [x] CA4 Huellas SHA-256 de los DWG de ensayo existentes antes y después del cotejo COM, del análisis y del cierre. Las dos referencias conocidas conservaron su huella. Se verificó un cierre sin guardar para el DWG grande. Se usaron los archivos existentes por indicación de Leo.
 - [x] CA5 Lista de propuestas; las de este repo redactadas como borrador de tarea (objetivo + CA) para que Claude las pase a `harness/tareas/`.
-- [ ] `tests/test_permisos.py` sigue pasando y `python -m scripts.checks.fast` no imprime nada.
+- [x] `tests/test_permisos.py` sigue pasando y `python -m scripts.checks.fast` no imprime nada.
 
 ## Fuera de alcance
 - Cambiar el motor, el adaptador o los topes por defecto. Optimizar. Cualquier dibujo que no sea copia de prueba.
@@ -106,5 +106,7 @@ analizarla. **Es un spike: mide y propone; no arregla el motor.**
   > Reabrí y cerré la copia grande sin guardar
 
 - 2026-12-14. Se verificó que la copia grande estaba cerrada. Su SHA-256 siguió en `20ae4b90…` y la referencia en `11b0620b…`.
+
+- 2026-12-14. Pasaron `python -m scripts.checks.fast` y `python -m pytest -q`, incluida la prueba de permisos. Se abrió el PR #112 contra `main`.
 
 ## Dictamen del auditor

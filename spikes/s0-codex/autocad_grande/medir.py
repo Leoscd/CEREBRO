@@ -165,6 +165,7 @@ def main():
     parser.add_argument("caso", help="Nombre de carpeta de prueba dentro de data/t076")
     parser.add_argument("--fuente", type=Path)
     parser.add_argument("--copia", type=Path)
+    parser.add_argument("--guardado", action="store_true", help="Registrá el cierre con guardado indicado por Leo.")
     args = parser.parse_args()
     if Path(args.caso).name != args.caso or args.caso in {"", ".", ".."}:
         parser.error("Indicá un nombre simple para el caso.")
@@ -190,7 +191,7 @@ def main():
         raise ValueError("La copia o la fuente difiere del caso preparado.")
     if args.etapa == "cerrar":
         verificar_cerrada(copia)
-        huellas(carpeta, "cerrada sin guardar", fuente, copia)
+        huellas(carpeta, "cerrada con guardado" if args.guardado else "cerrada sin guardar", fuente, copia)
     elif args.etapa == "verificar":
         from conector.conector_gsp.mcp import motor_autocad as adaptador
 

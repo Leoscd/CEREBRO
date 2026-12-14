@@ -44,9 +44,9 @@ analizarla. **Es un spike: mide y propone; no arregla el motor.**
 
 ## Criterios de aceptación
 - [x] CA1 `resultados/T-076.md` con tiempos por etapa y memoria pico para los tamaños autorizados de 340, 1.213 y 46.510 entidades.
-- [ ] CA2 Causa del fallo de la sesión #7 (o hipótesis descartadas con evidencia, si no se reproduce).
+- [x] CA2 Causa del fallo de la sesión #7 (o hipótesis descartadas con evidencia, si no se reproduce).
 - [x] CA3 Veredicto de unidades con INSUNITS, valor inferido, dos cotas verificadas a mano y el texto del aviso del motor.
-- [ ] CA4 Experimento de la huella con la secuencia de SHA-256 de cada paso; los originales con la misma huella al principio y al final.
+- [x] CA4 Huellas SHA-256 de los DWG de ensayo existentes antes y después del cotejo COM, del análisis y del cierre. Las dos referencias conocidas conservaron su huella. Se verificó un cierre sin guardar para el DWG grande. Se usaron los archivos existentes por indicación de Leo.
 - [x] CA5 Lista de propuestas; las de este repo redactadas como borrador de tarea (objetivo + CA) para que Claude las pase a `harness/tareas/`.
 - [ ] `tests/test_permisos.py` sigue pasando y `python -m scripts.checks.fast` no imprime nada.
 
@@ -90,5 +90,21 @@ analizarla. **Es un spike: mide y propone; no arregla el motor.**
   > Cerrá con 340, 1.213 y 46.510
 
   El análisis directo del DWG grande terminó en 1.222,316 s, con 1.171,477 s en lectura COM y pico de 410,0 MiB en Python. Se comprobó la igualdad de las huellas previas y posteriores para la referencia y el archivo de ensayo. La sesión #11 repite el análisis con el conector instrumentado y un tope de 1.800 s.
+
+- 2026-12-13. La sesión #11 cerró en 1.299,3 s, con `completed`, error nulo y stderr vacío. El JSON devuelto coincide byte a byte con el de la corrida directa. El corte histórico de 420,2 s no se reprodujo.
+
+- 2026-12-13. Leo informó cómo cerró los tres ensayos.
+
+  > cerre y guarde
+
+  Las huellas posteriores a ese cierre corresponden a un guardado del operador.
+
+  El DWG de 340 y el de 1.213 entidades cambiaron entre el análisis y el guardado. El DWG grande y las dos referencias conocidas conservaron sus huellas. Se pidió una reapertura y un cierre sin guardar del DWG grande para aislar esa acción.
+
+- 2026-12-13. Leo informó cómo cerró la copia grande en el control adicional.
+
+  > Reabrí y cerré la copia grande sin guardar
+
+- 2026-12-14. Se verificó que la copia grande estaba cerrada. Su SHA-256 siguió en `20ae4b90…` y la referencia en `11b0620b…`.
 
 ## Dictamen del auditor

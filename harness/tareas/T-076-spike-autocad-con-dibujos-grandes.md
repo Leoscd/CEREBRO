@@ -1,7 +1,7 @@
 ---
 id: T-076
 titulo: Spike AutoCAD con dibujos grandes
-estado: en-revision
+estado: hecha
 rama: codex/T-076-spike-autocad-con-dibujos-grandes
 creada: 2026-12-09
 pr: '#112'
@@ -110,3 +110,5 @@ analizarla. **Es un spike: mide y propone; no arregla el motor.**
 - 2026-12-14. Pasaron `python -m scripts.checks.fast` y `python -m pytest -q`, incluida la prueba de permisos. Se abrió el PR #112 contra `main`.
 
 ## Dictamen del auditor
+
+DICTAMEN: APROBAR (Claude, 2026-12-14). Tiempos y huellas del informe cotejados con los `mediciones.jsonl`. El DWG de 46.510 entidades tarda unos 20 minutos (96 % en lectura COM) y no entra en el tope de 600 s; inferir metros era correcto (DIST 23,47 y 2,99); ni la lectura COM ni el análisis cambian el archivo, lo cambia un guardado desde AutoCAD. Leo aprobó los tamaños 340, 1.213 y 46.510. Queda abierto: el corte de 420 s del piloto no se reprodujo y su causa sigue sin conocerse. En el cierre se corrigió la huella del DWG de estructura, transcripta con 63 caracteres en `docs/PILOTO-M4.md` y en el informe. Merge: #112.

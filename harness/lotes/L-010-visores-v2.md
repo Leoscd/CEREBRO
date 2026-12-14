@@ -17,7 +17,10 @@ Codex: ejecutá las tareas de la etapa activa con la skill `.agents/skills/ejecu
 Reglas del lote:
 - Cada etapa es una cadena: la primera tarea sale de `main`; cada una de las siguientes sale de la rama de la anterior, con PR contra esa rama.
 - Librerías de terceros: **solo** por `frontend-vendor/` (npm con lock y build verificado en CI, T-065) o `app/static/vendor/` (copia exacta de npm). Nunca CDN.
-  Licencias MIT, MPL-2.0 o Apache-2.0; LibreDWG (GPL) solo como programa aparte en el servidor (T-070).
+  Licencias MIT, MPL-2.0, Apache-2.0, ISC o Zlib, también en las dependencias indirectas. Si un paquete ofrece varias a elección, se usa la
+  permitida y se anota cuál (`jszip`: MIT). Otra licencia → pará y preguntá. GPL y AGPL siguen prohibidas en el bundle.
+  Autorización de Leo (2026-12-14), a "¿Sumo ISC y Zlib a las licencias permitidas para destrabar los visores?": "Sí, sumalas".
+  Reemplaza su decisión del 2026-12-09 ("Mantener la lista actual"). LibreDWG (GPL) solo como programa aparte en el servidor (T-070).
 - Permisos de descarga: los paquetes de npm que lista T-065, `pdfjs-dist` en la versión ya vendorizada (T-073) y LibreDWG desde el paquete de Debian (T-070). Nada más sin preguntar.
 - Toda autorización de Leo que cambie el alcance se copia **textual y con fecha** en la Bitácora; si no la tenés escrita, pará y preguntá.
 - Cada visor nuevo se prueba en el navegador con archivos de prueba propios (sin datos de clientes) y se deja la evidencia en la Bitácora.

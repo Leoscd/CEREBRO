@@ -1,0 +1,66 @@
+---
+id: T-077
+titulo: AutoCAD termina los dibujos grandes
+estado: lista
+rama: codex/T-077-autocad-termina-los-dibujos-grandes
+creada: 2026-12-14
+pr:
+---
+
+## Objetivo
+Que `analizar` termine en un DWG de unas 46.000 entidades sin tocar ninguna variable, que el panel muestre cuánto leyó y cuánto puede
+tardar, y que el agente gaste muchos menos tokens mientras espera.
+
+## Contexto mínimo
+- Medición: `spikes/s0-codex/resultados/T-076.md`. 46.510 entidades: 1.222 s directo y 1.299 s con el conector; el 96 % es lectura COM
+  (132 s de selección y 1.039 s consultando entidades). El total da entre 15 ms (340 y 1.213 entidades) y 26 ms por entidad (46.510).
+- Tope actual: `conector/conector_gsp/mcp/motor_autocad.py` → `TOPE_SEGUNDOS = 600`. `_config_sesion` en `conector/conector_gsp/sesion.py`
+  deriva de ahí `tool_timeout_sec` (tope + 10). `GSP_AUTOCAD_TOPE` lo reemplaza.
+- Avance: `motor_activo` (mismo archivo) avisa por `avisar(fase)`; llega al panel por `registrar_avance` → `seguir_avance` → `publicar`.
+  Durante la lectura no avisa nada: el último texto queda en "Analizando entidades y preparando el informe".
+- El motor (`D:/APLICACIONES/AUTOCAD-PYTHON`, **fuera del repo, solo lectura**): `motor/analizar.py` → `leer` recorre
+  `com.entidades(doc, zona)`, que devuelve una lista. `motor_activo` ya reemplaza `com.conectar` desde el adaptador; `com.entidades` se
+  puede envolver del mismo modo.
+- Tokens: la sesión #11 gastó 1.730.775 de entrada. Los registros locales de Codex muestran 80 llamadas `wait` mientras el motor trabajaba:
+  20 de 1 s, 50 de 10 s y 10 de 50 s. Cada una es otro pedido al modelo con todo el contexto (unos 21.000 tokens).
+- Instrucciones que recibe el agente: `kit-agentes/disciplinas/autocad/AGENTS.md`, que `_ejecutar` pasa en `developerInstructions`.
+
+## Alcance
+- Tocar: `conector/conector_gsp/mcp/motor_autocad.py`, `kit-agentes/disciplinas/autocad/AGENTS.md`, `kit-agentes/VERSION` (subir parche),
+  `conector/README.md` (tope nuevo), `tests/test_motor_autocad_mcp.py`, `tests/test_kit.py` si hace falta.
+- No tocar: `D:/APLICACIONES/AUTOCAD-PYTHON`, `sesion.py`, `seguridad.py`, `aprobaciones.py`, `app/`, el `AGENTS.md` de la raíz.
+
+## Diseño pedido
+- **Tope:** `TOPE_SEGUNDOS = 1800`. `GSP_AUTOCAD_TOPE` sigue mandando si está definida.
+- **Aviso inicial:** con `doc.ModelSpace.Count`, estimar a 26 ms por entidad (constante con un comentario que cite T-076). Si da 60 s o más,
+  avisar "N entidades: puede tardar unos M minutos". Si la estimación supera el tope en uso, decirlo en el mismo aviso e indicar
+  `GSP_AUTOCAD_TOPE`. Es solo un aviso: el análisis corre igual. El subproceso tiene que conocer el tope real; hoy solo lo recibe el
+  proceso `servir`.
+- **Avance de lectura:** al analizar, envolver `com.entidades` para que el recorrido avise "Leídas N de M entidades" como máximo una vez
+  cada 15 s (reloj inyectable) y una vez al terminar. No puede agregar consultas COM por entidad ni cambiar el orden o el contenido.
+- **Espera del agente:** en las instrucciones de AutoCAD, pedir que llame a cada herramienta una sola vez, que mientras trabaje espere con el
+  intervalo más largo que admita (50 s o más), y que no escriba mensajes de espera porque el panel ya muestra el avance.
+
+## Criterios de aceptación
+- [ ] CA1 Sin `GSP_AUTOCAD_TOPE`, el motor usa 1.800 s y `tool_timeout_sec` da 1.810; con la variable en `7` sigue dando 17.
+- [ ] CA2 Con un documento falso de 46.510 entidades, el aviso inicial dice unos 20 minutos; con 340 no hay estimación; con una cantidad que
+  no entra en el tope, el aviso nombra `GSP_AUTOCAD_TOPE`.
+- [ ] CA3 Con un motor y un reloj falsos, el avance informa cantidades crecientes, respeta los 15 s y cierra con el total. El analizador
+  recibe las mismas entidades, en el mismo orden.
+- [ ] CA4 El kit publica la versión nueva y `tests/test_kit.py` pasa.
+- [ ] CA5 **Con Leo:** una sesión real sobre una copia del DWG de 46.510 entidades, con el tope por defecto. Termina, el panel muestra el
+  avance y el JSON es igual al del spike (SHA-256 `22e42f2f7fc3311874bbb4d4d4b36ef9c14e4d537852de1037fb3e65c8758eb9`). Anotar en la bitácora
+  duración, tokens de entrada y cantidad de `wait`. Meta: menos de 700.000 tokens; si no se llega, informar el número y por qué, sin forzarlo.
+- [ ] `tests/test_permisos.py` sigue pasando y `python -m scripts.checks.fast` no imprime nada.
+
+CA5 necesita que Leo abra el dibujo y deje la PC unos 25 minutos. Hacé todo lo demás primero, abrí el PR en borrador y pedíselo ahí.
+
+## Fuera de alcance
+- Bajar el tiempo de lectura: depende de `leer` en AUTOCAD-PYTHON, que está fuera de este repo.
+- Analizar por zonas, pasar el DWG a DXF y registrar el motivo de los fallos (T-078).
+
+## Bitácora del ejecutor
+<!-- Codex escribe acá mientras trabaja: decisiones, supuestos, dudas, lo que no pudo hacer. -->
+
+## Dictamen del auditor
+<!-- Claude: APROBAR / CAMBIOS / RECHAZAR + motivos. Leo: merge sí/no. -->

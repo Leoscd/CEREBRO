@@ -19,7 +19,7 @@ tipo, material, medidas y cantidades**.
 - Hoy el IFC se ve con Online3DViewer (`archivo.js` → `iniciarModelo3d`); GLB/OBJ/STL siguen con o3dv.
 
 ## Alcance
-- Tocar: `frontend-vendor/entradas/modelo.js` y su salida, `app/static/archivo.js` (modo Modelo), `app/templates/archivo.html`, `app/static/style.css`, `tests/test_visor.py`.
+- Tocar: `frontend-vendor/entradas/modelo.js` y su salida, `app/static/archivo.js` (modo Modelo), `app/templates/archivo.html`, `app/static/style.css`, `app/static/sesion.js` (solo el arreglo heredado), `tests/test_visor.py`.
 - No tocar: `app/static/vendor/o3dv/**` (sigue para GLB/OBJ/STL), `app/services/ifc.py`.
 
 ## Diseño pedido
@@ -30,9 +30,14 @@ tipo, material, medidas y cantidades**.
 - Rendimiento: si el IFC pesa más de 20 MB, el worker genera un `.frag` (con `@thatopen/fragments` en Node, dentro del proceso aislado de T-043) y el visor lo usa; si no hay Node en el worker,
   pará y reportá antes de agregarlo a la imagen.
 
+- **Arreglo heredado de T-066** (auditoría del 2026-12-16): `iniciarSesion` en `sesion.js` agrega un `click` nuevo a "Interrumpir" en cada sesión.
+  Si se lanza una segunda sesión sin recargar, interrumpir también le pega a la primera (409) y muestra "La sesión ya no está activa en la PC."
+  aunque la interrupción salió bien. Tiene que quedar un solo manejador, el de la sesión actual.
+
 ## Criterios de aceptación
 - [ ] CA1 La ficha de un IFC carga el bundle local de `modelo` (sin CDN) y expone los controles Corte, Piso, Medir y Propiedades (prueba sobre el HTML).
 - [ ] CA2 Prueba de navegador registrada en la Bitácora con un IFC de prueba de dos pisos: aislar piso, cortar, tocar un muro y ver sus cantidades (capturas).
+- [ ] CA4 Con dos sesiones seguidas en la misma pantalla, "Interrumpir" hace un solo POST, a la segunda, y no muestra error (en la Bitácora).
 - [ ] CA3 GLB/OBJ/STL siguen con el visor actual.
 - [ ] `tests/test_permisos.py` sigue pasando y `python -m scripts.checks.fast` no imprime nada.
 

@@ -3,7 +3,7 @@ id: L-009
 titulo: M4 — Conector y sesiones de trabajo
 hito: M4
 estado: abierto
-etapa_activa: 3        # etapas 1 y 2 mergeadas al 2026-12-04; etapa 3 habilitada el 2026-12-04
+etapa_activa: 4        # etapas 1 a 3 mergeadas; etapa 4 = seguimientos del piloto (T-074 a T-076 ya mergeadas)
 ---
 
 # Lote L-009 · M4 conector y sesiones de trabajo
@@ -63,6 +63,17 @@ Reglas de la etapa 3:
 - En el piloto nunca se abre ni se escribe un original: antes de cada escritura verificá la ruta activa contra la copia y anotá las huellas.
 
 **PARADA 3 (fin de M4):** PRs de T-062 y T-063 abiertos con CI en verde y `docs/PILOTO-M4.md` completo → pará y reportá.
+
+## Etapa 4 — seguimientos del piloto (solo si `etapa_activa: 4`)
+| Orden | Tarea | Depende de |
+|---|---|---|
+| 12 | `harness/tareas/T-074-sesiones-que-sobreviven-a-un-corte.md` | — (mergeada, #110) |
+| 13 | `harness/tareas/T-075-avisos-del-computo-en-la-aprobacion.md` | — (mergeada, #109) |
+| 14 | `harness/tareas/T-076-spike-autocad-con-dibujos-grandes.md` | — (mergeada, #112) |
+| 15 | `harness/tareas/T-077-autocad-termina-los-dibujos-grandes.md` | — (sale de `main`; PARADA: CA5 con Leo y AutoCAD) |
+| 16 | `harness/tareas/T-078-motivo-claro-cuando-falla-una-sesion.md` | T-077 **mergeada** |
+
+**PARADA 4:** PR de T-077 abierto con CI en verde → pará y reportá. T-078 arranca cuando T-077 esté en `main`.
 
 ## Cuándo parar antes
 - CI rojo que no lográs arreglar en 3 intentos.

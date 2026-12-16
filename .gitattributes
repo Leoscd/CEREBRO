@@ -3,3 +3,4 @@
 Caddyfile text eol=lf
 Dockerfile text eol=lf
 app/static/vendor/** -text
+app/static/bundles/** -text

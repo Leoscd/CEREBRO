@@ -1,7 +1,7 @@
 ---
 id: T-065
 titulo: Bundle reproducible de frontend
-estado: lista
+estado: en-revision
 rama: codex/T-065-bundle-reproducible-de-frontend
 creada: 2026-12-07
 depende: —

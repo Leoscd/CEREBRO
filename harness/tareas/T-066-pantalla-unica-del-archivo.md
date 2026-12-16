@@ -1,11 +1,11 @@
 ---
 id: T-066
 titulo: Pantalla única del archivo
-estado: en-curso
+estado: en-revision
 rama: codex/T-066-pantalla-unica-del-archivo
 creada: 2026-12-07
 depende: T-065
-pr:
+pr: #118
 ---
 
 ## Objetivo

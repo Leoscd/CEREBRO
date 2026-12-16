@@ -4,7 +4,7 @@ panel.insertAdjacentHTML("beforeend", `
     <p class="muted" role="status"></p>
     <form class="stack">
         <label for="pregunta-documentador">Pregunta sobre el proyecto</label>
-        <textarea id="pregunta-documentador" rows="3" maxlength="1600" required></textarea>
+        <textarea id="pregunta-documentador" placeholder="Pedile algo a la IA" rows="3" maxlength="1600" required></textarea>
         <button class="btn small" disabled>Preguntar</button>
     </form>
 `);
@@ -19,7 +19,7 @@ let esperaAprobacion = false;
 
 function mostrar(rol, contenido, citas = []) {
     const elemento = document.createElement("article");
-    elemento.className = "sep";
+    elemento.className = rol === "user" ? "sep consulta" : "sep respuesta";
     const titulo = document.createElement("strong");
     titulo.textContent = rol === "user" ? "Vos" : (panel.dataset.agente || "Documentador");
     const texto = document.createElement("p");

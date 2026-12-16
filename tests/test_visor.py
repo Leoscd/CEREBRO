@@ -87,3 +87,36 @@ def test_modelo3d_visor_local_descarga_y_aislamiento(crear_archivo, como):
     assert contenido.content.startswith(b"glTF")
     assert contenido.headers["content-disposition"].startswith("attachment")
     assert como("admin@b.test").get(ruta + "/contenido").status_code == 404
+
+
+@pytest.mark.parametrize("nombre,datos,visor", [
+    ("Plano.pdf", b"%PDF-1.7", "pdf"),
+    ("Plano.dxf", b"0\nEOF\n", "imagen"),
+    ("Casa.ifc", b"ISO-10303-21;", "modelo3d"),
+    ("Casa.glb", b"glTF\x02\0\0\0", "modelo3d"),
+])
+def test_pantalla_unica(crear_archivo, db, nombre, datos, visor):
+    web, ruta = crear_archivo(nombre, datos, "application/pdf" if visor == "pdf" else "application/octet-stream")
+    if visor == "imagen":
+        db.execute("""UPDATE versiones_archivo SET derivados='{"svg":"plano","meta":{"dxf":{"capas":[]}}}'
+                      WHERE archivo_id=%s""", (int(ruta.split("/")[-1]),))
+        db.commit()
+    html = web.get(ruta).text
+    assert f'id="visor-{visor}"' in html
+    assert html.count('role="tab"') == 4
+    assert "/static/agente.js" in html and "/static/sesion.js" in html
+    for tab in ("ia", "sesion", "comentarios", "versiones"):
+        assert f'aria-controls="zona-{tab}"' in html
+    assert "Pedir un cambio" in html and "Conectá tu PC" in html
+    assert "ana" in html and "Subida" in html and "Comparar" in html
+
+
+def test_cliente_autorizado_solo_visor_y_panel_publico(crear_archivo, db, como):
+    _, ruta = crear_archivo("A.pdf", b"%PDF-1.7", "application/pdf")
+    db.execute("UPDATE archivos SET visible_cliente=true WHERE id=%s", (int(ruta.split("/")[-1]),))
+    db.commit()
+    html = como("cliente@a.test").get(ruta).text
+    assert 'id="visor-pdf"' in html and 'id="zona-versiones"' in html
+    assert "/static/agente.js" not in html and "/static/sesion.js" not in html
+    assert "zona-ia" not in html and "zona-sesion" not in html and "panel-agente" not in html
+    assert como("admin@b.test").get(ruta).status_code == 404

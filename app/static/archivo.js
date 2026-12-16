@@ -2,7 +2,7 @@ const limitar = (valor, minimo, maximo) => Math.min(maximo, Math.max(minimo, val
 const vista = document.querySelector("#vista-archivo");
 const divisor = document.querySelector("#divisor-visor");
 const claveAncho = "gsp:ancho-visor";
-let ancho = 64;
+let ancho = 69;
 
 function ajustarAncho(porcentaje) {
     ancho = limitar(Math.round(porcentaje), 30, 76);
@@ -131,7 +131,9 @@ async function iniciarPdf(visor) {
     numero.addEventListener("change", () => irPagina(Number(numero.value)));
     acercar.addEventListener("click", () => ajustarZoom(0.25));
     alejar.addEventListener("click", () => ajustarZoom(-0.25));
-    window.addEventListener("hashchange", () => irPagina(desdeFragmento(), false));
+    const cambiarPagina = () => irPagina(desdeFragmento(), false);
+    window.addEventListener("hashchange", cambiarPagina);
+    visor.addEventListener("retirar", () => window.removeEventListener("hashchange", cambiarPagina));
     let ultimoAncho = superficie.clientWidth;
     new ResizeObserver(() => {
         const actual = superficie.clientWidth;
@@ -184,19 +186,6 @@ function iniciarImagen(visor) {
     visor.addEventListener("lostpointercapture", () => { origen = undefined; });
 }
 
-const pdf = document.querySelector("#visor-pdf");
-const configOffice = document.querySelector("#config-onlyoffice");
-if (configOffice) {
-    try {
-        new window.DocsAPI.DocEditor("visor-onlyoffice", JSON.parse(configOffice.textContent));
-    } catch {
-        document.querySelector("#visor-onlyoffice").textContent = "No se pudo abrir ONLYOFFICE. Podés descargar el archivo.";
-    }
-}
-if (pdf) iniciarPdf(pdf);
-const imagen = document.querySelector("#visor-imagen");
-if (imagen) iniciarImagen(imagen);
-
 // El primer bloque de un GLB 2 es su único documento JSON.
 async function leerGltf(archivo, extension) {
     if (extension === "gltf") return JSON.parse(await archivo.text());
@@ -247,6 +236,13 @@ async function iniciarModelo3d(contenedor) {
         }
         const visor = new OV.Viewer();
         visor.Init(superficie.querySelector("canvas"));
+        // Fondo del marco según el tema, sin modificar los materiales del modelo.
+        const fondo = () => {
+            const [r, g, b] = getComputedStyle(superficie).backgroundColor.match(/\d+/g).map(Number);
+            visor.SetBackgroundColor({r, g, b, a: 255});
+        };
+        fondo();
+        superficie.addEventListener("tema", fondo);
         const ajustar = () => visor.Resize(superficie.clientWidth, superficie.clientHeight);
         ajustar();
         new ResizeObserver(ajustar).observe(superficie);
@@ -274,5 +270,119 @@ async function iniciarModelo3d(contenedor) {
     }
 }
 
-const modelo = document.querySelector("#visor-modelo3d");
-if (modelo) iniciarModelo3d(modelo);
+function iniciarVisor() {
+    const pdf = document.querySelector("#visor-pdf");
+    const configOffice = document.querySelector("#config-onlyoffice");
+    if (configOffice) {
+        try {
+            new window.DocsAPI.DocEditor("visor-onlyoffice", JSON.parse(configOffice.textContent));
+        } catch {
+            document.querySelector("#visor-onlyoffice").textContent = "No se pudo abrir ONLYOFFICE. Podés descargar el archivo.";
+        }
+    }
+    if (pdf) iniciarPdf(pdf);
+    const imagen = document.querySelector("#visor-imagen");
+    if (imagen) iniciarImagen(imagen);
+    const modelo = document.querySelector("#visor-modelo3d");
+    if (modelo) iniciarModelo3d(modelo);
+}
+iniciarVisor();
+
+const tabs = [...vista.querySelectorAll('[role="tab"]')];
+// La misma tarjeta (y su bloqueo al decidir) se comparte con IA.
+function ubicarAprobaciones(tab) {
+    const tarjetas = document.querySelector("#sesion-aprobaciones");
+    if (!tarjetas) return;
+    if (tab.id === "tab-ia") document.querySelector("#panel-agente").before(tarjetas);
+    else document.querySelector("#sesion-pedido").after(tarjetas);
+}
+ubicarAprobaciones(tabs[0]);
+
+function seleccionar(tab) {
+    ubicarAprobaciones(tab);
+    for (const boton of tabs) {
+        const activo = boton === tab;
+        boton.setAttribute("aria-selected", String(activo));
+        boton.tabIndex = activo ? 0 : -1;
+        document.getElementById(boton.getAttribute("aria-controls")).hidden = !activo;
+    }
+    tab.focus();
+}
+tabs.forEach((tab, i) => {
+    tab.addEventListener("click", () => seleccionar(tab));
+    tab.addEventListener("keydown", evento => {
+        const destinos = {ArrowLeft: i - 1, ArrowRight: i + 1, Home: 0, End: tabs.length - 1};
+        if (!Object.hasOwn(destinos, evento.key)) return;
+        evento.preventDefault();
+        seleccionar(tabs[(destinos[evento.key] + tabs.length) % tabs.length]);
+    });
+});
+
+const plegar = document.querySelector("#plegar");
+plegar.addEventListener("click", () => {
+    const cerrado = vista.classList.toggle("plegado");
+    plegar.setAttribute("aria-expanded", String(!cerrado));
+    plegar.textContent = cerrado ? "Ver panel" : "Ocultar panel";
+});
+const tema = document.querySelector("#tema-archivo");
+tema.addEventListener("click", () => {
+    tema.textContent = document.body.classList.toggle("archivo-claro") ? "Oscuro" : "Claro";
+    document.querySelector(".superficie-modelo")?.dispatchEvent(new Event("tema"));
+});
+
+const pedido = document.querySelector("#pedido-archivo");
+const sesion = document.querySelector("#panel-sesion");
+pedido?.addEventListener("submit", async evento => {
+    evento.preventDefault();
+    const boton = pedido.querySelector("button");
+    if (boton.disabled) return;
+    boton.disabled = true;
+    const alerta = pedido.querySelector('[role="alert"]');
+    alerta.textContent = "";
+    try {
+        const datos = new FormData(pedido);
+        const r = await fetch(pedido.action, {
+            method: "POST", body: datos, headers: {Accept: "application/json", "X-CSRF": datos.get("csrf")},
+        });
+        const res = await r.json();
+        if (!r.ok || !res.ruta) throw Error(typeof res.detail === "string" ? res.detail : "Revisá el pedido y la PC.");
+        sesion.dataset.ruta = res.ruta;
+        sesion.dataset.estado = "pendiente";
+        sesion.hidden = false;
+        document.querySelector("#sin-sesion").hidden = true;
+        document.querySelector("#sesion-pedido").textContent = datos.get("pedido");
+        document.querySelector("#sesion-eventos").replaceChildren();
+        document.querySelector("#sesion-accion-error").hidden = true;
+        document.querySelector("#sesion-estado").textContent = "Pendiente";
+        pedido.reset();
+        seleccionar(document.querySelector("#tab-sesion"));
+        sesion.dispatchEvent(new Event("iniciar"));
+    } catch (error) {
+        alerta.textContent = error instanceof SyntaxError ? "Volvé a iniciar sesión." : error.message;
+        boton.disabled = false;
+    }
+});
+
+sesion?.addEventListener("finalizada", async evento => {
+    const version = evento.detail.version_archivo;
+    try {
+        if (!version || version === Number(document.querySelector("#version-actual").dataset.numero)) return;
+        const r = await fetch(location.href, {cache: "no-store"});
+        if (!r.ok || r.redirected) throw Error();
+        const nueva = new DOMParser().parseFromString(await r.text(), "text/html");
+        document.querySelector("#visor-pdf")?.dispatchEvent(new Event("retirar"));
+        for (const selector of ["#version-actual", "#modo-archivo", "#zona-versiones", ".vista-archivo-visor"]) {
+            const nodo = document.querySelector(selector);
+            const otro = nueva.querySelector(selector);
+            otro.hidden = nodo.hidden;
+            nodo.replaceWith(otro);
+        }
+        iniciarVisor();
+    } catch {
+        const error = document.querySelector("#sesion-accion-error");
+        error.textContent = "Hay una versión nueva. Actualizá la pantalla para verla.";
+        error.hidden = false;
+    } finally {
+        if (pedido) pedido.querySelector("button").disabled = false;
+    }
+});

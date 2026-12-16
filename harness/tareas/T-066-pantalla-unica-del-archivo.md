@@ -5,7 +5,7 @@ estado: en-revision
 rama: codex/T-066-pantalla-unica-del-archivo
 creada: 2026-12-07
 depende: T-065
-pr:
+pr: #118
 ---
 
 ## Objetivo
@@ -43,5 +43,10 @@ con pestañas **IA**, **Sesión**, **Comentarios** y **Versiones**, con un dise�
 - Los visores nuevos (T-067 en adelante), comentarios (T-072) y comparar (T-073).
 
 ## Bitácora del ejecutor
+
+- 2026-12-16. Etapa 1. Se conserva cada visor y se adapta su marco. Las herramientas de corte, pisos, medición, láminas, anotación y comparación funcional corresponden a las etapas posteriores. El historial indica autor, fecha y origen. Se consulta la última sesión activa propia del archivo, sin compartir decisiones entre usuarios. El alta reutiliza el POST con CSRF y validación de PC de T-056. Sin PC se informa cómo conectarla. Tras conectar, actualizar la ficha.
+- Pruebas inicialmente rojas en los cuatro formatos, acceso de cliente y sesión. Chrome detectó que el bloque de scripts no heredaba una variable de Jinja: corregido y cubierto. El conector de prueba sube la v2 y cierra con informe válido.
+- CA5 · [Maqueta aprobada](../../docs/diseno/maqueta-pantalla-unica.png) y captura real `modelo.png` (SHA-256 `eb77c40855670257d098a5ad384b6fc961788ae81d7dfc63eb66b35fea037698`) lado a lado en `Documentos/Codex/2026-12-14/est/outputs/T-066.html` de la notebook. Evidencia local entregada en el hilo, fuera del código por el alcance de la tarea.
+- Chrome con la aplicación de prueba mediante TestClient y PostgreSQL efímero: IFC4 propio de dos pisos generado con IfcOpenShell, 1536 × 740, IA con tarjeta create_sheet. Flecha derecha a Sesión, plegado, modo claro a 390 × 844 y rechazo recibido por PC falsa. En 1366 × 660 se lanzó un pedido desde un PDF de prueba y se comprobó v2, canvas visible y el mismo documento del navegador después del cierre. Sin datos de clientes, PC real ni llamadas al modelo.
 
 ## Dictamen del auditor

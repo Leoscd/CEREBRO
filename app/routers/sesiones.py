@@ -58,7 +58,10 @@ def lanzar(codigo: str, request: Request, dispositivo_id: int = Form(gt=0, le=2*
     db.commit()
     if not enviado:
         raise HTTPException(409, "La PC se desconectó al iniciar la sesión.")
-    return RedirectResponse(sesiones.ruta_sesion(codigo, fila["id"]), status_code=303)
+    ruta = sesiones.ruta_sesion(codigo, fila["id"])
+    if request.headers.get("accept") == "application/json":
+        return {"ruta": ruta}
+    return RedirectResponse(ruta, status_code=303)
 
 
 @router.get("/{sesion_id}")
@@ -76,7 +79,17 @@ def panel(codigo: str, sesion_id: protocolo.Id, request: Request, user=Depends(r
 def estado(codigo: str, sesion_id: protocolo.Id, desde: int = Query(0, ge=0, le=2**63 - 1),
            user=Depends(require_user), db=Depends(db_dependency)):
     proyecto = _proyecto(db, user, codigo)
-    return sesiones.estado_panel(db, sesiones.del_usuario(db, user, proyecto, sesion_id), desde)
+    fila = sesiones.del_usuario(db, user, proyecto, sesion_id)
+    datos = sesiones.estado_panel(db, fila, desde)
+    if fila["archivo_id"]:
+        actual = db.execute(
+            """SELECT v.numero FROM archivos a JOIN versiones_archivo v
+               ON (v.empresa_id,v.archivo_id,v.id)=(a.empresa_id,a.id,a.version_actual_id)
+               WHERE (a.empresa_id,a.proyecto_id,a.id)=(%s,%s,%s) AND a.en_papelera_en IS NULL""",
+            (user["empresa_id"], proyecto["id"], fila["archivo_id"]),
+        ).fetchone()
+        datos["version_archivo"] = actual["numero"] if actual else None
+    return datos
 
 
 @router.post("/{sesion_id}/aprobaciones/{aprobacion_id}")

@@ -1,6 +1,10 @@
-(() => {
-    const panel = document.getElementById("panel-sesion");
-    if (!panel) return;
+const panelTrabajo = document.getElementById("panel-sesion");
+if (panelTrabajo) {
+    panelTrabajo.addEventListener("iniciar", () => iniciarSesion(panelTrabajo));
+    if (panelTrabajo.dataset.ruta) iniciarSesion(panelTrabajo);
+}
+
+function iniciarSesion(panel) {
 
     const { ruta, csrf, estado: inicial, activa } = panel.dataset;
     const estados = {
@@ -55,11 +59,24 @@
         if (nuevaFirma === firma) return;
         firma = nuevaFirma;
         tarjetas.replaceChildren();
+        if (aprobaciones.length && panel.closest("#panel-archivo")) {
+            const contexto = texto("p", document.querySelector("#sesion-pedido").textContent);
+            contexto.className = "pedido-aprobacion";
+            tarjetas.append(contexto);
+        }
         for (const pedido of aprobaciones) {
             const tarjeta = document.createElement("section");
             tarjeta.className = "card stack";
-            tarjeta.append(texto("strong", "Aprobación pendiente"), texto("p", pedido.metodo));
+            const titulo = [pedido.resumen.herramienta, pedido.resumen.objetivo].filter(Boolean).join(" · ");
+            const metodo = texto("p", pedido.metodo);
+            metodo.className = "muted";
+            tarjeta.append(texto("strong", titulo || "Aprobación pendiente"), metodo);
             for (const [campo, valor] of Object.entries(pedido.resumen)) {
+                if (campo === "herramienta" || campo === "objetivo") continue;
+                if (campo === "ruta") {
+                    tarjeta.append(texto("p", "Documento: " + valor));
+                    continue;
+                }
                 const detalle = texto("pre", campo + "\n" + (typeof valor === "string" ? valor : JSON.stringify(valor, null, 2)));
                 detalle.style.whiteSpace = "pre-wrap";
                 detalle.style.overflowWrap = "anywhere";
@@ -108,7 +125,9 @@
                 desde = evento.orden;
             }
             if (termina && !datos.mas) {
-                if (activa === "si" && datos.estado !== inicial) window.location.reload();
+                if (panel.closest("#panel-archivo")) {
+                    panel.dispatchEvent(new CustomEvent("finalizada", {detail: datos}));
+                } else if (activa === "si" && datos.estado !== inicial) window.location.reload();
                 return;
             }
             window.setTimeout(consultar, datos.mas ? 0 : 2000);
@@ -120,4 +139,4 @@
 
     if (interrumpir) interrumpir.addEventListener("click", () => void enviar("/interrumpir", {}, interrumpir));
     void consultar();
-})();
+}

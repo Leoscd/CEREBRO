@@ -20,6 +20,7 @@ from app.permisos import (
     obtener_proyecto,
     puede_editar_proyecto,
     puede_escribir_en_proyecto,
+    puede_lanzar_sesion,
 )
 from app.security import check_csrf, require_user
 from app.services import almacen, auditoria, gotenberg, jobs, onlyoffice, texto
@@ -165,6 +166,8 @@ def _respuesta_archivo(archivo: dict, version: dict | None, *, previsualizar: bo
 @router.get("/archivos/{archivo_id}")
 def pagina_archivo(archivo_id: int, request: Request, user=Depends(require_user),
                    db: Connection = Depends(db_dependency)):
+    from app.services import sesiones  # cierre_sesion importa registrar_version de este módulo
+
     archivo = obtener_archivo(db, user, archivo_id)
     carpeta = db.execute(
         "SELECT nombre FROM carpetas WHERE empresa_id = %s AND proyecto_id = %s AND id = %s",
@@ -172,8 +175,10 @@ def pagina_archivo(archivo_id: int, request: Request, user=Depends(require_user)
     ).fetchone()
     version = _obtener_version(db, archivo)
     historial = db.execute(
-        """SELECT numero, tamano_bytes, creada_en FROM versiones_archivo
-           WHERE empresa_id = %s AND archivo_id = %s ORDER BY numero DESC""",
+        """SELECT v.numero, v.tamano_bytes, v.creada_en, v.origen, u.nombre AS autor
+           FROM versiones_archivo v
+           LEFT JOIN usuarios u ON (u.empresa_id,u.id)=(v.empresa_id,v.subida_por)
+           WHERE v.empresa_id = %s AND v.archivo_id = %s ORDER BY v.numero DESC""",
         (user["empresa_id"], archivo_id),
     ).fetchall()
     tipo = _tipo_de_vista(almacen.ruta(version["sha256"]), version["mime"], archivo["extension"]) if version else None
@@ -185,6 +190,16 @@ def pagina_archivo(archivo_id: int, request: Request, user=Depends(require_user)
         tipo = "pdf"
     elif version and version["derivados"].get("svg"):
         tipo = "imagen"
+    proyecto = obtener_proyecto(db, user, archivo["codigo_proyecto"])
+    habilitada = puede_lanzar_sesion(user, proyecto)
+    activa = None
+    if habilitada:
+        activa = db.execute(
+            """SELECT id, estado, pedido FROM sesiones_trabajo
+               WHERE (empresa_id,proyecto_id,usuario_id,archivo_id)=(%s,%s,%s,%s)
+               AND estado=ANY(%s) ORDER BY id DESC LIMIT 1""",
+            (user["empresa_id"], proyecto["id"], user["id"], archivo_id, list(sesiones.ACTIVAS)),
+        ).fetchone()
     nombres_ifc = {}
     if version and version["derivados"].get("meta", {}).get("ifc"):
         from app.services.ifc import TIPOS
@@ -192,6 +207,9 @@ def pagina_archivo(archivo_id: int, request: Request, user=Depends(require_user)
     return templates.TemplateResponse(
         request, "archivo.html",
         {"user": user, "archivo": archivo, "carpeta": carpeta, "version": version, "historial": historial,
+         "proyecto": proyecto, "habilitada": habilitada, "activa": activa,
+         "ruta_sesion": sesiones.ruta_sesion(proyecto["codigo"], activa["id"]) if activa else "",
+         "equipos": sesiones.equipos(user) if habilitada else [],
          "tipo": tipo, "editor": editor, "onlyoffice_url": config.ONLYOFFICE_URL, "nombres_ifc": nombres_ifc},
     )
 

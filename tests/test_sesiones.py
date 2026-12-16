@@ -5,6 +5,7 @@ from threading import Event
 import pytest
 
 from tests.conftest import csrf_de
+from tests.test_subida import directorio_almacen as directorio_almacen
 from tests.test_conector_canal import CAPACIDADES, conectados, esperar, pc_falsa as pc_falsa
 
 
@@ -247,3 +248,27 @@ def test_panel_y_acciones_aislados(mundo, como, pc_falsa, otro):
         assert web.post(f"{ruta}/interrumpir", headers={"X-CSRF": csrf_de(ajeno)}).status_code == 404
         assert dueño.post(f"{ruta}/interrumpir").status_code == 403
     assert not estado(dueño, ruta)["conectado"]
+
+
+@pytest.mark.usefixtures("directorio_almacen")
+def test_sesion_embebida_y_version_al_finalizar(db, mundo, como, pc_falsa):
+    from tests.test_cierre_sesion import cargar, terminar
+    from tests.test_subida import archivos_del_proyecto, primera_carpeta, subir
+
+    ana, p = mundo["ana"], mundo["p1"]
+    web, pc = como(ana["email"]), pc_falsa(ana)
+    assert subir(web, ana, p, primera_carpeta(db, p), "planta.pdf").status_code == 303
+    aid = archivos_del_proyecto(db, p)[0]["id"]
+    ficha = f"/archivos/{aid}"
+    with pc.ws() as ws:
+        ruta, sid, mensaje = iniciar(web, ana, p, pc, ws, archivo_id=str(aid))
+        assert mensaje["archivo"]["id"] == aid
+        assert f'data-ruta="{ruta}"' in web.get(ficha).text
+        assert ruta not in como("admin@a.test").get(ficha).text
+        assert estado(web, ruta)["version_archivo"] == 1
+        assert cargar(pc, sid, archivo_id=aid).status_code == 200
+        terminar(ws, sid)
+        esperar(lambda: estado(web, ruta)["estado"] == "terminada")
+        assert estado(web, ruta)["version_archivo"] == 2
+        html = web.get(ficha).text
+        assert "v2 · actual" in html and ruta not in html

@@ -22,7 +22,9 @@ gestor tiene que salir, byte a byte, de paquetes de npm fijados y de un build qu
   `scripts/verificar_bundle.py` (nuevo), `tests/test_verificar_bundle.py` (nuevo), `.gitattributes` solo si hace falta `-text` para la salida (pedilo en la Bitácora: lo agrega el auditor).
 - No tocar: `app/static/vendor/**` (sigue igual), `.github/`.
 - **Permiso de descarga** (npm, con versión exacta en el lock): `esbuild`, `three`, `@thatopen/components`, `@thatopen/components-front`, `@thatopen/fragments`,
-  `web-ifc`, `dxf-viewer` y sus dependencias. Nada más sin pedir permiso. Licencias: MIT, MPL-2.0 o Apache-2.0; si alguna dependencia es GPL o AGPL, pará y reportá.
+  `web-ifc`, `dxf-viewer` y sus dependencias. Nada más sin pedir permiso. Licencias: MIT, MPL-2.0, Apache-2.0, ISC o Zlib
+  (ISC y Zlib autorizadas por Leo el 2026-12-14, cita en el lote L-010). `jszip` (MIT o GPL, a elección) se usa bajo **MIT** y así figura en el
+  manifiesto. Cualquier otra licencia, incluida una versión nueva de un paquete que la haya cambiado: pará y reportá.
 
 ## Diseño pedido
 - `frontend-vendor/build.mjs`: esbuild con configuración fija (sin fechas, sin rutas absolutas en la salida, `legalComments: "linked"`), una entrada por visor
@@ -35,7 +37,7 @@ gestor tiene que salir, byte a byte, de paquetes de npm fijados y de un build qu
 - [ ] CA1 `python -m scripts.verificar_bundle` pasa en CI y en la PC con Node 22.
 - [ ] CA2 Cambiar un byte de un archivo de `app/static/bundles/` hace fallar la verificación (prueba con una copia temporal).
 - [ ] CA3 El build corrido dos veces seguidas da los mismos bytes.
-- [ ] CA4 `MANIFIESTO.json` lista versión y licencia de cada paquete; ninguno GPL ni AGPL.
+- [ ] CA4 `MANIFIESTO.json` lista versión y licencia de cada paquete (directo o indirecto) y la verificación falla si alguna no está en la lista permitida.
 - [ ] `tests/test_permisos.py` sigue pasando y `python -m scripts.checks.fast` no imprime nada.
 
 ## Fuera de alcance

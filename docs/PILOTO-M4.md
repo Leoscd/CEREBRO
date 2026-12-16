@@ -21,7 +21,7 @@ Antes de cada operación que escriba en CAD, cotejá la ruta activa con la copia
 | Copia Revit | `936bd67176d247ab1ea2b65c7e2eee7fcb2998ed756eac299937f54c0de5cb31` | `4132887dafb265e5251a8c6f180f072b01f5b7204acd5586aa3d5c82f6380261` tras guardar la lámina y al cierre del rechazo local |
 | DWG de referencia del ensayo AutoCAD (copia de T-060) | `11b0620bb681dd776241261bcd0a3c251a9f1ebc10385ec8b97fde382d4a5f89` | `11b0620bb681dd776241261bcd0a3c251a9f1ebc10385ec8b97fde382d4a5f89` al cierre del piloto |
 | Copia DWG del primer intento | `11b0620bb681dd776241261bcd0a3c251a9f1ebc10385ec8b97fde382d4a5f89` al copiar | `20ae4b9005ac85da170cda0775fa182fadb5562fac9e964bad528ea964c79f4a` antes del análisis #6 y al cierre |
-| DWG de estructura de prueba y su copia | `e3dde2c3a295078215bc3911a5133ecdadab22c7ee188b2679f60e5d9ff58c5` | `e3dde2c3a295078215bc3911a5133ecdadab22c7ee188b2679f60e5d9ff58c5` antes y después del cómputo #10 |
+| DWG de estructura de prueba y su copia | `e3dde2c3a295078215bc3911a5133ecdadbab22c7ee188b2679f60e5d9ff58c5` | `e3dde2c3a295078215bc3911a5133ecdadbab22c7ee188b2679f60e5d9ff58c5` antes y después del cómputo #10 |
 
 ## Ítems importados del cómputo
 

@@ -21,7 +21,7 @@ Leo ── pedido ──▶ Claude (planifica)  ──▶ harness/tareas/T-NNN.m
 | Rol | Quién | Puede | No puede |
 |---|---|---|---|
 | Decide | Leo | priorizar, mergear, promover reglas | — |
-| Planifica y audita | Claude (`.claude/skills/`) | escribir tareas, auditar PRs, registrar fallos, mergear si Leo lo pide | mergear por su cuenta, escribir el código de la tarea |
+| Planifica y audita | Claude (`.claude/skills/`) | escribir tareas, auditar PRs, registrar fallos, mergear si Leo lo pide, mergear los PRs de papeles (`CLAUDE.md`) | mergear otra cosa por su cuenta, escribir el código de la tarea |
 | Ejecuta | Codex (`.agents/skills/ejecutar-tarea`) | código, pruebas, su archivo de tarea, candidatos | tocar el harness (lo frena `scripts/checks/protegidos.py` en CI) |
 
 ## Ciclo de una tarea

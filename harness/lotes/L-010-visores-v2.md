@@ -3,7 +3,7 @@ id: L-010
 titulo: M6 — Visores v2 y pantalla única
 hito: M6
 estado: abierto
-etapa_activa: 1
+etapa_activa: 2        # etapa 1 mergeada el 2026-12-16 (#117, #118), pantalla aprobada por Leo; etapa 2 habilitada ese día
 ---
 
 # Lote L-010 · Visores v2 y pantalla única

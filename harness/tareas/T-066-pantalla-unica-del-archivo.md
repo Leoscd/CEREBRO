@@ -1,7 +1,7 @@
 ---
 id: T-066
 titulo: Pantalla única del archivo
-estado: en-revision
+estado: hecha
 rama: codex/T-066-pantalla-unica-del-archivo
 creada: 2026-12-07
 depende: T-065
@@ -50,3 +50,5 @@ con pestañas **IA**, **Sesión**, **Comentarios** y **Versiones**, con un dise�
 - Chrome con la aplicación de prueba mediante TestClient y PostgreSQL efímero: IFC4 propio de dos pisos generado con IfcOpenShell, 1536 × 740, IA con tarjeta create_sheet. Flecha derecha a Sesión, plegado, modo claro a 390 × 844 y rechazo recibido por PC falsa. En 1366 × 660 se lanzó un pedido desde un PDF de prueba y se comprobó v2, canvas visible y el mismo documento del navegador después del cierre. Sin datos de clientes, PC real ni llamadas al modelo.
 
 ## Dictamen del auditor
+
+DICTAMEN: APROBAR (Claude, 2026-12-16). Recorrido en el navegador con datos demo y PC simulada: pedir un cambio, aprobar y versión nueva sin recargar; PDF, GLB, modo claro y 390 px; archivo no compartido → 404 para el cliente. No bloquea: "Interrumpir" repite el pedido a la sesión anterior en una segunda sesión (pasa a T-067); el modo claro no se recuerda; la tarjeta muestra el método técnico. Pantalla aprobada por Leo el 2026-12-16, a "¿Aprobás la pantalla para que mergee el #119, el #117 y el #118?": "Sí, mergealos". Merge: #118.

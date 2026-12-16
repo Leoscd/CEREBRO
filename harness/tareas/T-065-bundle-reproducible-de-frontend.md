@@ -1,7 +1,7 @@
 ---
 id: T-065
 titulo: Bundle reproducible de frontend
-estado: en-revision
+estado: hecha
 rama: codex/T-065-bundle-reproducible-de-frontend
 creada: 2026-12-07
 depende: —
@@ -60,3 +60,5 @@ gestor tiene que salir, byte a byte, de paquetes de npm fijados y de un build qu
 - Solicitud al auditor: agregar `app/static/bundles/** -text` en .gitattributes para checkouts nuevos con autocrlf=true. Hasta entonces usar checkout LF. No se tocó ese archivo. Ver README para atribuciones y actualización.
 
 ## Dictamen del auditor
+
+DICTAMEN: APROBAR (Claude, 2026-12-16). El CI rearma el bundle desde el lock dos veces y lo compara byte a byte; la lista de licencias se verifica contra todo el árbol; todo sale del registro de npm con integridad. `app/static/bundles/** -text` agregado en #119. Merge: #117.

@@ -55,4 +55,8 @@ gestor tiene que salir, byte a byte, de paquetes de npm fijados y de un build qu
 
 - 2026-12-13. Se contrastaron las versiones estables publicadas en npm. Las 83 versiones 2.x de `@thatopen/components-front` declaran `earcut`. Las 14 de la serie 3.x que omiten esa dependencia directa requieren `@thatopen/fragments` 3.1.x o 3.2.x. Las 21 versiones estables de esas dos líneas incluyen dependencias fuera de la lista. La única versión 1.x, 1.5.0, contiene solo `package.json` y carece de su punto de entrada. Sigue vigente la decisión de licencias y queda bloqueada la etapa 1.
 
+- 2026-12-14. Leo autorizó ISC y Zlib en L-010: «Sí, sumalas». Sustituye la decisión del 09/12. jszip bajo MIT y ambas licencias de pako.
+- 2026-12-16. Leo: «Ejecutá el lote harness/lotes/L-010-visores-v2.md. El freno de licencias de T-065 está resuelto en main: traé main a tu rama y seguí.» Integrado main a1f5d17. Node 22.14.0, npm 10.9.2. Dos compilaciones idénticas, comparación byte a byte y prueba de alteración temporal. Sin CDN. El import opcional de potree-core queda eliminado por esbuild y se rechazan imports residuales.
+- Solicitud al auditor: agregar `app/static/bundles/** -text` en .gitattributes para checkouts nuevos con autocrlf=true. Hasta entonces usar checkout LF. No se tocó ese archivo. Ver README para atribuciones y actualización.
+
 ## Dictamen del auditor

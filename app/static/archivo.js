@@ -360,6 +360,37 @@ function iniciarModos(selector, modelo) {
     void mostrarModo();
 }
 
+async function iniciarCad(panel, respaldo) {
+    const estado = document.querySelector("#estado-cad");
+    const botones = respaldo.previousElementSibling;
+    function mostrarRespaldo() {
+        panel.dispatchEvent(new Event("retirar"));
+        panel.hidden = true;
+        botones.hidden = respaldo.hidden = estado.hidden = false;
+        estado.textContent = "No se pudo abrir el plano interactivo. Estás viendo la vista previa SVG.";
+    }
+    try {
+        // El visor conserva las entidades para el enganche y la geometría para WebGL.
+        if (Number(panel.dataset.bytes) > 25 * 1024 ** 2) throw Error("Plano demasiado grande");
+        const {abrirCad} = await import(panel.dataset.biblioteca);
+        if (!panel.isConnected) return;
+        botones.hidden = respaldo.hidden = true;
+        panel.inert = true;
+        panel.hidden = false;
+        await abrirCad(panel);
+        const lienzo = panel.querySelector("#lienzo-cad canvas");
+        if (!panel.isConnected || lienzo.getContext("webgl2")?.isContextLost()) {
+            mostrarRespaldo();
+            return;
+        }
+        lienzo.addEventListener("webglcontextlost", mostrarRespaldo, {once: true});
+        panel.inert = false;
+        estado.hidden = true;
+    } catch {
+        mostrarRespaldo();
+    }
+}
+
 function iniciarVisor() {
     const pdf = document.querySelector("#visor-pdf");
     const configOffice = document.querySelector("#config-onlyoffice");
@@ -373,6 +404,8 @@ function iniciarVisor() {
     if (pdf) iniciarPdf(pdf);
     const imagen = document.querySelector("#visor-imagen");
     if (imagen) iniciarImagen(imagen);
+    const cad = document.querySelector("#visor-cad");
+    if (cad) void iniciarCad(cad, imagen);
     const modelo = document.querySelector("#visor-modelo3d");
     const modos = document.querySelector("#selector-modos");
     if (modos) iniciarModos(modos, modelo);
@@ -464,6 +497,7 @@ sesion?.addEventListener("finalizada", async evento => {
         if (!r.ok || r.redirected) throw Error();
         const nueva = new DOMParser().parseFromString(await r.text(), "text/html");
         document.querySelector("#visor-pdf")?.dispatchEvent(new Event("retirar"));
+        document.querySelector("#visor-cad")?.dispatchEvent(new Event("retirar"));
         for (const selector of ["#version-actual", "#modo-archivo", "#zona-versiones", ".vista-archivo-visor"]) {
             const nodo = document.querySelector(selector);
             const otro = nueva.querySelector(selector);

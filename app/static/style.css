@@ -656,3 +656,39 @@ body:has(#vista-archivo) .topbar { display: none; }
   #vista-archivo .herramientas-visor { padding: 5px; font-size: .78rem; }
   #vista-archivo .herramientas-visor .muted { display: none; }
 }
+
+/* Plano CAD */
+#vista-archivo .vista-archivo-visor [hidden] { display: none; }
+#visor-cad, .plano-cad, .dibujo-cad { display: flex; flex: 1; min-width: 0; min-height: 0; }
+#visor-cad { flex-direction: column; }
+#visor-cad select { width: auto; padding: 5px 8px; }
+#visor-cad .herramientas-visor label { display: flex; gap: 8px; align-items: center; }
+.plano-cad, .dibujo-cad { position: relative; overflow: hidden; }
+#capas-cad {
+  width: clamp(190px, 27%, 285px); overflow: auto; background: var(--surface);
+  border-right: 1px solid var(--border); scrollbar-gutter: stable;
+}
+#capas-cad > div {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 5px; padding: 10px;
+  position: sticky; top: 0; background: var(--surface); border-bottom: 1px solid var(--border);
+}
+#capas-cad strong { margin-right: auto; }
+#vista-archivo #capas-cad button { font-size: .78rem; padding: 4px 6px; }
+#capas-cad label {
+  display: grid; align-items: center; grid-template-columns: auto auto 1fr; gap: 9px;
+  font-size: .84rem; padding: 9px 12px; margin: 0; cursor: pointer; overflow-wrap: anywhere;
+}
+#capas-cad input { margin: 0; width: 15px; height: 15px; accent-color: var(--accent); }
+#capas-cad label:hover { background: var(--surface-2); }
+#capas-cad input:not(:checked) ~ span { opacity: .6; }
+.color-capa { width: 10px; height: 10px; border-radius: 3px; border: 1px solid #80808080; }
+#lienzo-cad { flex: 1; min-width: 0; touch-action: none; }
+#trazo-cad { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#medida-cad {
+  position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); pointer-events: none;
+  background: #102534; color: #bfefff; padding: 6px 12px; border-radius: 6px;
+  font-variant-numeric: tabular-nums; text-align: center; width: max-content; max-width: 90%;
+}
+@media (max-width: 800px) {
+  #capas-cad { position: absolute; inset: 0 auto 0 0; z-index: 1; }
+}

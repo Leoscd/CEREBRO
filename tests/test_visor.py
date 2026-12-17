@@ -32,6 +32,39 @@ def test_pdf_referencia_visor_local_y_enlace_en_ficha(crear_archivo, mundo):
     assert cliente.get("/static/vendor/pdfjs/pdf.mjs").status_code == 200
 
 
+@pytest.mark.parametrize("extension", ["dxf", "dwg"])
+def test_plano_cad_privado(crear_archivo, db, como, extension):
+    from io import BytesIO
+
+    from psycopg.types.json import Jsonb
+
+    from app.services import almacen
+    from tests.test_busqueda import procesar_pendientes
+    from tests.test_dxf import _plano
+
+    contenido = _plano()
+    web, ruta = crear_archivo("Planta." + extension, contenido if extension == "dxf" else b"DWG", "application/octet-stream")
+    if extension == "dwg":
+        assert web.get(ruta + "/vista.dxf").status_code == 404
+        sha, tamano = almacen.guardar(BytesIO(contenido))
+        derivados = {"dxf": {"sha256": sha, "tamano": tamano}, "svg": {"sha256": sha},
+                     "meta": {"dxf": {"capas": [{"nombre": "COTAS", "encendida": True}]}}}
+        db.execute("UPDATE versiones_archivo SET derivados=%s WHERE archivo_id=%s",
+                   (Jsonb(derivados), int(ruta.split("/")[-1])))
+        db.commit()
+    else:
+        procesar_pendientes(db)
+    html = web.get(ruta).text
+    assert "/static/bundles/cad/cad.js" in html and 'data-capa="COTAS"' in html
+    assert ruta + "/vista.svg" in html
+    respuesta = web.get(ruta + "/vista.dxf")
+    assert respuesta.content == contenido
+    assert respuesta.headers["content-type"] == "image/vnd.dxf"
+    assert respuesta.headers["x-content-type-options"] == "nosniff"
+    assert respuesta.headers["cache-control"] == "private, no-store"
+    assert como("admin@b.test").get(ruta + "/vista.dxf").status_code == 404
+
+
 def test_pdf_inline_y_archivos_activos_como_descarga(crear_archivo):
     for nombre, datos, mime, disposicion in [
         ("Plano.pdf", b"%PDF-1.7", "application/pdf", "inline"),

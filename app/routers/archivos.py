@@ -449,6 +449,22 @@ def vista_pdf(archivo_id: int, user=Depends(require_user), db: Connection = Depe
     return _vista_derivada(db, user, archivo_id, "pdf")
 
 
+@router.get("/archivos/{archivo_id}/vista.dxf")
+def vista_dxf(archivo_id: int, user=Depends(require_user), db: Connection = Depends(db_dependency)):
+    archivo = obtener_archivo(db, user, archivo_id)
+    if archivo["extension"] not in {"dxf", "dwg"}:
+        raise HTTPException(404, "Plano no disponible")
+    version = _obtener_version(db, archivo)
+    origen = version
+    if version and archivo["extension"] == "dwg":
+        origen = version["derivados"].get("dxf")
+    if not origen or not (blob := almacen.ruta(origen["sha256"])).is_file():
+        raise HTTPException(404, "Plano no disponible")
+    return FileResponse(blob, media_type="image/vnd.dxf", headers={
+        "X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store",
+    })
+
+
 @router.get("/archivos/{archivo_id}/vista.svg")
 def vista_svg(archivo_id: int, user=Depends(require_user), db: Connection = Depends(db_dependency)):
     return _vista_derivada(db, user, archivo_id, "svg")

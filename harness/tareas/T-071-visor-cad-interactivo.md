@@ -1,11 +1,11 @@
 ---
 id: T-071
 titulo: Visor CAD interactivo
-estado: en-curso
+estado: en-revision
 rama: codex/T-071-visor-cad-interactivo
 creada: 2026-12-07
 depende: T-070
-pr:
+pr: '#127'
 ---
 
 ## Objetivo
@@ -43,5 +43,7 @@ Los planos DXF y DWG se ven en un visor CAD de verdad: **prender y apagar capas*
 - 2026-12-17. El visor carga el DXF en un worker local y reutiliza la fuente Liberation Sans de PDF.js. Para limitar el consumo al conservar entidades y geometría elegí mostrar el SVG por encima de 25 MiB de DXF. Forcé un error de descarga y verifiqué el aviso y la vista SVG. En móvil el panel de capas se abre a pedido. Capturas locales en `data/t071-evidencia/` de la carpeta compartida: `area.png`, `distancia.png`, `dwg.png`, `movil.png`, `congelada.png` y `respaldo.png`.
 
 - 2026-12-17. Pasaron los sensores rápidos y la suite completa con cuatro omisiones. `scripts.verificar_bundle` comprobó el manifiesto y la igualdad byte por byte de las dos compilaciones. La prueba privada de DXF y DWG comprueba el 404 entre empresas, el tipo de contenido, nosniff y la política de caché.
+
+- 2026-12-17. Integré la rama del PR #125 con el ajuste de limpieza de temporales y repetí las 41 pruebas de DWG, DXF, visor y permisos. Pasaron todas.
 
 ## Dictamen del auditor

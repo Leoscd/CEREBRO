@@ -110,6 +110,13 @@ class SesionIniciar(Salida):
     archivo: ArchivoSesion | None
 
 
+class SesionExportarRvt(SesionIniciar):
+    # Un conector anterior desconoce esta disciplina y rechaza la sesión antes de lanzar Codex.
+    disciplina: Literal["revit_exportar"] = "revit_exportar"
+    archivo: ArchivoSesion
+    sha256_rvt: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
+
+
 class AprobacionRespuesta(Salida):
     tipo: Literal["aprobacion_respuesta"] = "aprobacion_respuesta"
     sesion_id: Id

@@ -9,7 +9,7 @@ from zipfile import ZipFile
 import pytest
 
 from conector.conector_gsp.config import ConfigLocal
-from conector.conector_gsp.seguridad import AUTOCAD_LECTURA, REVIT_EDICION, REVIT_LECTURA
+from conector.conector_gsp.seguridad import AUTOCAD_LECTURA, REVIT_EDICION, REVIT_EXPORTACION, REVIT_LECTURA
 from tests.test_conector_canal import pc_falsa as pc_falsa
 from tests.test_dispositivos import cabeceras
 
@@ -17,7 +17,7 @@ RUTA = "/conector/kit"
 KIT = Path(__file__).resolve().parents[1] / "kit-agentes"
 SKILLS = {
     "estructura-fundaciones", "instalacion-electrica", "presentar", "revit-acotar-vista", "revit-colocar-tags",
-    "revit-laminas-vistas", "revit-planilla-carpinterias", "revit-tipo-piso",
+    "revit-exportar-vista", "revit-laminas-vistas", "revit-planilla-carpinterias", "revit-tipo-piso",
 }
 CRITERIOS = {"proceso", "estructura_fundaciones", "computo", "electrica", "presentacion"}
 PASOS = {
@@ -30,6 +30,7 @@ PASOS = {
                  "Lámina real", "Verificar y cerrar"),
     "revit-acotar-vista": ("Diagnóstico", "Mostrar el plan", "Prueba en lote chico", "Ejecutar", "Verificar"),
     "revit-colocar-tags": ("Diagnóstico", "Mostrar la clasificación", "Ejecutar", "Verificar"),
+    "revit-exportar-vista": ("Verificar la copia", "Exportar", "Entregar"),
     "revit-laminas-vistas": ("Leer el inventario", "Planificar", "Confirmar", "Ejecutar", "Verificar"),
     "revit-planilla-carpinterias": ("Verificar qué existe", "Preguntar", "Probar con un tipo", "Crear el resto",
                                     "Cotas", "Datos de carpintería"),
@@ -58,6 +59,7 @@ RELEVOS = {
     "revit-colocar-tags": {"send_code_to_revit", "tag_all_walls", "tag_all_rooms", "get_available_family_types",
                           "AskUserQuestion", "Add-Type -AssemblyName System.Drawing"},
     "revit-laminas-vistas": {"AskUserQuestion"},
+    "revit-exportar-vista": set(),
     "revit-planilla-carpinterias": {"send_code_to_revit", "AskUserQuestion"},
     "revit-tipo-piso": {"send_code_to_revit"},
 }
@@ -204,6 +206,8 @@ def test_skill_conserva_flujo_y_permiso_real_de_sus_herramientas(nombre):
         texto, re.MULTILINE,
     ))
     permitidas = REVIT_LECTURA | REVIT_EDICION if nombre.startswith("revit-") else AUTOCAD_LECTURA
+    if nombre == "revit-exportar-vista":
+        permitidas = REVIT_EXPORTACION
     assert disponibles <= permitidas
     assert RELEVOS[nombre] <= no_disponibles
     assert not disponibles & no_disponibles

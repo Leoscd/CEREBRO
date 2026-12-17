@@ -4,7 +4,8 @@ import unicodedata
 from http.client import HTTPException as ErrorTransporte
 from pathlib import Path, PurePosixPath
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
+from anyio import from_thread
+from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, RedirectResponse
 from itsdangerous import BadData
 from jwt import InvalidTokenError
@@ -216,6 +217,8 @@ def pagina_archivo(archivo_id: int, request: Request, user=Depends(require_user)
     if version and archivo["extension"] in onlyoffice.TIPOS and config.ONLYOFFICE_URL and config.ONLYOFFICE_JWT_SECRET:
         tipo = "onlyoffice"
         editor = onlyoffice.config_editor(user, archivo, version)
+    elif version and archivo["extension"] == "rvt" and version["derivados"].get("ifc_exportado"):
+        tipo = "modelo3d"
     elif version and version["derivados"].get("pdf"):
         tipo = "pdf"
     elif version and version["derivados"].get("svg"):
@@ -236,15 +239,19 @@ def pagina_archivo(archivo_id: int, request: Request, user=Depends(require_user)
         nombres_ifc = {clase: plural for clase, (_, plural) in TIPOS.items()}
     tiene_modelo = bool(version and archivo["extension"] in _EXTENSIONES_MODELO)
     puede_asociar = tiene_modelo and puede_escribir_en_proyecto(user, proyecto)
+    equipos = sesiones.equipos(user) if habilitada else []
     return templates.TemplateResponse(
         request, "archivo.html",
         {"user": user, "archivo": archivo, "carpeta": carpeta, "version": version, "historial": historial,
          "proyecto": proyecto, "habilitada": habilitada, "activa": activa,
          "ruta_sesion": sesiones.ruta_sesion(proyecto["codigo"], activa["id"]) if activa else "",
-         "equipos": sesiones.equipos(user) if habilitada else [],
+         "equipos": equipos,
          "tipo": tipo, "editor": editor, "onlyoffice_url": config.ONLYOFFICE_URL, "nombres_ifc": nombres_ifc,
          "laminas": _laminas_del_modelo(db, user, archivo) if tiene_modelo else [],
          "puede_asociar": puede_asociar,
+         "puede_exportar_rvt": bool(habilitada and version and archivo["extension"] == "rvt"
+                                    and not version["derivados"].get("ifc_exportado")),
+         "equipos_revit": [equipo for equipo in equipos if ((equipo.get("capacidades") or {}).get("revit") or {}).get("disponible")],
          "pdfs_laminas": _pdfs_del_proyecto(db, user, archivo["proyecto_id"]) if puede_asociar else []},
     )
 
@@ -253,6 +260,63 @@ def pagina_archivo(archivo_id: int, request: Request, user=Depends(require_user)
 def contenido_archivo(archivo_id: int, user=Depends(require_user), db: Connection = Depends(db_dependency)):
     archivo = obtener_archivo(db, user, archivo_id)
     return _respuesta_archivo(archivo, _obtener_version(db, archivo), previsualizar=True)
+
+
+@router.post("/archivos/{archivo_id}/exportar-vista")
+def exportar_vista_rvt(archivo_id: int, request: Request, dispositivo_id: int = Form(gt=0, le=2**63 - 1),
+                      user=Depends(check_csrf), db: Connection = Depends(db_dependency)):
+    from app import conector_hub, conector_protocolo as protocolo
+    from app.services import sesiones
+
+    archivo = obtener_archivo(db, user, archivo_id, bloquear=True)
+    proyecto = obtener_proyecto(db, user, archivo["codigo_proyecto"])
+    if not puede_lanzar_sesion(user, proyecto):
+        raise HTTPException(404, "Archivo no encontrado")
+    version = _obtener_version(db, archivo)
+    if archivo["extension"] != "rvt" or not version:
+        raise HTTPException(400, "Elegí una versión RVT para exportar")
+    if version["derivados"].get("ifc_exportado") or db.execute(
+        """SELECT 1 FROM sesiones_trabajo WHERE (empresa_id, proyecto_id, archivo_id, version_rvt_id)=(%s,%s,%s,%s)
+              AND estado=ANY(%s)""",
+        (user["empresa_id"], proyecto["id"], archivo_id, version["id"], list(sesiones.ACTIVAS)),
+    ).fetchone():
+        raise HTTPException(409, "Esta versión ya tiene una vista o una exportación en curso")
+    sesion, conexion = sesiones.crear(db, user, proyecto, dispositivo_id, "revit", sesiones.PEDIDO_EXPORTAR_RVT,
+                                     archivo, request, version_rvt_id=version["id"])
+    db.commit()
+    mensaje = protocolo.SesionExportarRvt(
+        sesion_id=sesion["id"], pedido=sesiones.PEDIDO_EXPORTAR_RVT,
+        proyecto=protocolo.ProyectoSesion(codigo=proyecto["codigo"], nombre=proyecto["nombre"]),
+        archivo=protocolo.ArchivoSesion(id=archivo_id, nombre=archivo["nombre"]), sha256_rvt=version["sha256"],
+    )
+    enviado = from_thread.run(conector_hub.enviar, dispositivo_id, mensaje, conexion)
+    sesiones.resultado_lanzamiento(db, sesion, enviado)
+    db.commit()
+    if not enviado:
+        raise HTTPException(409, "La PC se desconectó al iniciar la exportación")
+    return RedirectResponse(sesiones.ruta_sesion(proyecto["codigo"], sesion["id"]), status_code=303)
+
+
+@router.get("/conector/sesiones/{sesion_id}/modelo.rvt")
+def descargar_modelo_rvt(sesion_id: int, authorization: str = Header(""), db: Connection = Depends(db_dependency)):
+    from app.routers.conector import dispositivo_actual
+    from app.services import sesiones
+
+    dispositivo = dispositivo_actual(authorization, db)
+    sesion = sesiones.del_dispositivo(db, dispositivo, sesion_id)
+    if sesion["version_rvt_id"] is None or sesion["estado"] not in sesiones.ACTIVAS:
+        raise HTTPException(404, "Copia de exportación no disponible")
+    version = db.execute(
+        """SELECT v.sha256 FROM versiones_archivo v
+              JOIN archivos a ON (a.empresa_id,a.id)=(v.empresa_id,v.archivo_id)
+             WHERE (v.empresa_id,v.archivo_id,v.id)=(%s,%s,%s) AND a.proyecto_id=%s AND a.en_papelera_en IS NULL""",
+        (sesion["empresa_id"], sesion["archivo_id"], sesion["version_rvt_id"], sesion["proyecto_id"]),
+    ).fetchone()
+    if not version or not (blob := almacen.ruta(version["sha256"])).is_file():
+        raise HTTPException(404, "Copia de exportación no disponible")
+    return FileResponse(blob, media_type="application/octet-stream", filename="modelo-origen.rvt", headers={
+        "X-Contenido-SHA256": version["sha256"], "X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store",
+    })
 
 
 @router.get("/archivos/{archivo_id}/laminas")
@@ -395,6 +459,11 @@ def vista_frag(archivo_id: int, user=Depends(require_user), db: Connection = Dep
     return _vista_derivada(db, user, archivo_id, "frag")
 
 
+@router.get("/archivos/{archivo_id}/vista.ifc")
+def vista_ifc_exportada(archivo_id: int, user=Depends(require_user), db: Connection = Depends(db_dependency)):
+    return _vista_derivada(db, user, archivo_id, "ifc_exportado")
+
+
 def _vista_derivada(db, user, archivo_id, tipo):
     archivo = obtener_archivo(db, user, archivo_id)
     version = _obtener_version(db, archivo)
@@ -404,9 +473,9 @@ def _vista_derivada(db, user, archivo_id, tipo):
     headers = {"X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store"}
     if tipo == "svg":
         headers["Content-Security-Policy"] = "default-src 'none'; style-src 'unsafe-inline'; sandbox"
-    return FileResponse(blob, media_type={"pdf": "application/pdf", "svg": "image/svg+xml",
-                                         "frag": "application/octet-stream"}[tipo],
-                        filename=f"{Path(archivo['nombre']).stem}.{tipo}", content_disposition_type="inline", headers=headers)
+    extension = "ifc" if tipo == "ifc_exportado" else tipo
+    return FileResponse(blob, media_type={"pdf": "application/pdf", "svg": "image/svg+xml"}.get(tipo, "application/octet-stream"),
+                        filename=f"{Path(archivo['nombre']).stem}.{extension}", content_disposition_type="inline", headers=headers)
 
 
 @router.post("/proyectos/{codigo}/carpetas/{carpeta_id}/archivos")

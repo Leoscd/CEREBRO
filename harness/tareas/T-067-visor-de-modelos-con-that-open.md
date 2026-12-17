@@ -60,4 +60,6 @@ tipo, material, medidas y cantidades**.
 
 - 2026-12-16. Pasaron `scripts.checks.fast`, `pytest -q` con aislamiento y `scripts.verificar_bundle`, con dos builds idénticos.
 
+- 2026-12-16. La primera prueba de humo de Compose encontró que el contexto temporal omitía los tres archivos de entrada del conversor. Se agregó su copia a `scripts/probar_compose.sh` para que la prueba construya la misma imagen.
+
 ## Dictamen del auditor

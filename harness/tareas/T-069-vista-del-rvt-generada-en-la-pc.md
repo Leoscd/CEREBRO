@@ -1,7 +1,7 @@
 ---
 id: T-069
 titulo: Vista del RVT generada en la PC
-estado: en-revision
+estado: hecha
 rama: codex/T-069-vista-del-rvt-generada-en-la-pc
 creada: 2026-12-07
 depende: T-068
@@ -71,3 +71,5 @@ en PDF, y el visor muestra el modelo y sus láminas sin exportar a mano.
 - 2026-12-17. Chromium mostró el IFC del RVT y permitió abrir la portada S000 y la introducción S001 en el modo Láminas. Se verificaron 12 láminas asociadas. Evidencia local en `data/t069-evidencia/` (`01-rvt-vista-ifc.png`, `02-rvt-laminas.png` y `03-rvt-lamina-s001.png`). La corrección de la espera se verificó con una prueba automatizada. Pasaron `scripts.checks.fast`, `tests/test_exportacion_rvt.py`, `tests/test_kit.py` y `tests/test_permisos.py`.
 
 ## Dictamen del auditor
+
+DICTAMEN: APROBAR (Claude, 2026-12-17). La sesión fija la versión del RVT, el conector la descarga y compara su huella al bajarla y al terminar; solo `get_project_info` y `batch_export` (IFC o PDF, a las carpetas de la sesión), sin escritura de archivos; cada exportación exige que la copia sea el documento activo. Prueba real con Revit 2026 sobre una copia, huella sin cambios. Pendiente: la espera de los PDF tardíos se probó con una simulación; conviene repetir una exportación real. No bloquea: sin permiso de sesiones devuelve 404 en vez de 403. Migración 0026 sellada. Merge: #123.

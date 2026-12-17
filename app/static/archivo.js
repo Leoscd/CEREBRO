@@ -226,14 +226,6 @@ async function iniciarModelo3d(contenedor) {
             }
         }
         const cargador = new OV.ThreeModelLoader();
-        if (extension === "ifc") {
-            const api = new WebIFC.IfcAPI();
-            api.SetWasmPath("/static/vendor/web-ifc/", true);
-            await api.Init(undefined, true);
-            // El importador de o3dv 0.18.0 reutiliza una API ya inicializada.
-            const importador = cargador.GetImporter().importers.find(i => i.CanImportExtension("ifc"));
-            importador.ifc = api;
-        }
         const visor = new OV.Viewer();
         visor.Init(superficie.querySelector("canvas"));
         // Fondo del marco según el tema, sin modificar los materiales del modelo.
@@ -270,6 +262,17 @@ async function iniciarModelo3d(contenedor) {
     }
 }
 
+async function iniciarIfc(contenedor) {
+    try {
+        const { abrirIfc } = await import(contenedor.dataset.biblioteca);
+        await abrirIfc(contenedor);
+    } catch (error) {
+        console.error(error);
+        const estado = contenedor.querySelector("#estado-modelo");
+        estado.textContent = "No se pudo mostrar el IFC. Podés descargar el archivo.";
+    }
+}
+
 function iniciarVisor() {
     const pdf = document.querySelector("#visor-pdf");
     const configOffice = document.querySelector("#config-onlyoffice");
@@ -284,7 +287,8 @@ function iniciarVisor() {
     const imagen = document.querySelector("#visor-imagen");
     if (imagen) iniciarImagen(imagen);
     const modelo = document.querySelector("#visor-modelo3d");
-    if (modelo) iniciarModelo3d(modelo);
+    if (modelo?.dataset.biblioteca) void iniciarIfc(modelo);
+    else if (modelo) void iniciarModelo3d(modelo);
 }
 iniciarVisor();
 

@@ -73,20 +73,51 @@ def test_cabecera_modelo3d(tmp_path, extension, contenido, esperado):
     assert _tipo_de_vista(blob, "application/octet-stream", extension) == esperado
 
 
-def test_modelo3d_visor_local_descarga_y_aislamiento(crear_archivo, como):
-    cliente, ruta = crear_archivo("Mi modelo.glb", b"glTF\x02\0\0\0", "model/gltf-binary")
+@pytest.mark.parametrize("extension,datos", [
+    ("glb", b"glTF\x02\0\0\0"), ("obj", b"v 0 0 0\n"), ("stl", b"solid Cubo\n"),
+])
+def test_modelo3d_visor_local_descarga_y_aislamiento(crear_archivo, como, extension, datos):
+    cliente, ruta = crear_archivo(f"Mi modelo.{extension}", datos, "application/octet-stream")
     pagina = cliente.get(ruta)
     assert pagina.status_code == 200
     assert 'id="visor-modelo3d"' in pagina.text and 'id="panel-agente"' in pagina.text
-    assert 'data-nombre="Mi modelo.glb"' in pagina.text
+    assert f'data-nombre="Mi modelo.{extension}"' in pagina.text
     assert '/static/vendor/o3dv/o3dv.min.js?v=' in pagina.text
     assert 'web-ifc-api-iife.js' not in pagina.text
     script = cliente.get("/static/archivo.js").text
     assert all(host not in pagina.text + script for host in ("cdn", "unpkg", "jsdelivr"))
     contenido = cliente.get(ruta + "/contenido")
-    assert contenido.content.startswith(b"glTF")
+    assert contenido.content == datos
     assert contenido.headers["content-disposition"].startswith("attachment")
     assert como("admin@b.test").get(ruta + "/contenido").status_code == 404
+
+
+def test_ifc_bundle_local_y_controles(crear_archivo):
+    cliente, ruta = crear_archivo("Modelo.ifc", b"ISO-10303-21;", "application/octet-stream")
+    pagina = cliente.get(ruta)
+    assert pagina.status_code == 200
+    assert '/static/bundles/modelo/modelo.js' in pagina.text
+    assert 'src="https://' not in pagina.text and 'o3dv.min.js' not in pagina.text
+    for control in ("Corte", "Piso", "Medir", "Propiedades"):
+        assert control in pagina.text
+    assert cliente.get("/static/bundles/modelo/modelo.js").status_code == 200
+
+
+def test_ifc_fragmento_vigente_solo_del_proyecto(crear_archivo, db, como, monkeypatch):
+    from app import worker
+    from tests.test_ifc import _modelo
+
+    cliente, ruta = crear_archivo("Modelo.ifc", _modelo(), "application/octet-stream")
+    monkeypatch.setattr(worker, "_UMBRAL_FRAG", 0)
+    monkeypatch.setattr(worker, "_convertir_ifc_a_frag", lambda _ifc, salida: salida.write_bytes(b"fragmento"))
+    version = db.execute("SELECT id, empresa_id FROM versiones_archivo").fetchone()
+    worker.procesar_ifc(db, version["empresa_id"], {"version_id": version["id"]})
+    db.commit()
+    assert f'{ruta}/vista.frag' in cliente.get(ruta).text
+    respuesta = cliente.get(f'{ruta}/vista.frag')
+    assert respuesta.content == b"fragmento" and respuesta.headers["cache-control"] == "private, no-store"
+    for correo in ("admin@b.test", "cliente@a.test"):
+        assert como(correo).get(f'{ruta}/vista.frag').status_code == 404
 
 
 @pytest.mark.parametrize("nombre,datos,visor", [

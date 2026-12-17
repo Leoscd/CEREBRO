@@ -137,6 +137,6 @@ function iniciarSesion(panel) {
         }
     }
 
-    if (interrumpir) interrumpir.addEventListener("click", () => void enviar("/interrumpir", {}, interrumpir));
+    if (interrumpir) interrumpir.onclick = () => void enviar("/interrumpir", {}, interrumpir);
     void consultar();
 }

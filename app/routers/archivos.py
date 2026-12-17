@@ -312,6 +312,11 @@ def vista_svg(archivo_id: int, user=Depends(require_user), db: Connection = Depe
     return _vista_derivada(db, user, archivo_id, "svg")
 
 
+@router.get("/archivos/{archivo_id}/vista.frag")
+def vista_frag(archivo_id: int, user=Depends(require_user), db: Connection = Depends(db_dependency)):
+    return _vista_derivada(db, user, archivo_id, "frag")
+
+
 def _vista_derivada(db, user, archivo_id, tipo):
     archivo = obtener_archivo(db, user, archivo_id)
     version = _obtener_version(db, archivo)
@@ -321,7 +326,8 @@ def _vista_derivada(db, user, archivo_id, tipo):
     headers = {"X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store"}
     if tipo == "svg":
         headers["Content-Security-Policy"] = "default-src 'none'; style-src 'unsafe-inline'; sandbox"
-    return FileResponse(blob, media_type={"pdf": "application/pdf", "svg": "image/svg+xml"}[tipo],
+    return FileResponse(blob, media_type={"pdf": "application/pdf", "svg": "image/svg+xml",
+                                         "frag": "application/octet-stream"}[tipo],
                         filename=f"{Path(archivo['nombre']).stem}.{tipo}", content_disposition_type="inline", headers=headers)
 
 

@@ -5,6 +5,7 @@ import os
 import shutil
 import sys
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 
 class SinConversor(Exception):
@@ -27,28 +28,35 @@ def _sin_red():
         raise OSError("No se pudo activar el aislamiento de red")
 
 
-if __name__ == "__main__":
-    _sin_red()
-    os.execv(sys.argv[1], sys.argv[1:])
+if __name__ != "__main__":
+    from app import config
+    from app.services import proceso_aislado
 
 
-from app import config
-from app.services import proceso_aislado
-
-
-def a_dxf(ruta: Path, *, carpeta: Path) -> Path:
+def a_dxf(ruta: Path) -> Path:
+    """Devuelve un DXF temporal que el llamador elimina después de leerlo."""
     if ruta.stat().st_size > config.DWG_MAX_MB * 1024**2:
         raise ValueError("El plano supera DWG_MAX_MB.")
     programa = shutil.which("dwg2dxf")
     if not programa:
         raise SinConversor("Instalá dwg2dxf para generar la vista del DWG.")
-    salida = carpeta / "plano.dxf"
-    comando = [programa, "-o", str(salida), str(ruta)]
+    with NamedTemporaryFile(prefix="gsp-dwg-", suffix=".dxf", delete=False) as temporal:
+        salida = Path(temporal.name)
+    comando = [programa, "-y", "-o", str(salida), str(ruta)]
     if sys.platform == "linux":
         comando = [sys.executable, "-I", __file__, *comando]
-    proceso_aislado.ejecutar_comando(
-        comando, segundos=config.TRABAJO_PESADO_SEGUNDOS, memoria_mb=config.TRABAJO_PESADO_MEMORIA_MB,
-    )
-    if not salida.is_file() or salida.is_symlink() or not salida.stat().st_size:
-        raise ValueError("El conversor no produjo un DXF.")
+    try:
+        proceso_aislado.ejecutar_comando(
+            comando, segundos=config.TRABAJO_PESADO_SEGUNDOS, memoria_mb=config.TRABAJO_PESADO_MEMORIA_MB,
+        )
+        if not salida.is_file() or salida.is_symlink() or not salida.stat().st_size:
+            raise ValueError("El conversor no produjo un DXF.")
+    except Exception:
+        salida.unlink(missing_ok=True)
+        raise
     return salida
+
+
+if __name__ == "__main__":
+    _sin_red()
+    os.execv(sys.argv[1], sys.argv[1:])

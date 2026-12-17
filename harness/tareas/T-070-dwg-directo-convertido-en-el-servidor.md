@@ -1,11 +1,11 @@
 ---
 id: T-070
 titulo: DWG directo convertido en el servidor
-estado: en-curso
+estado: en-revision
 rama: codex/T-070-dwg-directo-convertido-en-el-servidor
 creada: 2026-12-07
 depende: — (etapa 2 en main)
-pr:
+pr: '#125'
 ---
 
 ## Objetivo
@@ -30,8 +30,8 @@ Se sube el **DWG tal cual** y el gestor lo convierte por detrás a DXF para most
 - [x] CA1 Con un DWG de prueba (generalo convirtiendo el DXF de `tests/test_dxf.py` con `dxf2dwg` en CI, o incluí uno mínimo propio sin datos reales): subirlo → derivado `dxf` y `svg`, capas y textos en la búsqueda.
 - [x] CA2 Sin `dwg2dxf` → `sin_conversor`; DWG roto → `error`, sin reintentos infinitos.
 - [x] CA3 Aislamiento: el derivado de otra empresa → 404.
-- [ ] CA4 La prueba de humo de Compose sigue en verde con la imagen nueva.
-- [ ] `tests/test_permisos.py` sigue pasando y `python -m scripts.checks.fast` no imprime nada.
+- [x] CA4 La prueba de humo de Compose sigue en verde con la imagen nueva.
+- [x] `tests/test_permisos.py` sigue pasando y `python -m scripts.checks.fast` no imprime nada.
 
 ## Fuera de alcance
 - Guardar cambios en el DWG desde el navegador.
@@ -46,6 +46,8 @@ Se sube el **DWG tal cual** y el gestor lo convierte por detrás a DXF para most
 
 - 2026-12-17. Compilé en Ubuntu (WSL) el tarball oficial de GNU LibreDWG 0.15 con SHA-256 `0be320387464f1ef272cd0fdfe89ef3cebe2f9e01de53371a98e4baf6e7784ac`. Usé pkg-config temporal para configurar la compilación. La imagen compila ambos programas y conserva dwg2dxf. Probé que el filtro seccomp deniega la creación de sockets y que el conversor rechaza un archivo roto.
 
-- 2026-12-17. Generé un DWG R2000 propio de 3,85 × 2 m con dxf2dwg. Probé la subida con el gestor en Windows y el ejecutable en WSL. Se guardaron DXF y SVG, la búsqueda encontró «MUROS» y «turquesina» y otra empresa obtuvo 404. La prueba de pytest sustituye el proceso externo para correr también sin LibreDWG. El build de Docker prueba la ida y vuelta real y verifica capa y texto. El worker pasa al conversor la carpeta temporal para eliminarla aun si se agota el plazo de T-043.
+- 2026-12-17. Generé un DWG R2000 propio de 3,85 × 2 m con dxf2dwg. Probé la subida con el gestor en Windows y el ejecutable en WSL. Se guardaron DXF y SVG, la búsqueda encontró «MUROS» y «turquesina» y otra empresa obtuvo 404. La prueba de pytest sustituye el proceso externo para correr también sin LibreDWG. El build de Docker prueba la ida y vuelta real y verifica capa y texto. El conversor reserva un DXF temporal por ejecución. Se elimina al fallar la conversión o al finalizar la lectura en el worker.
+
+- 2026-12-17. Pasaron los sensores rápidos y la suite local con cuatro omisiones. Volví a probar la subida con el ejecutable real después del ajuste del archivo temporal. La prueba de Compose del [PR #125](https://github.com/Leoscd/CEREBRO/actions/runs/50181544198/job/154755450976) pasó con la imagen nueva.
 
 ## Dictamen del auditor

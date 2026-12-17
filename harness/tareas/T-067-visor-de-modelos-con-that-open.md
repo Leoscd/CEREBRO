@@ -1,7 +1,7 @@
 ---
 id: T-067
 titulo: Visor de modelos con That Open
-estado: en-revision
+estado: hecha
 rama: codex/T-067-visor-de-modelos-con-that-open
 creada: 2026-12-07
 depende: T-066
@@ -63,3 +63,5 @@ tipo, material, medidas y cantidades**.
 - 2026-12-16. La primera prueba de humo de Compose encontró que el contexto temporal omitía los tres archivos de entrada del conversor. Se agregó su copia a `scripts/probar_compose.sh` para que la prueba construya la misma imagen.
 
 ## Dictamen del auditor
+
+DICTAMEN: APROBAR (Claude, 2026-12-17). Visor IFC local con pisos, cortes, medición y propiedades (capturas de Codex revisadas); `.frag` para IFC de más de 20 MB en el proceso aislado, con tope de tiempo y memoria en Linux y vuelta al IFC si falla; el fragmento sigue la visibilidad del archivo (404 a ajenos). Arreglo heredado de "Interrumpir" hecho. No bloquea: `app/static/vendor/web-ifc/` quedó sin uso; en Windows el conversor corre sin tope de memoria. Merge: #121.

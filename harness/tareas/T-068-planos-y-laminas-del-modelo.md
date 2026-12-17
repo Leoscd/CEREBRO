@@ -1,7 +1,7 @@
 ---
 id: T-068
 titulo: Planos y láminas del modelo
-estado: en-revision
+estado: hecha
 rama: codex/T-068-planos-y-laminas-del-modelo
 creada: 2026-12-07
 depende: T-067
@@ -47,3 +47,5 @@ Desde el visor del modelo se pueden recorrer las **plantas por piso** generadas 
 - 2026-12-16. Pasaron los sensores rápidos, la suite completa y la doble reconstrucción del bundle. Se abrió el PR #122 contra la rama de T-067.
 
 ## Dictamen del auditor
+
+DICTAMEN: APROBAR (Claude, 2026-12-17). Plantas por piso con altura de corte y medición; láminas atadas a la versión del modelo con claves compuestas que impiden un PDF de otro proyecto o empresa; asociar exige permiso de escritura, CSRF y auditoría; el cliente solo ve las láminas que también puede ver. Migración 0025 sellada. Merge: #122.

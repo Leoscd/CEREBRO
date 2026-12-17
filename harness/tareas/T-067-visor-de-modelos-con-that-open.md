@@ -1,11 +1,11 @@
 ---
 id: T-067
 titulo: Visor de modelos con That Open
-estado: en-curso
+estado: en-revision
 rama: codex/T-067-visor-de-modelos-con-that-open
 creada: 2026-12-07
 depende: T-066
-pr:
+pr: '#121'
 ---
 
 ## Objetivo

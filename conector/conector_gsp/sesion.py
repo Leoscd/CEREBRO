@@ -7,8 +7,10 @@ import shutil
 import sys
 import tomllib
 from dataclasses import dataclass, field
+from hashlib import sha256
 from pathlib import Path
 from time import monotonic
+from urllib.request import Request, build_opener
 
 from websockets.exceptions import ConnectionClosed
 
@@ -16,10 +18,11 @@ from . import archivos
 from .aprobaciones import Aprobaciones
 from .carpetas import dentro, trabajo
 from .codex_app_server import AppServer, ErrorRPC, binario_codex, entorno_aislado
-from .documento_activo import DocumentoActivo
+from .documento_activo import DocumentoActivo, _ARGUMENTOS, _ruta_activa
 from .kit_sync import ErrorKit, sincronizar
 from .mcp import motor_autocad
-from .seguridad import AUTOCAD_LECTURA, REVIT_EDICION, REVIT_LECTURA, Politica, confirmar_borrado, instalar_hook
+from .seguridad import AUTOCAD_LECTURA, REVIT_EDICION, REVIT_EXPORTACION, REVIT_LECTURA, Politica, confirmar_borrado, instalar_hook
+from .vinculacion import _SinRedireccion
 
 _ESQUEMA = Path(__file__).resolve().parents[2] / "app" / "sesiones" / "esquema_informe.json"
 _DISCIPLINAS = {"general", "revit", "autocad", "sketchup"}
@@ -61,7 +64,7 @@ def _dibujo_autocad(raiz, nombre):
     return dibujo
 
 
-def _config_sesion(carpeta, disciplina, raiz, nombre):
+def _config_sesion(carpeta, disciplina, raiz, nombre, *, exportacion=False):
     config = _CONFIG + '\n[sandbox_workspace_write]\nnetwork_access = false\n'
     if os.name == "nt":
         config += '\n[windows]\nsandbox = "unelevated"\n'
@@ -70,10 +73,11 @@ def _config_sesion(carpeta, disciplina, raiz, nombre):
         node = shutil.which("node")
         config += '\n[mcp_servers.revit-mcp]\ndisabled_tools = ["send_code_to_revit"]\n'
         if node and index and Path(index).is_file():
+            herramientas = REVIT_EXPORTACION if exportacion else REVIT_LECTURA | REVIT_EDICION
             config += (f"command = {json.dumps(node)}\nargs = {json.dumps([str(Path(index).resolve())])}\n"
-                       f"enabled_tools = {json.dumps(sorted(REVIT_LECTURA | REVIT_EDICION))}\n"
+                       f"enabled_tools = {json.dumps(sorted(herramientas))}\n"
                        'default_tools_approval_mode = "prompt"\n')
-            for herramienta in sorted(REVIT_LECTURA):
+            for herramienta in sorted(herramientas & REVIT_LECTURA):
                 config += f'\n[mcp_servers.revit-mcp.tools.{herramienta}]\napproval_mode = "approve"\n'
         else:
             config += "enabled = false\n"
@@ -95,14 +99,46 @@ def _config_sesion(carpeta, disciplina, raiz, nombre):
     return tomllib.loads(config)
 
 
-def _preparar(local, raiz, sesion_id, disciplina, nombre):
+def _preparar(local, raiz, sesion_id, disciplina, nombre, *, exportacion=False):
     carpeta = trabajo(raiz, sesion_id)
     kit = local.ruta / "kit"
     shutil.copyfile(kit / "AGENTS.md", carpeta / "AGENTS.md")
     if disciplina != "general":
         shutil.copyfile(kit / "disciplinas" / disciplina / "AGENTS.md", carpeta / "AGENTS-disciplina.md")
     shutil.copytree(kit / "skills", carpeta / ".agents" / "skills")
-    return carpeta, _config_sesion(carpeta, disciplina, raiz, nombre)
+    return carpeta, _config_sesion(carpeta, disciplina, raiz, nombre, exportacion=exportacion)
+
+
+def _descargar_rvt(servidor, token, sesion_id, carpeta, esperado):
+    solicitud = Request(f"{servidor}/conector/sesiones/{sesion_id}/modelo.rvt", headers={
+        "Authorization": f"Bearer {token}", "Accept": "application/octet-stream",
+    })
+    temporal = carpeta / "modelo-origen.tmp"
+    copia = carpeta / "modelo-origen.rvt"
+    firma = sha256()
+    try:
+        with build_opener(_SinRedireccion()).open(solicitud, timeout=60) as respuesta, temporal.open("xb") as salida:
+            if respuesta.headers.get("X-Contenido-SHA256") != esperado:
+                raise ErrorRPC("La descarga no corresponde a la versión RVT solicitada.")
+            while bloque := respuesta.read(1024 * 1024):
+                firma.update(bloque)
+                salida.write(bloque)
+        if firma.hexdigest() != esperado:
+            raise ErrorRPC("La copia RVT descargada tiene una huella distinta.")
+        temporal.rename(copia)
+    finally:
+        temporal.unlink(missing_ok=True)
+    return copia
+
+
+async def _copia_revit_activa(pedir, hilo, copia):
+    try:
+        respuesta = await pedir("mcpServer/tool/call", {
+            "threadId": hilo, "server": "revit-mcp", "tool": "get_project_info", "arguments": _ARGUMENTOS,
+        })
+        return _ruta_activa(respuesta) == copia
+    except (AttributeError, ErrorRPC, KeyError, OSError, RuntimeError, TypeError, ValueError):
+        return False
 
 
 def _evento(id_, hilo, turno, clase, datos):
@@ -254,6 +290,9 @@ class Orquestador:
             config = self.local.leer()
             proyecto = mensaje.get("proyecto") or {}
             codigo, disciplina = proyecto.get("codigo"), mensaje.get("disciplina")
+            exportar_rvt = disciplina == "revit_exportar"
+            if exportar_rvt:
+                disciplina = "revit"
             if not config or not isinstance(codigo, str) or codigo not in config.carpetas:
                 raise ErrorRPC("Vinculá una carpeta para el proyecto desde el conector.")
             if disciplina not in _DISCIPLINAS or not (token := self.credenciales.leer(config.servidor)):
@@ -262,19 +301,34 @@ class Orquestador:
             seleccionado = mensaje.get("archivo") or {}
             nombre = seleccionado.get("nombre")
             await asyncio.to_thread(self.sincronizar_kit, self.local, config.servidor, token)
-            carpeta, ajustes = _preparar(self.local, raiz, id_, disciplina, nombre)
+            carpeta, ajustes = _preparar(self.local, raiz, id_, disciplina, nombre, exportacion=exportar_rvt)
+            copia, exportacion = None, None
+            if exportar_rvt:
+                if not ajustes.get("mcp_servers", {}).get("revit-mcp", {}).get("command"):
+                    raise ErrorRPC("Configurá el MCP de Revit en el conector antes de exportar.")
+                copia = await asyncio.to_thread(_descargar_rvt, config.servidor, token, id_, carpeta, mensaje["sha256_rvt"])
+                exportacion = carpeta / "exportacion"
+                for formato in ("ifc", "pdf"):
+                    (exportacion / formato).mkdir(parents=True, exist_ok=False)
+                await enviar(_evento(id_, None, None, "exportacion_rvt.copia_lista", {
+                    "texto": "Abrí esta copia en Revit y encendé MCP Switch.", "ruta": str(copia),
+                    "sha256": mensaje["sha256_rvt"],
+                }))
+            raiz_trabajo = carpeta if exportar_rvt else raiz
             esquema = json.loads(_ESQUEMA.read_text(encoding="utf-8"))
             casa = self.local.ruta / "codex-home"
-            entorno = entorno_aislado(casa) | {"GSP_RAIZ_SESION": str(raiz), "GSP_DISCIPLINA": disciplina}
+            entorno = entorno_aislado(casa) | {"GSP_RAIZ_SESION": str(raiz_trabajo), "GSP_DISCIPLINA": disciplina}
+            if exportacion:
+                entorno["GSP_EXPORTACION_RVT"] = str(exportacion)
             hook = instalar_hook(casa.resolve())
             codex = binario_codex()
             if not codex:
                 raise ErrorRPC("Instalá Codex antes de ejecutar una sesión.")
             comando = [codex, "app-server", "--listen", "stdio://"]
-            async with await self.iniciar_app(comando, raiz, entorno) as rpc:
-                await self._comprobar_perfil(rpc, raiz, hook)
+            async with await self.iniciar_app(comando, raiz_trabajo, entorno) as rpc:
+                await self._comprobar_perfil(rpc, raiz_trabajo, hook)
                 hilo = (await rpc.pedir("thread/start", {
-                    "cwd": str(raiz), "sandbox": "workspace-write", "approvalPolicy": "on-request",
+                    "cwd": str(raiz_trabajo), "sandbox": "workspace-write", "approvalPolicy": "on-request",
                     "approvalsReviewer": "user", "ephemeral": True, "config": ajustes,
                     "developerInstructions": (
                         (carpeta / "AGENTS.md").read_text(encoding="utf-8")
@@ -284,12 +338,25 @@ class Orquestador:
                     ),
                 }))["thread"]["id"]
                 documento = DocumentoActivo(rpc.pedir, hilo, raiz, nombre, log=self.log) if disciplina == "revit" else None
-                activa.aprobaciones = Aprobaciones(id_, Politica(raiz, disciplina), rpc.enviar, enviar,
-                                                   self.confirmar, log=self.log,
-                                                   objetivo_mcp=documento.objetivo if documento else None)
-                contexto = json.dumps({"proyecto": proyecto, "archivo": mensaje.get("archivo")}, ensure_ascii=False)
+                objetivo = documento.objetivo if documento else None
+                contexto = {"proyecto": proyecto, "archivo": mensaje.get("archivo")}
+                if copia:
+                    async def objetivo_exportacion(_servidor, herramienta, resumen, _previo=None):
+                        if herramienta != "batch_export":
+                            return resumen["objetivo"]
+                        return str(copia) if await _copia_revit_activa(rpc.pedir, hilo, copia) else None
+
+                    objetivo = objetivo_exportacion
+                    contexto.update(copia_rvt=str(copia), destino_ifc=str(exportacion / "ifc"), destino_pdf=str(exportacion / "pdf"))
+                    hasta = self.reloj() + 600
+                    while not await _copia_revit_activa(rpc.pedir, hilo, copia):
+                        if activa.interrupcion.is_set() or self.reloj() >= hasta:
+                            raise ErrorRPC("La copia descargada no quedó activa en Revit.")
+                        await asyncio.sleep(3)
+                activa.aprobaciones = Aprobaciones(id_, Politica(raiz_trabajo, disciplina, exportacion=exportacion),
+                                                   rpc.enviar, enviar, self.confirmar, log=self.log, objetivo_mcp=objetivo)
                 turno = (await rpc.pedir("turn/start", {
-                    "threadId": hilo, "input": [{"type": "text", "text": contexto + "\n" + mensaje["pedido"],
+                    "threadId": hilo, "input": [{"type": "text", "text": json.dumps(contexto, ensure_ascii=False) + "\n" + mensaje["pedido"],
                                                 "text_elements": []}], "outputSchema": esquema,
                 }))["turn"]["id"]
                 terminar_avance = asyncio.Event()
@@ -312,9 +379,13 @@ class Orquestador:
             informe = json.loads(texto)
             if not conforme(informe, esquema):
                 raise ErrorRPC("El informe de salida no cumple el esquema.")
-            validas, omitidas = archivos.salidas(raiz, informe["archivos_salida"])
+            validas, omitidas = archivos.salidas(raiz_trabajo, informe["archivos_salida"])
             for ruta, archivo in validas:
-                id_archivo = seleccionado.get("id") if archivo.name == seleccionado.get("nombre") else None
+                if exportacion and (archivo.suffix.casefold() not in (".ifc", ".pdf") or
+                                    archivo.parent != exportacion / archivo.suffix.casefold()[1:]):
+                    omitidas.append(ruta)
+                    continue
+                id_archivo = seleccionado.get("id") if not exportacion and archivo.name == seleccionado.get("nombre") else None
                 try:
                     await asyncio.to_thread(self.subir, config.servidor, token, id_, ruta, archivo, id_archivo)
                 except OSError:

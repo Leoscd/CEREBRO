@@ -1,7 +1,7 @@
 ---
 id: T-069
 titulo: Vista del RVT generada en la PC
-estado: lista
+estado: en-curso
 rama: codex/T-069-vista-del-rvt-generada-en-la-pc
 creada: 2026-12-07
 depende: T-068
@@ -30,8 +30,8 @@ en PDF, y el visor muestra el modelo y sus láminas sin exportar a mano.
 - La pantalla del RVT usa el visor de modelos con el IFC derivado; si hay una versión nueva del RVT, el botón vuelve a ofrecerse.
 
 ## Criterios de aceptación
-- [ ] CA1 Con el conector falso: lanzar la exportación → el cierre con un IFC y dos PDF deja el IFC como vista del RVT y las dos láminas asociadas.
-- [ ] CA2 La política local permite solo las herramientas de exportación confirmadas; una de edición en esta sesión → rechazada.
+- [x] CA1 Con el conector falso: lanzar la exportación → el cierre con un IFC y dos PDF deja el IFC como vista del RVT y las dos láminas asociadas.
+- [x] CA2 La política local permite solo las herramientas de exportación confirmadas; una de edición en esta sesión → rechazada.
 - [ ] CA3 Prueba real en la PC (con Leo, sobre una copia) registrada en la Bitácora: un RVT de prueba termina visible en el gestor con sus láminas; huella del original sin cambios.
 - [ ] `tests/test_permisos.py` sigue pasando y `python -m scripts.checks.fast` no imprime nada.
 
@@ -39,5 +39,13 @@ en PDF, y el visor muestra el modelo y sus láminas sin exportar a mano.
 - Exportación automática sin que nadie la pida (después). SketchUp.
 
 ## Bitácora del ejecutor
+
+- 2026-12-16. Leo autorizó actualizar la plantilla de archivo y el protocolo del conector y agregar la migración 0026 para fijar la versión de origen al lanzar una sesión de exportación.
+
+  > Sí, autorizo esos tres cambios para T‑069
+
+- 2026-12-16. Se cotejó `batch_export` en el MCP instalado de Revit 2026 (`mcp-server-for-revit` 2.2.0). IFC exporta el documento activo una vez. PDF exporta las láminas en archivos separados. La respuesta lista los nombres base. La sesión prepara directorios nuevos por formato y exige que la copia descargada coincida por ruta completa antes de iniciar y al aprobar cada exportación.
+
+- 2026-12-16. El conector falso descargó la versión fijada y comprobó la huella, cerró con un IFC y dos láminas y confirmó que subir otra versión vuelve a ofrecer la exportación. Pasaron las pruebas focalizadas de conector y política. La prueba real usa una copia de `Snowdon Towers Sample Structural.rvt` incluida en Revit 2026. La muestra instalada y la copia de subida dieron SHA-256 `457dc470a13b65b655c7c2ae308a8eff6e8403c779200ac49ac3c79b83306d4f` antes del ensayo. Se levantó el gestor local aislado y se vinculó el conector de prueba.
 
 ## Dictamen del auditor

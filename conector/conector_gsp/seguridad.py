@@ -19,6 +19,7 @@ REVIT_EDICION = frozenset({
     "create_text_note", "delete_elements", "purge_unused",
     "create_sheet", "duplicate_view", "place_viewport",
 })
+REVIT_EXPORTACION = frozenset({"get_project_info", "batch_export"})
 AUTOCAD_LECTURA = frozenset({"analizar", "computo"})
 _NOMBRES_CAD_DEL_HOOK = {"revit_mcp": "revit-mcp", "motor_autocad": "motor-autocad"}
 BORRADOS = frozenset({"delete_elements", "purge_unused"})
@@ -33,9 +34,10 @@ _CAD = {".rvt", ".rfa", ".dwg", ".dxf", ".skp"}
 
 
 class Politica:
-    def __init__(self, raiz, disciplina):
+    def __init__(self, raiz, disciplina, *, exportacion=None):
         self.raiz = Path(raiz).resolve(strict=True)
         self.disciplina = disciplina
+        self.exportacion = dentro(self.raiz, exportacion, existe=True) if exportacion is not None else None
 
     def _archivo_editable(self, ruta):
         local = dentro(self.raiz, ruta)
@@ -45,7 +47,7 @@ class Politica:
         return local
 
     def parche(self, cambios, grant_root):
-        if not isinstance(cambios, list) or not cambios:
+        if self.exportacion is not None or not isinstance(cambios, list) or not cambios:
             return None
         try:
             if grant_root is not None:
@@ -69,6 +71,8 @@ class Politica:
         if not isinstance(comando, str):
             return None
         crear = _TEXTO.fullmatch(comando)
+        if crear and self.exportacion is not None:
+            return None
         m = crear or _COMANDO.fullmatch(comando)
         if not m:
             return None
@@ -87,6 +91,27 @@ class Politica:
     def mcp(self, servidor, herramienta, argumentos):
         if not isinstance(argumentos, dict):
             return None
+        if self.exportacion is not None:
+            if self.disciplina != "revit" or servidor != "revit-mcp" or herramienta not in REVIT_EXPORTACION:
+                return None
+            if herramienta == "batch_export":
+                if set(argumentos) - {"format", "exportPath", "sheetIds"}:
+                    return None
+                formato = argumentos.get("format")
+                if formato not in ("IFC", "PDF"):
+                    return None
+                ids = argumentos.get("sheetIds", [])
+                if not isinstance(ids, list) or any(type(id_) is not int or id_ <= 0 for id_ in ids):
+                    return None
+                if formato == "IFC" and ids:
+                    return None
+                try:
+                    destino = dentro(self.exportacion, argumentos.get("exportPath"), existe=True)
+                except (OSError, RuntimeError, ValueError):
+                    return None
+                if destino != self.exportacion / formato.lower() or not destino.is_dir():
+                    return None
+            return {"herramienta": herramienta, "objetivo": str(self.raiz), "argumentos": argumentos}, False
         if self.disciplina == "revit" and servidor == "revit-mcp":
             if herramienta in REVIT_LECTURA | REVIT_EDICION:
                 return {"herramienta": herramienta, "objetivo": str(self.raiz), "argumentos": argumentos}, (
@@ -131,8 +156,8 @@ def instalar_hook(casa):
     return ruta
 
 
-def politica_hook(evento, raiz, disciplina):
-    politica = Politica(raiz, disciplina)
+def politica_hook(evento, raiz, disciplina, exportacion=None):
+    politica = Politica(raiz, disciplina, exportacion=exportacion)
     cwd = str(dentro(politica.raiz, evento.get("cwd"), existe=True))
     nombre = evento.get("tool_name")
     datos = evento.get("tool_input")
@@ -165,7 +190,8 @@ def politica_hook(evento, raiz, disciplina):
 def _hook():
     try:
         entrada = json.load(sys.stdin)
-        permitido = politica_hook(entrada, os.environ["GSP_RAIZ_SESION"], os.environ["GSP_DISCIPLINA"])
+        permitido = politica_hook(entrada, os.environ["GSP_RAIZ_SESION"], os.environ["GSP_DISCIPLINA"],
+                                  os.environ.get("GSP_EXPORTACION_RVT"))
     except (AttributeError, KeyError, OSError, RuntimeError, TypeError, ValueError):
         permitido = False
     if not permitido:

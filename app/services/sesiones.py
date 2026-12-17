@@ -1,6 +1,7 @@
 """Estado del trabajo y aprobaciones de una sola decisión, ligado al dueño del dispositivo."""
 import json
 import logging
+from pathlib import Path
 
 from fastapi import HTTPException
 from fpdf.errors import FPDFException
@@ -9,11 +10,12 @@ from psycopg.types.json import Jsonb
 from app import conector_hub, conector_protocolo as protocolo
 from app.db import pool
 from app.permisos import obtener_proyecto, puede_lanzar_sesion
-from app.services import auditoria, cierre_sesion, notificaciones
+from app.services import almacen, auditoria, cierre_sesion, notificaciones, texto
 
 ACTIVAS = ("pendiente", "en_curso", "esperando_aprobacion")
 _LIMITE_EVENTO = 16 * 1024
 _LOTE_EVENTOS = 100
+PEDIDO_EXPORTAR_RVT = "Aplicá la skill revit-exportar-vista a la copia descargada. Exportá el modelo a IFC y sus láminas a PDF."
 log = logging.getLogger(__name__)
 
 
@@ -78,7 +80,7 @@ def archivo_del_proyecto(db, proyecto, archivo_id):
     return archivo
 
 
-def crear(db, usuario, proyecto, dispositivo_id, disciplina, pedido, archivo, request):
+def crear(db, usuario, proyecto, dispositivo_id, disciplina, pedido, archivo, request, *, version_rvt_id=None):
     conexion = conector_hub.para_sesion(dispositivo_id, usuario["empresa_id"], usuario["id"], disciplina)
     if conexion is None or not db.execute(
         """SELECT 1 FROM dispositivos WHERE (empresa_id,usuario_id,id)=(%s,%s,%s)
@@ -88,13 +90,16 @@ def crear(db, usuario, proyecto, dispositivo_id, disciplina, pedido, archivo, re
         raise HTTPException(409, "Elegí una PC propia conectada y compatible con la disciplina.")
     fila = db.execute(
         """INSERT INTO sesiones_trabajo
-             (empresa_id,proyecto_id,usuario_id,dispositivo_id,disciplina,pedido,archivo_id)
-           VALUES (%s,%s,%s,%s,%s,%s,%s) RETURNING *""",
+             (empresa_id,proyecto_id,usuario_id,dispositivo_id,disciplina,pedido,archivo_id,version_rvt_id)
+           VALUES (%s,%s,%s,%s,%s,%s,%s,%s) RETURNING *""",
         (usuario["empresa_id"], proyecto["id"], usuario["id"], dispositivo_id, disciplina, pedido,
-         archivo["id"] if archivo else None),
+         archivo["id"] if archivo else None, version_rvt_id),
     ).fetchone()
+    detalle = {"dispositivo_id": dispositivo_id}
+    if version_rvt_id is not None:
+        detalle["version_rvt_id"] = version_rvt_id
     auditoria.registrar(db, usuario, "sesion.lanzada", proyecto_id=proyecto["id"], objeto="sesion",
-                        objeto_id=fila["id"], detalle={"dispositivo_id": dispositivo_id}, request=request)
+                        objeto_id=fila["id"], detalle=detalle, request=request)
     return fila, conexion
 
 
@@ -245,6 +250,43 @@ def interrumpir(db, usuario, sesion, request):
                         objeto_id=sesion["id"], request=request)
 
 
+def _publicar_exportacion_rvt(db, sesion, informe):
+    rutas = {salida["ruta"].replace("\\", "/") for salida in informe["archivos_salida"]}
+    salidas = [salida for salida in cierre_sesion._salidas(db, sesion) if salida["ruta"] in rutas]
+    modelos = [s for s in salidas if s["extension"] == "ifc" and s["ruta"].startswith("exportacion/ifc/")]
+    if len(modelos) != 1:
+        raise ValueError("La sesión tiene que entregar un IFC.")
+    modelo, = modelos
+    with almacen.ruta(modelo["sha256"]).open("rb") as fuente:
+        if fuente.read(13) != b"ISO-10303-21;":
+            raise ValueError("La salida IFC no tiene la firma esperada.")
+    empresa, proyecto, archivo_id, version_id = (
+        sesion["empresa_id"], sesion["proyecto_id"], sesion["archivo_id"], sesion["version_rvt_id"],
+    )
+    pdfs = [s for s in salidas if s["extension"] == "pdf" and s["ruta"].startswith("exportacion/pdf/")]
+    for pdf in pdfs:
+        if not texto.es_pdf(almacen.ruta(pdf["sha256"])):
+            raise ValueError("La sesión entregó un PDF inválido.")
+        titulo = Path(pdf["nombre"]).stem
+        numero, separador, nombre = titulo.partition(" - ")
+        db.execute(
+            """INSERT INTO laminas_modelo (empresa_id, proyecto_id, modelo_id, version_modelo_id, pdf_id, numero, nombre)
+               VALUES (%s,%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING""",
+            (empresa, proyecto, archivo_id, version_id, pdf["archivo_id"], numero.strip()[:40] or "Lámina",
+             (nombre.strip() if separador and nombre.strip() else titulo)[:160]),
+        )
+    exportado = {"sha256": modelo["sha256"], "archivo_id": modelo["archivo_id"], "version_id": modelo["version_id"]}
+    db.execute(
+        """UPDATE versiones_archivo SET derivados = derivados || jsonb_build_object('ifc_exportado', %s::jsonb)
+           WHERE (empresa_id, archivo_id, id) = (%s, %s, %s)""",
+        (Jsonb(exportado), empresa, archivo_id, version_id),
+    )
+    auditoria.registrar(db, {"empresa_id": empresa, "id": sesion["usuario_id"]}, "archivo.vista_rvt_generada",
+                        proyecto_id=proyecto, objeto="archivo", objeto_id=archivo_id,
+                        detalle={"sesion_id": sesion["id"], "version_rvt_id": version_id,
+                                 "laminas": [pdf["archivo_id"] for pdf in pdfs]})
+
+
 def finalizar(db, sesion, mensaje):
     estado, error = mensaje.estado, mensaje.error
     if estado == "terminada":
@@ -252,6 +294,8 @@ def finalizar(db, sesion, mensaje):
         if error is None:
             try:
                 with db.transaction():
+                    if sesion.get("version_rvt_id") is not None:
+                        _publicar_exportacion_rvt(db, sesion, mensaje.informe)
                     cierre_sesion.publicar(db, sesion, mensaje.informe)
             except (FPDFException, HTTPException, OSError, ValueError) as exc:
                 log.warning("No se archivó el cierre de la sesión %s (%s)", sesion["id"], type(exc).__name__)

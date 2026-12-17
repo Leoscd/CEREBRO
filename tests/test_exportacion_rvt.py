@@ -2,6 +2,8 @@ import asyncio
 import json
 from hashlib import sha256
 
+import pytest
+
 from tests.conftest import csrf_de
 from tests.test_cierre_sesion import INFORME, terminar
 from tests.test_conector_canal import conectados, esperar, pc_falsa as pc_falsa
@@ -92,3 +94,24 @@ def test_documento_activo_se_coteja_por_ruta_completa(tmp_path):
 
     assert asyncio.run(verificar(copia))
     assert not asyncio.run(verificar(otra))
+
+
+def test_exportacion_reune_las_salidas_y_detecta_una_copia_modificada(tmp_path):
+    from conector.conector_gsp.codex_app_server import ErrorRPC
+    from conector.conector_gsp.sesion import _salidas_rvt
+
+    copia = tmp_path / "modelo-origen.rvt"
+    copia.write_bytes(b"copia")
+    esperado = sha256(b"copia").hexdigest()
+    salida = tmp_path / "exportacion"
+    (salida / "ifc").mkdir(parents=True)
+    (salida / "pdf").mkdir()
+    (salida / "ifc/Modelo.ifc").write_bytes(b"IFC")
+    (salida / "pdf/Plano.pdf").write_bytes(b"PDF")
+    (salida / "pdf/otro.rvt").touch()
+    assert [archivo["ruta"] for archivo in _salidas_rvt(tmp_path, salida, copia, esperado)] == [
+        "exportacion/ifc/Modelo.ifc", "exportacion/pdf/Plano.pdf",
+    ]
+    copia.write_bytes(b"copia editada")
+    with pytest.raises(ErrorRPC, match="copia RVT cambió"):
+        _salidas_rvt(tmp_path, salida, copia, esperado)

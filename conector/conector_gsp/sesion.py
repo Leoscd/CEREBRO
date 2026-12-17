@@ -7,7 +7,7 @@ import shutil
 import sys
 import tomllib
 from dataclasses import dataclass, field
-from hashlib import sha256
+from hashlib import file_digest, sha256
 from pathlib import Path
 from time import monotonic
 from urllib.request import Request, build_opener
@@ -139,6 +139,24 @@ async def _copia_revit_activa(pedir, hilo, copia):
         return _ruta_activa(respuesta) == copia
     except (AttributeError, ErrorRPC, KeyError, OSError, RuntimeError, TypeError, ValueError):
         return False
+
+
+def _salidas_rvt(carpeta, exportacion, copia, esperado):
+    with copia.open("rb") as archivo:
+        if file_digest(archivo, "sha256").hexdigest() != esperado:
+            raise ErrorRPC("La copia RVT cambió durante la exportación.")
+    salidas = []
+    for formato in ("ifc", "pdf"):
+        directorio = exportacion / formato
+        if directorio.resolve(strict=True) != directorio:
+            raise ErrorRPC("La carpeta de exportación fue redirigida.")
+        generados = sorted(ruta for ruta in directorio.iterdir()
+                           if ruta.suffix.casefold() == "." + formato and not ruta.is_symlink() and ruta.is_file())
+        if formato == "ifc" and len(generados) != 1:
+            raise ErrorRPC("La exportación tiene que generar un archivo IFC.")
+        salidas.extend({"ruta": ruta.relative_to(carpeta).as_posix(), "tipo": formato, "descripcion": ruta.stem}
+                       for ruta in generados)
+    return salidas
 
 
 def _evento(id_, hilo, turno, clase, datos):
@@ -379,10 +397,13 @@ class Orquestador:
             informe = json.loads(texto)
             if not conforme(informe, esquema):
                 raise ErrorRPC("El informe de salida no cumple el esquema.")
+            if exportacion:
+                informe["archivos_salida"] = await asyncio.to_thread(
+                    _salidas_rvt, carpeta, exportacion, copia, mensaje["sha256_rvt"],
+                )
             validas, omitidas = archivos.salidas(raiz_trabajo, informe["archivos_salida"])
             for ruta, archivo in validas:
-                if exportacion and (archivo.suffix.casefold() not in (".ifc", ".pdf") or
-                                    archivo.parent != exportacion / archivo.suffix.casefold()[1:]):
+                if exportacion and archivo.parent != exportacion / archivo.suffix.casefold()[1:]:
                     omitidas.append(ruta)
                     continue
                 id_archivo = seleccionado.get("id") if not exportacion and archivo.name == seleccionado.get("nombre") else None

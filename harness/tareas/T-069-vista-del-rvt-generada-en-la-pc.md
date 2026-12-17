@@ -48,4 +48,8 @@ en PDF, y el visor muestra el modelo y sus láminas sin exportar a mano.
 
 - 2026-12-16. El conector falso descargó la versión fijada y comprobó la huella, cerró con un IFC y dos láminas y confirmó que subir otra versión vuelve a ofrecer la exportación. Pasaron las pruebas focalizadas de conector y política. La prueba real usa una copia de `Snowdon Towers Sample Structural.rvt` incluida en Revit 2026. La muestra instalada y la copia de subida dieron SHA-256 `457dc470a13b65b655c7c2ae308a8eff6e8403c779200ac49ac3c79b83306d4f` antes del ensayo. Se levantó el gestor local aislado y se vinculó el conector de prueba.
 
+- 2026-12-16. Leo autorizó confiar en el hook de exportación dentro del perfil aislado de T-069.
+
+  > Sí, confiá en el hook de GSP para T‑069
+
 ## Dictamen del auditor

@@ -46,6 +46,6 @@ Se sube el **DWG tal cual** y el gestor lo convierte por detrás a DXF para most
 
 - 2026-12-17. Compilé en Ubuntu (WSL) el tarball oficial de GNU LibreDWG 0.15 con SHA-256 `0be320387464f1ef272cd0fdfe89ef3cebe2f9e01de53371a98e4baf6e7784ac`. Usé pkg-config temporal para configurar la compilación. La imagen compila ambos programas y conserva dwg2dxf. Probé que el filtro seccomp deniega la creación de sockets y que el conversor rechaza un archivo roto.
 
-- 2026-12-17. Generé un DWG R2000 propio de 3,85 × 2 m con dxf2dwg. Probé la subida con el gestor en Windows y el ejecutable en WSL. Se guardaron DXF y SVG, la búsqueda encontró «MUROS» y «turquesina» y otra empresa obtuvo 404. La prueba de pytest sustituye el proceso externo para correr también sin LibreDWG. El build de Docker prueba la ida y vuelta real y verifica capa y texto. El worker pasa al conversor la carpeta temporal para eliminarla aun si se agota el plazo de T-043.
+- 2026-12-17. Generé un DWG R2000 propio de 3,85 × 2 m con dxf2dwg. Probé la subida con el gestor en Windows y el ejecutable en WSL. Se guardaron DXF y SVG, la búsqueda encontró «MUROS» y «turquesina» y otra empresa obtuvo 404. La prueba de pytest sustituye el proceso externo para correr también sin LibreDWG. El build de Docker prueba la ida y vuelta real y verifica capa y texto. El conversor reserva un DXF temporal por ejecución. Se elimina al fallar la conversión o al finalizar la lectura en el worker.
 
 ## Dictamen del auditor

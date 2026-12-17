@@ -158,12 +158,14 @@ def procesar_dxf(db, empresa_id, payload, *, convertir=False):
         origen = almacen.ruta(archivo["sha256"])
         derivados = {}
         if convertir:
-            with TemporaryDirectory(prefix="gsp-dwg-") as carpeta:
-                ruta = dwg.a_dxf(origen, carpeta=Path(carpeta))
+            ruta = dwg.a_dxf(origen)
+            try:
                 capas, entradas, dibujo = _trabajo_pesado(_extraer_dxf, ruta)
                 with ruta.open("rb") as plano:
                     sha, tamano = almacen.guardar(plano)
                 derivados["dxf"] = {"sha256": sha, "tamano": tamano}
+            finally:
+                ruta.unlink(missing_ok=True)
         else:
             capas, entradas, dibujo = _trabajo_pesado(_extraer_dxf, origen)
     except dwg.SinConversor as error:

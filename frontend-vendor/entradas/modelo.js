@@ -1,7 +1,7 @@
-import { Clipper, Components, FragmentsManager, Hider, IfcLoader, OrthoPerspectiveCamera, Raycasters,
-  SimpleScene, Worlds } from "@thatopen/components";
-import { AreaMeasurement, Highlighter, LengthMeasurement, Line, RendererWith2D } from "@thatopen/components-front";
-import { Color, Vector2, Vector3 } from "three";
+import { Classifier, Clipper, Components, FragmentsManager, Hider, IfcLoader, OrthoPerspectiveCamera, Raycasters,
+  SimpleScene, Views, Worlds } from "@thatopen/components";
+import { AreaMeasurement, ClipStyler, Highlighter, LengthMeasurement, Line, RendererWith2D } from "@thatopen/components-front";
+import { Color, DoubleSide, MeshBasicMaterial, Vector2, Vector3 } from "three";
 
 const etiquetas = {
   Length: "Longitud", Width: "Ancho", Height: "Altura", Thickness: "Espesor",
@@ -127,6 +127,9 @@ export async function abrirIfc(contenedor) {
   const mundo = componentes.get(Worlds).create();
   mundo.scene = new SimpleScene(componentes);
   mundo.renderer = new RendererWith2D(componentes, lienzo);
+  // El renderer agrega position: relative. El lienzo usa la altura de su marco aun después de ocultarlo.
+  lienzo.style.removeProperty("position");
+  mundo.renderer.updateFragmentsOnResize = true;
   mundo.camera = new OrthoPerspectiveCamera(componentes);
   mundo.scene.setup();
   const cambiarFondo = () => { mundo.scene.three.background = new Color(getComputedStyle(superficie).backgroundColor); };
@@ -186,18 +189,6 @@ export async function abrirIfc(contenedor) {
   for (const dato of pisos) piso.add(new Option(dato.nombre, dato.id));
   piso.disabled = pisos.length === 0;
   const aislar = componentes.get(Hider);
-  piso.onchange = async () => {
-    piso.disabled = true;
-    try {
-      await seleccionar.clear("select");
-      const elegido = pisos.find(dato => dato.id === Number(piso.value));
-      if (piso.value && elegido) await aislar.isolate({ [modelo.modelId]: new Set(elegido.ids) });
-      else await aislar.set(true);
-      await fragmentos.core.update(true);
-    } finally {
-      piso.disabled = false;
-    }
-  };
 
   const cortar = componentes.get(Clipper);
   cortar.setup({ color: color("--bad"), opacity: .2 });
@@ -216,6 +207,90 @@ export async function abrirIfc(contenedor) {
     if (plano) { plano.enabled = true; plano.visible = true; }
     void fragmentos.core.update(true);
   };
+
+  const vistas = componentes.get(Views);
+  const estiloPlanta = componentes.get(ClipStyler);
+  const grupos = componentes.get(Classifier);
+  const relleno = new MeshBasicMaterial({ color: color("--text"), side: DoubleSide });
+  estiloPlanta.styles.set("Planta", { fillsMaterial: relleno });
+  superficie.addEventListener("tema", () => {
+    relleno.color.copy(color("--text"));
+    estiloPlanta.updateStyle("Planta");
+  });
+  for (const dato of pisos) grupos.addGroupItems("Pisos", String(dato.id), { [modelo.modelId]: new Set(dato.ids) });
+  const altura = obtener("altura-planta");
+  const [, alturaModelo] = await modelo.getCoordinates();
+  let planta;
+  let enPlano = false;
+
+  function cerrarPlanta() {
+    if (!planta) return;
+    vistas.close(planta.id);
+    vistas.list.delete(planta.id);
+    planta = undefined;
+  }
+
+  async function aplicarPiso() {
+    piso.disabled = true;
+    altura.disabled = true;
+    try {
+      await seleccionar.clear("select");
+      primerPunto = undefined;
+      for (const herramienta of Object.values(herramientas)) herramienta.list.clear();
+      const elegido = piso.value ? pisos.find(dato => dato.id === Number(piso.value)) : undefined;
+      const ids = elegido ? { [modelo.modelId]: new Set(elegido.ids) } : undefined;
+      if (ids) await aislar.isolate(ids);
+      else await aislar.set(true);
+      cerrarPlanta();
+      if (enPlano && elegido?.ids.length) {
+        const caja = await modelo.getMergedBox(elegido.ids);
+        if (!caja.isEmpty()) {
+          const base = Number.isFinite(elegido.elevacion) ? elegido.elevacion + (alturaModelo ?? 0) : caja.min.y;
+          const corteSobrePiso = altura.validity.valid && Number.isFinite(altura.valueAsNumber) ? altura.valueAsNumber : 1.2;
+          const centro = caja.getCenter(new Vector3());
+          const cota = base + corteSobrePiso;
+          planta = vistas.create(new Vector3(0, -1, 0), centro.clone().setY(cota), { world: mundo });
+          planta.range = Math.max(.2, cota - caja.min.y + .1);
+          const seccion = estiloPlanta.createFromView(planta, { world: mundo,
+            items: { Elementos: { style: "Planta", data: { Pisos: [String(elegido.id)] } } },
+          });
+          vistas.open(planta.id);
+          await planta.camera.controls.setLookAt(centro.x, cota + 10, centro.z, centro.x, cota, centro.z, false);
+          await planta.camera.fitToItems(ids);
+          await seccion.update();
+        }
+      }
+      await fragmentos.core.update(true);
+    } finally {
+      piso.disabled = pisos.length === 0;
+      altura.disabled = false;
+    }
+  }
+
+  piso.onchange = aplicarPiso;
+  altura.onchange = aplicarPiso;
+
+  async function mostrarPlantas(activo) {
+    if (activo === enPlano || !pisos.length) return;
+    enPlano = activo;
+    piso.options[0].hidden = activo;
+    piso.options[0].disabled = activo;
+    obtener("marca-modo-modelo").textContent = activo ? "Planta" : "3D";
+    obtener("control-corte-modelo").hidden = activo;
+    obtener("control-altura-planta").hidden = !activo;
+    lienzo.setAttribute("aria-label", activo ? "Planta del modelo IFC" : "Vista 3D del modelo IFC");
+    medir.querySelector('option[value="area"]').disabled = activo;
+    if (activo && medir.value === "area") {
+      medir.value = "";
+      medir.onchange();
+    }
+    if (activo) {
+      if (!piso.value) piso.value = String(pisos[0].id);
+      corte.value = "";
+      corte.onchange();
+    }
+    await aplicarPiso();
+  }
 
   const herramientas = { distancia: componentes.get(LengthMeasurement), area: componentes.get(AreaMeasurement) };
   for (const herramienta of Object.values(herramientas)) herramienta.world = mundo;
@@ -250,9 +325,18 @@ export async function abrirIfc(contenedor) {
     const posicion = new Vector2((cursor.x - left) / width * 2 - 1, 1 - (cursor.y - top) / height * 2);
     buscando = true;
     try {
-      const impacto = await rayos.castRay({ position: posicion });
-      if (!impacto?.point || medir.value !== "distancia") return;
-      const punto = impacto.point.clone();
+      let punto;
+      if (planta) {
+        rayos.three.setFromCamera(posicion, mundo.camera.three);
+        // Los puntos del plano comparten cota. El pequeño desplazamiento evita recortar la cota dibujada.
+        const superficieMedicion = planta.plane.clone();
+        superficieMedicion.constant -= .015;
+        punto = rayos.three.ray.intersectPlane(superficieMedicion, new Vector3());
+      } else {
+        const impacto = await rayos.castRay({ position: posicion });
+        punto = impacto?.point.clone();
+      }
+      if (!punto || medir.value !== "distancia") return;
       if (!primerPunto) {
         primerPunto = punto;
         ayuda.textContent = "Marcá el segundo punto";
@@ -266,5 +350,5 @@ export async function abrirIfc(contenedor) {
     }
   });
   estado.hidden = true;
-  return { componentes, mundo, fragmentos, modelo, pisos };
+  return { pisos, mostrarPlantas };
 }

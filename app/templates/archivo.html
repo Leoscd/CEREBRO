@@ -1,13 +1,35 @@
 {% extends "base.html" %}
 {% block title %}{{ archivo.nombre }} · {{ marca }}{% endblock %}
 {% set interno = user.rol_empresa != "cliente" %}
+{% macro visor_pdf(contenido) %}
+<div id="visor-pdf" data-contenido="{{ contenido }}" data-biblioteca="/static/vendor/pdfjs/pdf.mjs">
+  <div class="herramientas-visor">
+    <button type="button" class="btn ghost small" id="pagina-anterior" disabled>Anterior</button>
+    <label>Página <input type="number" id="numero-pagina" min="1" value="1" disabled></label>
+    <span id="total-paginas"></span>
+    <button type="button" class="btn ghost small" id="pagina-siguiente" disabled>Siguiente</button>
+    <button type="button" class="btn ghost small" id="alejar" aria-label="Alejar" disabled>−</button>
+    <button type="button" class="btn ghost small" id="acercar" aria-label="Acercar" disabled>+</button>
+  </div>
+  <p id="estado-pdf" class="muted" role="status">Cargando el PDF…</p>
+  <div class="superficie-visor superficie-pdf" id="pagina-pdf"></div>
+</div>
+{% endmacro %}
 {% block content %}
+{% set es_ifc = tipo == 'modelo3d' and archivo.extension == 'ifc' %}
+{% set modo_laminas = laminas or puede_asociar %}
 {% set modo = "Modelo" if tipo == "modelo3d" else "Plano" if archivo.extension == "dxf" else "PDF" if tipo == "pdf" else "Imagen" if tipo == "imagen" else "Documento" %}
 <header class="cabecera-archivo">
   <a href="/proyecto/{{ archivo.codigo_proyecto }}#archivos">{{ archivo.codigo_proyecto }} · {{ proyecto.nombre }} ›</a>
   <h1 title="{{ archivo.nombre }}">{{ archivo.nombre }}</h1>
   <span id="version-actual" data-numero="{{ version.numero if version else '' }}">{% if version %}v{{ version.numero }} · actual{% endif %}</span>
-  <span id="modo-archivo">{{ modo }}</span>
+  {% if es_ifc or modo_laminas %}
+  <div id="modo-archivo"><select id="selector-modos" aria-label="Modo del visor">
+    {% if es_ifc %}<option value="modelo">Modelo</option><option value="plano" disabled>Plano</option>
+    {% else %}<option value="documento">{{ modo }}</option>{% endif %}
+    {% if modo_laminas %}<option value="laminas">Láminas</option>{% endif %}
+  </select></div>
+  {% else %}<span id="modo-archivo">{{ modo }}</span>{% endif %}
   <button type="button" id="tema-archivo">Claro</button>
   <button type="button" id="plegar" aria-controls="panel-archivo" aria-expanded="true">Ocultar panel</button>
 </header>
@@ -17,18 +39,7 @@
       <div id="visor-onlyoffice"></div>
       <script type="application/json" id="config-onlyoffice">{{ editor | tojson }}</script>
     {% elif tipo == 'pdf' %}
-      <div id="visor-pdf" data-contenido="/archivos/{{ archivo.id }}/{{ 'vista.pdf' if version.derivados.pdf else 'contenido' }}" data-biblioteca="/static/vendor/pdfjs/pdf.mjs">
-        <div class="herramientas-visor">
-          <button type="button" class="btn ghost small" id="pagina-anterior" disabled>Anterior</button>
-          <label>Página <input type="number" id="numero-pagina" min="1" value="1" disabled></label>
-          <span id="total-paginas"></span>
-          <button type="button" class="btn ghost small" id="pagina-siguiente" disabled>Siguiente</button>
-          <button type="button" class="btn ghost small" id="alejar" aria-label="Alejar" disabled>−</button>
-          <button type="button" class="btn ghost small" id="acercar" aria-label="Acercar" disabled>+</button>
-        </div>
-        <p id="estado-pdf" class="muted" role="status">Cargando el PDF…</p>
-        <div class="superficie-visor superficie-pdf" id="pagina-pdf"></div>
-      </div>
+      {{ visor_pdf('/archivos/' ~ archivo.id ~ ('/vista.pdf' if version.derivados.pdf else '/contenido')) }}
     {% elif tipo == 'imagen' %}
       <div class="herramientas-visor">
         <button type="button" class="btn ghost small" id="alejar" aria-label="Alejar" disabled>−</button>
@@ -45,21 +56,24 @@
       {% endfor %}</ul></details>
       {% endif %}
     {% elif tipo == 'modelo3d' %}
-      {% set es_ifc = archivo.extension == 'ifc' %}
       <div id="visor-modelo3d" data-contenido="/archivos/{{ archivo.id }}/contenido" data-nombre="{{ archivo.nombre }}"
         {% if es_ifc %}data-biblioteca="/static/bundles/modelo/modelo.js?v={{ static_version }}"
         {% if version.derivados.frag %}data-frag="/archivos/{{ archivo.id }}/vista.frag"{% endif %}{% endif %}>
         <div class="herramientas-visor">
-          <span class="activo-3d">3D</span>
+          <span class="activo-3d" id="marca-modo-modelo">3D</span>
           <button type="button" class="btn ghost small" id="encuadrar-modelo" disabled>Encuadrar</button>
           {% if es_ifc %}
-          <label>Corte <select id="corte-modelo" disabled>
+          <span id="control-corte-modelo"><label>Corte <select id="corte-modelo" disabled>
             <option value="">Sin corte</option><option value="horizontal">Horizontal</option><option value="vertical">Vertical</option>
-          </select></label>
+          </select></label></span>
           <label>Piso <select id="piso-modelo" disabled><option value="">Todos</option></select></label>
           <label>Medir <select id="medir-modelo" disabled>
             <option value="">Desactivado</option><option value="distancia">Distancia</option><option value="area">Área de una cara</option>
           </select></label>
+          <span id="control-altura-planta" hidden><label>Altura de corte (m)
+            <input type="number" id="altura-planta" value="1.2" min="0" max="30" step="0.05">
+          </label></span>
+          <button type="button" class="btn small" id="ir-plantas" disabled>Planos y láminas</button>
           {% else %}<span class="muted">Arrastrá para orbitar. Usá la rueda o dos dedos para acercar.</span>
           {% endif %}
         </div>
@@ -78,7 +92,7 @@
     {% endif %}
     {% if version and version.derivados.get('meta', {}).get('ifc') %}
       {% set modelo = version.derivados.meta.ifc %}
-      <details class="datos-modelo"><summary>{{ modelo.proyecto }} · Cantidades por piso</summary>
+      <details class="datos-modelo" id="resumen-modelo"><summary>{{ modelo.proyecto }} · Cantidades por piso</summary>
       <p>{{ modelo.esquema }}{% if modelo.edificios %} · {{ modelo.edificios|join(', ') }}{% endif %}</p>
       <table class="tabla">
         <caption>Elementos y cantidades por piso</caption>
@@ -99,12 +113,48 @@
     {% elif tipo == 'modelo3d' and version.derivados.vista_ifc == 'error' %}
       <p class="muted">El resumen IFC no está disponible.</p>
     {% elif not tipo %}
+      <div id="archivo-sin-vista" class="card">
       {% if version and (version.derivados.vista == 'pendiente' or version.derivados.vista_ifc == 'pendiente') %}
       <p class="muted">Preparando la vista previa…</p>
       {% elif version and (version.derivados.vista in ('error', 'sin_conversor') or version.derivados.vista_ifc == 'error') %}
       <p class="muted">La vista previa no está disponible. Descargá el archivo.</p>
       {% else %}<p class="muted">Sin vista previa todavía</p>{% endif %}
       {% if version %}<a class="btn" href="/archivos/{{ archivo.id }}/descargar">Descargar</a>{% endif %}
+      </div>
+    {% endif %}
+    {% if modo_laminas %}
+      <section id="zona-laminas" aria-label="Láminas del modelo" hidden>
+        <div class="vista-archivo">
+          <div id="visor-lamina"></div>
+          <span></span>
+          <aside class="card" aria-label="Lista de láminas">
+            <h2>Láminas</h2>
+            {% if laminas %}
+            <ul class="class-list">
+              {% for lamina in laminas %}
+              <li><button type="button" class="btn" data-pdf="/archivos/{{ lamina.pdf_id }}/contenido"
+                aria-pressed="false">{{ lamina.numero }} · {{ lamina.nombre }}</button></li>
+              {% endfor %}
+            </ul>
+            {% else %}<p class="muted">Todavía no hay láminas asociadas.</p>{% endif %}
+            {% if puede_asociar and pdfs_laminas %}
+            <details>
+              <summary>Asociar PDF</summary>
+              <form method="post" action="/archivos/{{ archivo.id }}/laminas" class="stack">
+                <input type="hidden" name="csrf" value="{{ csrf_token(user.id) }}">
+                <label>Archivo PDF <select name="pdf_id" required>
+                  {% for pdf in pdfs_laminas %}<option value="{{ pdf.id }}">{{ pdf.nombre }}</option>{% endfor %}
+                </select></label>
+                <label>Número <input name="numero" maxlength="40" required></label>
+                <label>Nombre <input name="nombre" maxlength="160" required></label>
+                <button type="submit" class="btn">Asociar lámina</button>
+              </form>
+            </details>
+            {% endif %}
+          </aside>
+        </div>
+        <template id="plantilla-lamina">{{ visor_pdf('') }}</template>
+      </section>
     {% endif %}
   </section>
   <div id="divisor-visor" class="divisor-visor" role="separator" aria-label="Ancho del visor"

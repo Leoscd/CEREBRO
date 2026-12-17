@@ -27,6 +27,7 @@ from app.services import almacen, auditoria, gotenberg, jobs, onlyoffice, texto
 from app.templates import templates
 
 router = APIRouter()
+_EXTENSIONES_MODELO = {"ifc", "rvt"}
 
 
 def contexto_ficha(db: Connection, user: dict, proyecto: dict) -> dict:
@@ -84,6 +85,35 @@ def _mime_archivo(archivo: UploadFile) -> str:
     if re.fullmatch(r"[a-z0-9!#$&^_.+-]+/[a-z0-9!#$&^_.+-]+", declarada):
         return declarada
     return "application/octet-stream"
+
+
+def _ordenar_lamina(lamina):
+    segmentos = re.split(r"([0-9]+)", lamina["numero"].casefold())
+    return ([int(valor) if indice % 2 else valor for indice, valor in enumerate(segmentos)],
+            lamina["nombre"].casefold(), lamina["pdf_id"])
+
+
+def _laminas_del_modelo(db, user, archivo):
+    condicion, params = archivos_visibles_sql(user, alias="pdf")
+    filas = db.execute(
+        f"""SELECT l.pdf_id, l.numero, l.nombre
+              FROM laminas_modelo l
+              JOIN archivos pdf ON (pdf.empresa_id, pdf.proyecto_id, pdf.id) = (l.empresa_id, l.proyecto_id, l.pdf_id)
+             WHERE l.empresa_id = %s AND l.proyecto_id = %s AND l.modelo_id = %s AND l.version_modelo_id = %s
+               AND pdf.version_actual_id IS NOT NULL AND {condicion}""",
+        [user["empresa_id"], archivo["proyecto_id"], archivo["id"], archivo["version_actual_id"], *params],
+    ).fetchall()
+    return sorted(filas, key=_ordenar_lamina)
+
+
+def _pdfs_del_proyecto(db, user, proyecto_id):
+    condicion, params = archivos_visibles_sql(user)
+    return db.execute(
+        f"""SELECT a.id, a.nombre FROM archivos a
+             WHERE a.proyecto_id = %s AND a.extension = 'pdf' AND a.version_actual_id IS NOT NULL
+               AND {condicion} ORDER BY lower(a.nombre), a.id""",
+        [proyecto_id, *params],
+    ).fetchall()
 
 
 def _crear_version(db: Connection, user: dict, archivo_id: int, numero: int, subida: UploadFile) -> int:
@@ -204,13 +234,18 @@ def pagina_archivo(archivo_id: int, request: Request, user=Depends(require_user)
     if version and version["derivados"].get("meta", {}).get("ifc"):
         from app.services.ifc import TIPOS
         nombres_ifc = {clase: plural for clase, (_, plural) in TIPOS.items()}
+    tiene_modelo = bool(version and archivo["extension"] in _EXTENSIONES_MODELO)
+    puede_asociar = tiene_modelo and puede_escribir_en_proyecto(user, proyecto)
     return templates.TemplateResponse(
         request, "archivo.html",
         {"user": user, "archivo": archivo, "carpeta": carpeta, "version": version, "historial": historial,
          "proyecto": proyecto, "habilitada": habilitada, "activa": activa,
          "ruta_sesion": sesiones.ruta_sesion(proyecto["codigo"], activa["id"]) if activa else "",
          "equipos": sesiones.equipos(user) if habilitada else [],
-         "tipo": tipo, "editor": editor, "onlyoffice_url": config.ONLYOFFICE_URL, "nombres_ifc": nombres_ifc},
+         "tipo": tipo, "editor": editor, "onlyoffice_url": config.ONLYOFFICE_URL, "nombres_ifc": nombres_ifc,
+         "laminas": _laminas_del_modelo(db, user, archivo) if tiene_modelo else [],
+         "puede_asociar": puede_asociar,
+         "pdfs_laminas": _pdfs_del_proyecto(db, user, archivo["proyecto_id"]) if puede_asociar else []},
     )
 
 
@@ -218,6 +253,49 @@ def pagina_archivo(archivo_id: int, request: Request, user=Depends(require_user)
 def contenido_archivo(archivo_id: int, user=Depends(require_user), db: Connection = Depends(db_dependency)):
     archivo = obtener_archivo(db, user, archivo_id)
     return _respuesta_archivo(archivo, _obtener_version(db, archivo), previsualizar=True)
+
+
+@router.get("/archivos/{archivo_id}/laminas")
+def listar_laminas(archivo_id: int, user=Depends(require_user), db: Connection = Depends(db_dependency)):
+    archivo = obtener_archivo(db, user, archivo_id)
+    if archivo["extension"] not in _EXTENSIONES_MODELO:
+        raise HTTPException(404, "Modelo no encontrado")
+    return {"laminas": _laminas_del_modelo(db, user, archivo)}
+
+
+@router.post("/archivos/{archivo_id}/laminas")
+def asociar_lamina(archivo_id: int, request: Request, pdf_id: int = Form(...),
+                   numero: str = Form(..., max_length=40), nombre: str = Form(..., max_length=160),
+                   user=Depends(check_csrf), db: Connection = Depends(db_dependency)):
+    modelo = obtener_archivo(db, user, archivo_id, bloquear=True)
+    proyecto = obtener_proyecto(db, user, modelo["codigo_proyecto"])
+    exigir(puede_escribir_en_proyecto(user, proyecto))
+    if modelo["extension"] not in _EXTENSIONES_MODELO or modelo["version_actual_id"] is None:
+        raise HTTPException(400, "Elegí un modelo IFC o RVT con una versión vigente")
+    pdf = obtener_archivo(db, user, pdf_id)
+    if pdf["proyecto_id"] != modelo["proyecto_id"]:
+        raise HTTPException(400, "El PDF tiene que pertenecer al proyecto del modelo")
+    version_pdf = _obtener_version(db, pdf)
+    ruta_pdf = almacen.ruta(version_pdf["sha256"]) if version_pdf else None
+    if pdf["extension"] != "pdf" or not ruta_pdf or not ruta_pdf.is_file() or not texto.es_pdf(ruta_pdf):
+        raise HTTPException(400, "Elegí un archivo PDF válido")
+    numero, nombre = numero.strip(), nombre.strip()
+    if not numero or not nombre:
+        raise HTTPException(400, "Ingresá el número y el nombre de lámina")
+    cambio = db.execute(
+        """INSERT INTO laminas_modelo (empresa_id, proyecto_id, modelo_id, version_modelo_id, pdf_id, numero, nombre)
+           VALUES (%s, %s, %s, %s, %s, %s, %s)
+           ON CONFLICT (empresa_id, version_modelo_id, pdf_id) DO UPDATE SET numero=EXCLUDED.numero, nombre=EXCLUDED.nombre
+           WHERE (laminas_modelo.numero, laminas_modelo.nombre) IS DISTINCT FROM (EXCLUDED.numero, EXCLUDED.nombre)
+           RETURNING pdf_id""",
+        (user["empresa_id"], proyecto["id"], archivo_id, modelo["version_actual_id"], pdf_id, numero, nombre),
+    ).fetchone()
+    if cambio:
+        auditoria.registrar(db, user, "archivo.asociar_lamina", proyecto_id=proyecto["id"], objeto="archivo",
+                            objeto_id=archivo_id, detalle={"pdf_id": pdf_id, "version_id": modelo["version_actual_id"],
+                                                          "numero": numero, "nombre": nombre}, request=request)
+    db.commit()
+    return RedirectResponse(f"/archivos/{archivo_id}#laminas", status_code=303)
 
 
 @router.get("/onlyoffice/descarga/{token}")

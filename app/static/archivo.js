@@ -42,20 +42,33 @@ divisor.addEventListener("keydown", (evento) => {
     guardarAncho();
 });
 
-async function iniciarPdf(visor) {
-    const superficie = document.querySelector("#pagina-pdf");
-    const estado = document.querySelector("#estado-pdf");
-    const anterior = document.querySelector("#pagina-anterior");
-    const siguiente = document.querySelector("#pagina-siguiente");
-    const numero = document.querySelector("#numero-pagina");
-    const acercar = document.querySelector("#acercar");
-    const alejar = document.querySelector("#alejar");
-    const desdeFragmento = () => Number(new URLSearchParams(location.hash.slice(1)).get("page")) || 1;
+async function iniciarPdf(visor, { usarFragmento = true } = {}) {
+    const buscar = id => visor.querySelector("#" + id);
+    const superficie = buscar("pagina-pdf");
+    const estado = buscar("estado-pdf");
+    const anterior = buscar("pagina-anterior");
+    const siguiente = buscar("pagina-siguiente");
+    const numero = buscar("numero-pagina");
+    const acercar = buscar("acercar");
+    const alejar = buscar("alejar");
+    const desdeFragmento = () => usarFragmento && Number(new URLSearchParams(location.hash.slice(1)).get("page")) || 1;
     let zoom = 1;
     let pagina = 1;
     let renderActual;
     let solicitud = 0;
     let documento;
+    let carga;
+    let observador;
+    let retirado = false;
+    const cambiarPagina = () => irPagina(desdeFragmento(), false);
+    visor.addEventListener("retirar", () => {
+        retirado = true;
+        solicitud += 1;
+        renderActual?.cancel();
+        observador?.disconnect();
+        window.removeEventListener("hashchange", cambiarPagina);
+        void carga?.destroy().catch(() => {});
+    }, { once: true });
 
     async function dibujar() {
         const turno = ++solicitud;
@@ -93,7 +106,7 @@ async function iniciarPdf(visor) {
         numero.value = pagina;
         anterior.disabled = pagina === 1;
         siguiente.disabled = pagina === documento.numPages;
-        if (actualizarFragmento) history.replaceState(null, "", "#page=" + pagina);
+        if (usarFragmento && actualizarFragmento) history.replaceState(null, "", "#page=" + pagina);
         dibujar();
     }
 
@@ -106,9 +119,10 @@ async function iniciarPdf(visor) {
 
     try {
         const pdfjs = await import(visor.dataset.biblioteca);
+        if (retirado) return;
         const directorio = new URL(".", new URL(visor.dataset.biblioteca, location.origin));
         pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdf.worker.mjs", directorio).href;
-        documento = await pdfjs.getDocument({
+        carga = pdfjs.getDocument({
             url: visor.dataset.contenido,
             cMapUrl: new URL("cmaps/", directorio).href,
             cMapPacked: true,
@@ -116,31 +130,34 @@ async function iniciarPdf(visor) {
             wasmUrl: new URL("wasm/", directorio).href,
             iccUrl: new URL("iccs/", directorio).href,
             isEvalSupported: false,
-        }).promise;
+        });
+        documento = await carga.promise;
     } catch {
-        estado.textContent = "No se pudo abrir el PDF. Podés descargarlo desde el historial.";
+        if (!retirado) estado.textContent = usarFragmento
+            ? "No se pudo abrir el PDF. Podés descargarlo desde el historial."
+            : "No se pudo abrir el PDF de la lámina.";
         return;
     }
+    if (retirado) return;
     numero.max = documento.numPages;
     numero.disabled = false;
     acercar.disabled = false;
     alejar.disabled = false;
-    document.querySelector("#total-paginas").textContent = "de " + documento.numPages;
+    buscar("total-paginas").textContent = "de " + documento.numPages;
     anterior.addEventListener("click", () => irPagina(pagina - 1));
     siguiente.addEventListener("click", () => irPagina(pagina + 1));
     numero.addEventListener("change", () => irPagina(Number(numero.value)));
     acercar.addEventListener("click", () => ajustarZoom(0.25));
     alejar.addEventListener("click", () => ajustarZoom(-0.25));
-    const cambiarPagina = () => irPagina(desdeFragmento(), false);
-    window.addEventListener("hashchange", cambiarPagina);
-    visor.addEventListener("retirar", () => window.removeEventListener("hashchange", cambiarPagina));
+    if (usarFragmento) window.addEventListener("hashchange", cambiarPagina);
     let ultimoAncho = superficie.clientWidth;
-    new ResizeObserver(() => {
+    observador = new ResizeObserver(() => {
         const actual = superficie.clientWidth;
         if (actual === ultimoAncho) return;
         ultimoAncho = actual;
         dibujar();
-    }).observe(superficie);
+    });
+    observador.observe(superficie);
     irPagina(desdeFragmento(), false);
 }
 
@@ -265,12 +282,82 @@ async function iniciarModelo3d(contenedor) {
 async function iniciarIfc(contenedor) {
     try {
         const { abrirIfc } = await import(contenedor.dataset.biblioteca);
-        await abrirIfc(contenedor);
+        return await abrirIfc(contenedor);
     } catch (error) {
         console.error(error);
         const estado = contenedor.querySelector("#estado-modelo");
         estado.textContent = "No se pudo mostrar el IFC. Podés descargar el archivo.";
     }
+}
+
+function iniciarLaminas(zona) {
+    if (!zona) return;
+    const botones = [...zona.querySelectorAll("[data-pdf]")];
+    const destino = zona.querySelector("#visor-lamina");
+    const plantilla = zona.querySelector("#plantilla-lamina");
+    function mostrar(boton) {
+        if (!boton || boton.getAttribute("aria-pressed") === "true") return;
+        for (const opcion of botones) {
+            opcion.setAttribute("aria-pressed", String(opcion === boton));
+            opcion.classList.toggle("activo-3d", opcion === boton);
+        }
+        destino.firstElementChild?.dispatchEvent(new Event("retirar"));
+        const visor = plantilla.content.firstElementChild.cloneNode(true);
+        visor.dataset.contenido = boton.dataset.pdf;
+        destino.replaceChildren(visor);
+        void iniciarPdf(visor, { usarFragmento: false });
+    }
+    for (const boton of botones) boton.onclick = () => mostrar(boton);
+    return () => mostrar(botones[0]);
+}
+
+function iniciarModos(selector, modelo) {
+    const modeloPosicion = document.createComment("Visor de modelo");
+    const laminas = document.querySelector("#zona-laminas");
+    const resumen = document.querySelector("#resumen-modelo");
+    const documento = document.querySelector("#archivo-sin-vista");
+    const primeraLamina = iniciarLaminas(laminas);
+    const opcionPlano = selector.querySelector('option[value="plano"]');
+    const atajo = modelo?.querySelector("#ir-plantas");
+    let carga;
+    let abierto;
+    if (atajo) atajo.onclick = () => {
+        selector.value = opcionPlano.disabled ? "laminas" : "plano";
+        void mostrarModo();
+    };
+
+    async function mostrarModo() {
+        const modo = selector.value;
+        const verLaminas = modo === "laminas";
+        selector.disabled = true;
+        try {
+            if (abierto) await abierto.mostrarPlantas(modo === "plano");
+            if (modelo && verLaminas && modelo.isConnected) modelo.replaceWith(modeloPosicion);
+            if (!verLaminas) modeloPosicion.replaceWith(modelo ?? "");
+            if (resumen) resumen.hidden = modo !== "modelo";
+            if (documento) documento.hidden = verLaminas;
+            if (laminas) laminas.hidden = !verLaminas;
+            if (verLaminas) {
+                history.replaceState(null, "", "#laminas");
+                primeraLamina?.();
+            } else {
+                if (location.hash === "#laminas") history.replaceState(null, "", location.pathname + location.search);
+                if (modelo && !abierto) {
+                    carga ??= iniciarIfc(modelo);
+                    abierto = await carga;
+                    if (opcionPlano) opcionPlano.disabled = !abierto?.pisos.length;
+                    if (atajo) atajo.disabled = opcionPlano.disabled && !laminas;
+                }
+            }
+        } finally {
+            selector.disabled = false;
+        }
+    }
+    selector.onchange = () => void mostrarModo();
+    if (laminas && (location.hash === "#laminas" || (!modelo && laminas.querySelector("[data-pdf]")))) {
+        selector.value = "laminas";
+    }
+    void mostrarModo();
 }
 
 function iniciarVisor() {
@@ -287,7 +374,9 @@ function iniciarVisor() {
     const imagen = document.querySelector("#visor-imagen");
     if (imagen) iniciarImagen(imagen);
     const modelo = document.querySelector("#visor-modelo3d");
-    if (modelo?.dataset.biblioteca) void iniciarIfc(modelo);
+    const modos = document.querySelector("#selector-modos");
+    if (modos) iniciarModos(modos, modelo);
+    else if (modelo?.dataset.biblioteca) void iniciarIfc(modelo);
     else if (modelo) void iniciarModelo3d(modelo);
 }
 iniciarVisor();

@@ -45,14 +45,35 @@
       {% endfor %}</ul></details>
       {% endif %}
     {% elif tipo == 'modelo3d' %}
-      <div id="visor-modelo3d" data-contenido="/archivos/{{ archivo.id }}/contenido" data-nombre="{{ archivo.nombre }}">
+      {% set es_ifc = archivo.extension == 'ifc' %}
+      <div id="visor-modelo3d" data-contenido="/archivos/{{ archivo.id }}/contenido" data-nombre="{{ archivo.nombre }}"
+        {% if es_ifc %}data-biblioteca="/static/bundles/modelo/modelo.js?v={{ static_version }}"
+        {% if version.derivados.frag %}data-frag="/archivos/{{ archivo.id }}/vista.frag"{% endif %}{% endif %}>
         <div class="herramientas-visor">
           <span class="activo-3d">3D</span>
           <button type="button" class="btn ghost small" id="encuadrar-modelo" disabled>Encuadrar</button>
-          <span class="muted">Arrastrá para orbitar. Usá la rueda o dos dedos para acercar.</span>
+          {% if es_ifc %}
+          <label>Corte <select id="corte-modelo" disabled>
+            <option value="">Sin corte</option><option value="horizontal">Horizontal</option><option value="vertical">Vertical</option>
+          </select></label>
+          <label>Piso <select id="piso-modelo" disabled><option value="">Todos</option></select></label>
+          <label>Medir <select id="medir-modelo" disabled>
+            <option value="">Desactivado</option><option value="distancia">Distancia</option><option value="area">Área de una cara</option>
+          </select></label>
+          {% else %}<span class="muted">Arrastrá para orbitar. Usá la rueda o dos dedos para acercar.</span>
+          {% endif %}
         </div>
         <p id="estado-modelo" role="status">Cargando el modelo…</p>
-        <div class="superficie-visor superficie-modelo"><canvas aria-label="Vista 3D del modelo"></canvas></div>
+        <div class="superficie-visor superficie-modelo">
+          {% if es_ifc %}
+          <div class="lienzo-ifc" role="region" aria-label="Vista 3D del modelo IFC"></div>
+          <aside id="propiedades-modelo" class="ficha-ifc" aria-label="Propiedades del elemento" hidden>
+            <header><strong>Propiedades</strong><button type="button" aria-label="Cerrar propiedades" class="btn small" id="cerrar-propiedades">×</button></header>
+            <div id="datos-elemento"></div>
+          </aside>
+          <output id="medida-modelo" class="medida-ifc" hidden></output>
+          {% else %}<canvas aria-label="Vista 3D del modelo"></canvas>{% endif %}
+        </div>
       </div>
     {% endif %}
     {% if version and version.derivados.get('meta', {}).get('ifc') %}
@@ -159,11 +180,8 @@
 {% if tipo == 'onlyoffice' %}
 <script src="{{ onlyoffice_url }}/web-apps/apps/api/documents/api.js"></script>
 {% endif %}
-{% if tipo == 'modelo3d' %}
+{% if tipo == 'modelo3d' and archivo.extension != 'ifc' %}
 <script src="/static/vendor/o3dv/o3dv.min.js?v={{ static_version }}"></script>
-{% if archivo.extension == 'ifc' %}
-<script src="/static/vendor/web-ifc/web-ifc-api-iife.js?v={{ static_version }}"></script>
-{% endif %}
 {% endif %}
 <script type="module" src="/static/archivo.js?v={{ static_version }}"></script>
 {% if interno %}

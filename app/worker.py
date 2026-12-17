@@ -4,8 +4,11 @@ import logging
 import os
 import signal
 from io import BytesIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from threading import Event
 
+from fastapi import HTTPException
 from psycopg import Connection
 from psycopg.types.json import Jsonb
 
@@ -16,6 +19,7 @@ from app.services import almacen, clima, embeddings, gotenberg, jobs, pdf_parte,
 from app.services.redes import carrusel
 
 log = logging.getLogger(__name__)
+_UMBRAL_FRAG = 20 * 1024**2
 
 _FIRMAS = (
     (b"%PDF-", "application/pdf"),
@@ -160,6 +164,29 @@ def procesar_dxf(db, empresa_id, payload):
         _guardar_derivados(db, empresa_id, version_id, {"svg": {"sha256": sha, "tamano": tamano}, "vista": "lista"})
 
 
+def _convertir_ifc_a_frag(origen, salida):
+    conversor = Path(__file__).resolve().parents[1] / "frontend-vendor" / "convertir-ifc.mjs"
+    proceso_aislado.ejecutar_comando(
+        ["node", "--disable-wasm-trap-handler", "--max-old-space-size=512", str(conversor), str(origen), str(salida)],
+        segundos=config.TRABAJO_PESADO_SEGUNDOS, memoria_mb=config.TRABAJO_PESADO_MEMORIA_MB,
+    )
+
+
+def _generar_frag(origen):
+    if origen.stat().st_size <= _UMBRAL_FRAG:
+        return {}
+    with TemporaryDirectory(prefix="gsp-frag-") as carpeta:
+        salida = Path(carpeta) / "modelo.frag"
+        try:
+            _convertir_ifc_a_frag(origen, salida)
+            with salida.open("rb") as fragmento:
+                sha, tamano = almacen.guardar(fragmento, validar=lambda ruta: ruta.stat().st_size > 0)
+        except (OSError, proceso_aislado.TrabajoAbortado, proceso_aislado.ErrorDelTrabajo, HTTPException):
+            log.warning("No se pudo preparar el fragmento IFC; queda disponible el archivo fuente.")
+            return {"vista_frag": "error"}
+    return {"frag": {"sha256": sha, "tamano": tamano}, "vista_frag": "lista"}
+
+
 def procesar_ifc(db, empresa_id, payload):
     from app.services import ifc
 
@@ -167,16 +194,18 @@ def procesar_ifc(db, empresa_id, payload):
     archivo = _version_vigente(db, empresa_id, version_id)
     if not archivo or archivo["derivados"].get("vista_ifc") == "lista":
         return
+    origen = almacen.ruta(archivo["sha256"])
     try:
-        datos = _trabajo_pesado(ifc.resumen, almacen.ruta(archivo["sha256"]))
+        datos = _trabajo_pesado(ifc.resumen, origen)
     except (proceso_aislado.TrabajoAbortado, proceso_aislado.ErrorDelTrabajo) as error:
         _marcar_error_pesado(db, empresa_id, version_id, "vista_ifc", error)
         return
     contenido = "\n".join(ifc.frases(datos))
     fragmentos = [(1, i, s) for i, s in enumerate(texto._partir(contenido))]
+    derivados = _generar_frag(origen)
     if _reemplazar_chunks(db, empresa_id, archivo, version_id, fragmentos):
         _guardar_meta(db, empresa_id, version_id, {"ifc": datos})
-        _guardar_derivados(db, empresa_id, version_id, {"vista_ifc": "lista"})
+        _guardar_derivados(db, empresa_id, version_id, {"vista_ifc": "lista", **derivados})
 
 
 def embeber_chunks(db: Connection, empresa_id: int, payload: dict) -> None:

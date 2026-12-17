@@ -32,6 +32,8 @@ trap 'exit 143' TERM
 
 cp -R "$repositorio/app" "$repositorio/scripts" "$repositorio/kit-agentes" "$aislado/"
 cp "$repositorio/docker-compose.yml" "$repositorio/Dockerfile" "$repositorio/requirements.txt" "$aislado/"
+mkdir "$aislado/frontend-vendor"
+cp "$repositorio/frontend-vendor/"{package.json,package-lock.json,convertir-ifc.mjs} "$aislado/frontend-vendor/"
 if [[ ! -f "$aislado/.env" ]]; then
     cp "$repositorio/.env.ci" "$aislado/.env"
 fi

@@ -1,11 +1,11 @@
 ---
 id: T-067
 titulo: Visor de modelos con That Open
-estado: lista
+estado: en-revision
 rama: codex/T-067-visor-de-modelos-con-that-open
 creada: 2026-12-07
 depende: T-066
-pr:
+pr: '#121'
 ---
 
 ## Objetivo
@@ -35,15 +35,31 @@ tipo, material, medidas y cantidades**.
   aunque la interrupción salió bien. Tiene que quedar un solo manejador, el de la sesión actual.
 
 ## Criterios de aceptación
-- [ ] CA1 La ficha de un IFC carga el bundle local de `modelo` (sin CDN) y expone los controles Corte, Piso, Medir y Propiedades (prueba sobre el HTML).
-- [ ] CA2 Prueba de navegador registrada en la Bitácora con un IFC de prueba de dos pisos: aislar piso, cortar, tocar un muro y ver sus cantidades (capturas).
-- [ ] CA4 Con dos sesiones seguidas en la misma pantalla, "Interrumpir" hace un solo POST, a la segunda, y no muestra error (en la Bitácora).
-- [ ] CA3 GLB/OBJ/STL siguen con el visor actual.
-- [ ] `tests/test_permisos.py` sigue pasando y `python -m scripts.checks.fast` no imprime nada.
+- [x] CA1 La ficha de un IFC carga el bundle local de `modelo` (sin CDN) y expone los controles Corte, Piso, Medir y Propiedades (prueba sobre el HTML).
+- [x] CA2 Prueba de navegador registrada en la Bitácora con un IFC de prueba de dos pisos: aislar piso, cortar, tocar un muro y ver sus cantidades (capturas).
+- [x] CA4 Con dos sesiones seguidas en la misma pantalla, "Interrumpir" hace un solo POST, a la segunda, y no muestra error (en la Bitácora).
+- [x] CA3 GLB/OBJ/STL siguen con el visor actual.
+- [x] `tests/test_permisos.py` sigue pasando y `python -m scripts.checks.fast` no imprime nada.
 
 ## Fuera de alcance
 - Editar el modelo desde el navegador (los cambios se hacen en Revit por sesión de trabajo).
 
 ## Bitácora del ejecutor
+
+- 2026-12-16. Rama creada desde `origin/main` (`5dd8b93`), con T-065 y T-066 integradas y la etapa 2 habilitada. El worker de `docker-compose.yml` usa la imagen de la aplicación. Su `Dockerfile` parte de `python:3.12-slim` e instala requisitos Python. La imagen no incluye Node ni el conversor de IFC a `.frag`. Se activa la parada prevista para resolver la conversión de archivos de más de 20 MB dentro del proceso aislado de T-043.
+
+- 2026-12-16. Autorización de Leo para reanudar T-067:
+
+  > Sí, autorizo agregar Node a la imagen del worker e integrar el conversor al proceso aislado de T-043. Dejalo textual y con fecha en la Bitácora y seguí con el lote.
+
+- 2026-12-16. El IFC4 sintético `dos-pisos-mm.ifc` se subió al gestor de prueba y se verificó en Chromium. Se aisló Piso 01 y se probaron ambos planos de corte. La ficha del muro Este mostró ladrillo hueco, longitud de 4.000 mm, espesor de 150 mm, área lateral neta de 11,2 m² y volumen neto de 1,68 m³. Las capturas `01-modelo-dos-pisos.png`, `02-modelo-piso-01.png`, `03-modelo-corte-vertical.png`, `03b-modelo-corte-horizontal.png` y `04-modelo-propiedades.png` quedaron en `data/t067-evidencia/` del checkout principal. El visor no hizo peticiones externas.
+
+- 2026-12-16. El panel real con dos sesiones simuladas emitió un solo POST a la segunda y no mostró error. Captura `05-sesion-segunda-interrumpe.png`. El worker procesó una variante sintética de 21.575.596 bytes y Chromium cargó `vista.frag`. Captura `08-modelo-frag.png`. En Linux, Node 22.18 convirtió el IFC con el límite virtual de 2 GiB de T-043 al configurar los flags de WebAssembly y del heap. El IFC fuente sigue disponible cuando la versión no tiene un fragmento.
+
+- 2026-12-16. El visor mostró un área de cara de 11,20 m² y una distancia de 2,03 m entre dos puntos marcados sobre el muro. Evidencia `06-modelo-area.png` y `07-modelo-distancia.png`.
+
+- 2026-12-16. Pasaron `scripts.checks.fast`, `pytest -q` con aislamiento y `scripts.verificar_bundle`, con dos builds idénticos.
+
+- 2026-12-16. La primera prueba de humo de Compose encontró que el contexto temporal omitía los tres archivos de entrada del conversor. Se agregó su copia a `scripts/probar_compose.sh` para que la prueba construya la misma imagen.
 
 ## Dictamen del auditor

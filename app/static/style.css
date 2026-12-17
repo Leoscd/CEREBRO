@@ -61,6 +61,19 @@ a:hover { text-decoration: underline; }
 .superficie-pdf { max-height: 72vh; overflow: auto; padding: .75rem; }
 .superficie-modelo { height: min(68vh, 42rem); overflow: hidden; }
 .superficie-modelo canvas { display: block; touch-action: none; }
+.superficie-modelo:has(.lienzo-ifc) { position: relative; }
+.lienzo-ifc { position: absolute; inset: 0; }
+.ficha-ifc, .medida-ifc {
+  position: absolute; z-index: 1; margin: 0; padding: .65rem .8rem;
+  border: 1px solid var(--border); border-radius: 12px;
+  background: var(--surface); color: inherit;
+}
+.ficha-ifc { top: .75rem; left: .75rem; width: min(23rem, calc(100% - 1.5rem)); max-height: 85%; overflow: auto; }
+.ficha-ifc header { display: flex; align-items: center; justify-content: space-between; }
+.ficha-ifc dl { display: grid; grid-template-columns: 1fr 1fr; gap: .3rem .65rem; margin: .5rem 0; }
+.ficha-ifc dd { margin: 0; overflow-wrap: anywhere; }
+.ficha-ifc h3 { font-size: 1rem; margin: .6rem 0; }
+.medida-ifc { bottom: .75rem; left: .75rem; }
 .superficie-pdf canvas { display: block; margin: 0 auto; background: white; }
 .superficie-imagen { height: min(72vh, 44rem); overflow: hidden; }
 .superficie-imagen img { width: 100%; height: 100%; object-fit: contain; user-select: none; }

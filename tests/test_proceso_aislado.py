@@ -44,6 +44,20 @@ def test_limite_de_memoria_en_el_hijo():
     assert aislado.ejecutar(limite_virtual, segundos=10, memoria_mb=512) == 512 * 1024**2
 
 
+def test_comando_aislado_escribe_resultado_y_respeta_plazo(tmp_path):
+    salida = tmp_path / "resultado"
+    comando = [sys.executable, "-c", "from pathlib import Path; import sys; Path(sys.argv[1]).write_text('ok')",
+               str(salida)]
+    aislado.ejecutar_comando(comando, segundos=10, memoria_mb=512)
+    assert salida.read_text() == "ok"
+
+    previos = {p.pid for p in multiprocessing.active_children()}
+    with pytest.raises(aislado.TrabajoAbortado, match="tiempo"):
+        aislado.ejecutar_comando([sys.executable, "-c", "import time; time.sleep(15)"],
+                                 segundos=1, memoria_mb=512)
+    assert {p.pid for p in multiprocessing.active_children()} <= previos
+
+
 def test_ifc_abortado_queda_hecho_y_el_visor_informa(db, mundo, como, monkeypatch, tmp_path):
     from app import config
     from tests.test_busqueda import procesar_pendientes

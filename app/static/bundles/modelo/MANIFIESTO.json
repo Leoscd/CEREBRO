@@ -295,7 +295,8 @@
   },
   "archivos": {
     "LICENCIAS.txt": "0736df432c0132f02142256954c5ab35a63c65d2c15e1efda037612c0b5c5a41",
-    "modelo.js": "05c700204c913888c740468f80a1642d73dd987b09b0f437810ec1ab8da8835c",
+    "fragments-worker.mjs": "179de15821d13864fb89ee1c9a8720deba7b9f16776a267b95e5f65699d72a1c",
+    "modelo.js": "6333b22a23492f5439bb05efdacf485deda11121eb8216b577a5ac78551fb0c0",
     "modelo.js.LEGAL.txt": "dcfa31b56e18de81afc54cb712e450ec1e480635a47b5d1d4c6c61e2e41c0086",
     "web-ifc-mt.wasm": "f84c21e636abb5ed6cb7d760ddc49bc2e6481c612691f07c9f15cd0b89746a5f",
     "web-ifc.wasm": "401f95450d584a8ccacfa7f59572c520e92c87cac3c5842479a7af2a9ecb7569"

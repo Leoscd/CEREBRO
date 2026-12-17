@@ -46,6 +46,7 @@ for (const nombre of ["cad", "modelo"]) {
   if (nombre === "modelo") {
     for (const wasm of ["web-ifc.wasm", "web-ifc-mt.wasm"])
       copyFileSync("node_modules/web-ifc/" + wasm, dir + "/" + wasm);
+    copyFileSync("node_modules/@thatopen/fragments/dist/Worker/worker.min.mjs", dir + "/fragments-worker.mjs");
   }
   writeFileSync(dir + "/LICENCIAS.txt", avisos.join("\n\n") + "\n");
   const archivos = {};

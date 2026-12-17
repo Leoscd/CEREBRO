@@ -1,11 +1,11 @@
 ---
 id: T-068
 titulo: Planos y láminas del modelo
-estado: en-curso
+estado: en-revision
 rama: codex/T-068-planos-y-laminas-del-modelo
 creada: 2026-12-07
 depende: T-067
-pr:
+pr: '#122'
 ---
 
 ## Objetivo
@@ -31,7 +31,7 @@ Desde el visor del modelo se pueden recorrer las **plantas por piso** generadas 
 - [x] CA1 Un IFC de dos pisos muestra dos plantas en el modo Plano del modelo (registro en la Bitácora).
 - [x] CA2 Asociar dos PDF como láminas de un modelo → aparecen en el modo Láminas en orden; un PDF de otro proyecto → 400.
 - [x] CA3 Aislamiento: otra empresa o cliente sin acceso → 404 al listar o asociar láminas.
-- [ ] `tests/test_permisos.py` sigue pasando y `python -m scripts.checks.fast` no imprime nada.
+- [x] `tests/test_permisos.py` sigue pasando y `python -m scripts.checks.fast` no imprime nada.
 
 ## Fuera de alcance
 - Generar las láminas desde el RVT (T-069).
@@ -43,5 +43,7 @@ Desde el visor del modelo se pueden recorrer las **plantas por piso** generadas 
 - 2026-12-16. En Chromium sobre el gestor local, `dos-pisos-mm.ifc` mostró Planta baja y Piso 01 desde la misma ficha. Se verificó el corte de 1,20 m, se ajustó a 1,50 m, se acercó con la rueda y se midieron dos puntos interiores del muro de arriba a 3,78 m. Capturas `01-planta-baja.png`, `02-planta-alta-150.png` y `05-planta-medicion.png` en `data/t068-evidencia/` del checkout principal. [Guía del trazado de secciones](https://docs.thatopen.com/Tutorials/Components/Front/ClipStyler/)
 
 - 2026-12-16. Se asociaron dos PDF sintéticos en orden inverso. La lista mostró A-2 antes de A-10, se abrieron las dos láminas y se volvió al modelo sin recargar. Capturas `03-lamina-planta.png` y `04-lamina-corte.png`. Los tests cubren CSRF, auditoría, reintentos, versión vigente, el PDF de otro proyecto y la visibilidad del modelo y de cada lámina.
+
+- 2026-12-16. Pasaron los sensores rápidos, la suite completa y la doble reconstrucción del bundle. Se abrió el PR #122 contra la rama de T-067.
 
 ## Dictamen del auditor

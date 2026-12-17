@@ -1,11 +1,11 @@
 ---
 id: T-069
 titulo: Vista del RVT generada en la PC
-estado: en-curso
+estado: en-revision
 rama: codex/T-069-vista-del-rvt-generada-en-la-pc
 creada: 2026-12-07
 depende: T-068
-pr:
+pr: '#123'
 ---
 
 ## Objetivo

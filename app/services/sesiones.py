@@ -250,6 +250,14 @@ def interrumpir(db, usuario, sesion, request):
                         objeto_id=sesion["id"], request=request)
 
 
+def _rotulo_pdf_exportado(archivo):
+    titulo = Path(archivo).stem.strip().removeprefix("Sheet - ").removeprefix("Sheet-").strip()
+    numero, separador, nombre = titulo.partition(" - ")
+    if separador and nombre.strip() and any(caracter.isdigit() for caracter in numero):
+        return numero.strip()[:40], nombre.strip()[:160]
+    return "—", (titulo or "Lámina")[:160]
+
+
 def _publicar_exportacion_rvt(db, sesion, informe):
     rutas = {salida["ruta"].replace("\\", "/") for salida in informe["archivos_salida"]}
     salidas = [salida for salida in cierre_sesion._salidas(db, sesion) if salida["ruta"] in rutas]
@@ -267,13 +275,11 @@ def _publicar_exportacion_rvt(db, sesion, informe):
     for pdf in pdfs:
         if not texto.es_pdf(almacen.ruta(pdf["sha256"])):
             raise ValueError("La sesión entregó un PDF inválido.")
-        titulo = Path(pdf["nombre"]).stem
-        numero, separador, nombre = titulo.partition(" - ")
+        numero, nombre = _rotulo_pdf_exportado(pdf["nombre"])
         db.execute(
             """INSERT INTO laminas_modelo (empresa_id, proyecto_id, modelo_id, version_modelo_id, pdf_id, numero, nombre)
                VALUES (%s,%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING""",
-            (empresa, proyecto, archivo_id, version_id, pdf["archivo_id"], numero.strip()[:40] or "Lámina",
-             (nombre.strip() if separador and nombre.strip() else titulo)[:160]),
+            (empresa, proyecto, archivo_id, version_id, pdf["archivo_id"], numero, nombre),
         )
     exportado = {"sha256": modelo["sha256"], "archivo_id": modelo["archivo_id"], "version_id": modelo["version_id"]}
     db.execute(

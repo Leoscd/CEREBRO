@@ -12,6 +12,17 @@ from tests.test_subida import archivos_del_proyecto, primera_carpeta, subir
 from tests.test_subida import directorio_almacen as directorio_almacen
 
 
+@pytest.mark.parametrize("archivo,rotulo", [
+    ("A-2 - Planta.pdf", ("A-2", "Planta")),
+    ("Sheet - S106 - Fifth Level.pdf", ("S106", "Fifth Level")),
+    ("Sheet-Fifth Level.pdf", ("—", "Fifth Level")),
+])
+def test_rotulo_pdf_exportado_conserva_los_numeros_disponibles(archivo, rotulo):
+    from app.services.sesiones import _rotulo_pdf_exportado
+
+    assert _rotulo_pdf_exportado(archivo) == rotulo
+
+
 def test_exportacion_asocia_ifc_y_laminas_a_la_version_descargada(db, mundo, como, pc_falsa, directorio_almacen):
     usuario, proyecto = mundo["ana"], mundo["p1"]
     web, pc = como(usuario["email"]), pc_falsa(usuario)
@@ -115,3 +126,23 @@ def test_exportacion_reune_las_salidas_y_detecta_una_copia_modificada(tmp_path):
     copia.write_bytes(b"copia editada")
     with pytest.raises(ErrorRPC, match="copia RVT cambió"):
         _salidas_rvt(tmp_path, salida, copia, esperado)
+
+
+def test_exportacion_espera_pdf_tardios_y_archivos_a_medio_escribir(tmp_path, monkeypatch):
+    from conector.conector_gsp.sesion import _esperar_laminas
+
+    (tmp_path / "Primera.pdf").write_bytes(b"%PDF-1.7\n%%EOF\n")
+    segunda = tmp_path / "Segunda.pdf"
+    instante = 0
+
+    async def avanzar(segundos):
+        nonlocal instante
+        instante += segundos
+        if instante == 38:
+            segunda.write_bytes(b"%PDF-1.7\n")
+        if instante == 66:
+            segunda.write_bytes(b"%PDF-1.7\n%%EOF\n")
+
+    monkeypatch.setattr(asyncio, "sleep", avanzar)
+    asyncio.run(_esperar_laminas(tmp_path, asyncio.Event(), lambda: instante))
+    assert instante == 126

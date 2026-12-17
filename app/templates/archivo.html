@@ -145,7 +145,7 @@
             <ul class="class-list">
               {% for lamina in laminas %}
               <li><button type="button" class="btn" data-pdf="/archivos/{{ lamina.pdf_id }}/contenido"
-                aria-pressed="false">{{ lamina.numero }} · {{ lamina.nombre }}</button></li>
+                aria-pressed="false">{% if lamina.numero != '—' and lamina.numero != lamina.nombre %}{{ lamina.numero }} · {% endif %}{{ lamina.nombre }}</button></li>
               {% endfor %}
             </ul>
             {% else %}<p class="muted">Todavía no hay láminas asociadas.</p>{% endif %}

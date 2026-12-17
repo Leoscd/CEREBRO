@@ -141,17 +141,52 @@ async def _copia_revit_activa(pedir, hilo, copia):
         return False
 
 
+def _archivos_exportados(directorio, formato):
+    if directorio.resolve(strict=True) != directorio:
+        raise ErrorRPC("La carpeta de exportación fue redirigida.")
+    return sorted(ruta for ruta in directorio.iterdir()
+                  if ruta.suffix.casefold() == "." + formato and not ruta.is_symlink() and ruta.is_file())
+
+
+def _estado_laminas(directorio):
+    estado = {}
+    for ruta in _archivos_exportados(directorio, "pdf"):
+        try:
+            with ruta.open("rb") as archivo:
+                datos = os.fstat(archivo.fileno())
+                archivo.seek(max(0, datos.st_size - 1024))
+                completo = archivo.read().rstrip().endswith(b"%%EOF")
+            estado[ruta] = (datos.st_size, datos.st_mtime_ns, completo)
+        except OSError:
+            estado[ruta] = (0, 0, False)
+    return estado
+
+
+async def _esperar_laminas(directorio, interrupcion, reloj):
+    # Algunas versiones del MCP responden mientras Revit todavía escribe las láminas.
+    anterior = None
+    ultimo_cambio = reloj()
+    limite = ultimo_cambio + 300
+    while not interrupcion.is_set():
+        actual = await asyncio.to_thread(_estado_laminas, directorio)
+        ahora = reloj()
+        if actual != anterior:
+            anterior, ultimo_cambio = actual, ahora
+        if ahora - ultimo_cambio >= 60 and all(completo for _, _, completo in actual.values()):
+            return
+        if ahora >= limite:
+            raise ErrorRPC("Las láminas PDF de Revit no terminaron de escribirse dentro del plazo.")
+        await asyncio.sleep(2)
+    raise ErrorRPC("Se interrumpió la espera de las láminas PDF.")
+
+
 def _salidas_rvt(carpeta, exportacion, copia, esperado):
     with copia.open("rb") as archivo:
         if file_digest(archivo, "sha256").hexdigest() != esperado:
             raise ErrorRPC("La copia RVT cambió durante la exportación.")
     salidas = []
     for formato in ("ifc", "pdf"):
-        directorio = exportacion / formato
-        if directorio.resolve(strict=True) != directorio:
-            raise ErrorRPC("La carpeta de exportación fue redirigida.")
-        generados = sorted(ruta for ruta in directorio.iterdir()
-                           if ruta.suffix.casefold() == "." + formato and not ruta.is_symlink() and ruta.is_file())
+        generados = _archivos_exportados(exportacion / formato, formato)
         if formato == "ifc" and len(generados) != 1:
             raise ErrorRPC("La exportación tiene que generar un archivo IFC.")
         salidas.extend({"ruta": ruta.relative_to(carpeta).as_posix(), "tipo": formato, "descripcion": ruta.stem}
@@ -398,9 +433,15 @@ class Orquestador:
             if not conforme(informe, esquema):
                 raise ErrorRPC("El informe de salida no cumple el esquema.")
             if exportacion:
+                await enviar(_evento(id_, hilo, turno, "item/mcpToolCall/progress", {"texto": "Esperando los PDF de Revit."}))
+                await _esperar_laminas(exportacion / "pdf", activa.interrupcion, self.reloj)
                 informe["archivos_salida"] = await asyncio.to_thread(
                     _salidas_rvt, carpeta, exportacion, copia, mensaje["sha256_rvt"],
                 )
+                laminas = sum(salida["tipo"] == "pdf" for salida in informe["archivos_salida"])
+                informe["resumen"] = f"Salida verificada en la PC: un IFC y {laminas} láminas PDF."
+                if not laminas:
+                    informe["pendientes"].append("Revit no dejó láminas PDF en la carpeta de exportación.")
             validas, omitidas = archivos.salidas(raiz_trabajo, informe["archivos_salida"])
             for ruta, archivo in validas:
                 if exportacion and archivo.parent != exportacion / archivo.suffix.casefold()[1:]:
@@ -412,6 +453,8 @@ class Orquestador:
                 except OSError:
                     omitidas.append(ruta)
             if omitidas:
+                if exportacion:
+                    raise ErrorRPC("No se pudieron subir todas las salidas de la exportación RVT.")
                 informe["pendientes"] += [f"Salida no subida: {Path(r).name}" for r in omitidas]
             await self._informar(enviar, id_, estado, informe=informe, uso=uso, hilo=hilo, turno=turno)
         except ConnectionClosed:

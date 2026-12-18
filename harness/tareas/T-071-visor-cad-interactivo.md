@@ -1,7 +1,7 @@
 ---
 id: T-071
 titulo: Visor CAD interactivo
-estado: en-revision
+estado: hecha
 rama: codex/T-071-visor-cad-interactivo
 creada: 2026-12-07
 depende: T-070
@@ -47,3 +47,5 @@ Los planos DXF y DWG se ven en un visor CAD de verdad: **prender y apagar capas*
 - 2026-12-17. Integré la rama del PR #125 con el ajuste de limpieza de temporales y repetí las 41 pruebas de DWG, DXF, visor y permisos. Pasaron todas.
 
 ## Dictamen del auditor
+
+DICTAMEN: APROBAR (Claude, 2026-12-18). Recorrido en el navegador con los dos planos reales del piloto: 106 capas, abre en menos de 8 s con 46.510 entidades, capas y zoom correctos. Cumple lo pedido, pero la tarea pedía usar `$INSUNITS` y eso rotula mal los planos que declaran mm y están en metros: se corrige en T-084. No bloquea: el enganche ignora vértices dentro de bloques; desde 25 MiB de DXF (unos 4 MB de DWG) se ve el SVG; el SVG se saltea 11 textos en cada plano. Merge: #127.

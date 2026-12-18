@@ -137,7 +137,7 @@ def registrar_version(db: Connection, user: dict, archivo_id: int, numero: int,
     jobs.encolar(db, user["empresa_id"], "archivo.analizar", {"version_id": version["id"]})
     extension = archivo["extension"]
     tipo_job = "archivo.vista_pdf" if extension in gotenberg.EXTENSIONES else {
-        "dxf": "archivo.dxf", "ifc": "archivo.ifc",
+        "dxf": "archivo.dxf", "dwg": "archivo.dwg", "ifc": "archivo.ifc",
     }.get(extension)
     if tipo_job:
         clave = "vista_ifc" if extension == "ifc" else "vista"

@@ -14,7 +14,7 @@ from psycopg.types.json import Jsonb
 
 from app import config
 from app.db import abrir_pool, cerrar_pool
-from app.services import almacen, clima, embeddings, gotenberg, jobs, pdf_parte, proceso_aislado, texto, transcripcion
+from app.services import almacen, clima, dwg, embeddings, gotenberg, jobs, pdf_parte, proceso_aislado, texto, transcripcion
 
 from app.services.redes import carrusel
 
@@ -145,23 +145,46 @@ def _marcar_error_pesado(db, empresa_id, version_id, clave, error):
     _guardar_derivados(db, empresa_id, version_id, {clave: "error"})
 
 
-def procesar_dxf(db, empresa_id, payload):
+def procesar_dwg(db, empresa_id, payload):
+    procesar_dxf(db, empresa_id, payload, convertir=True)
+
+
+def procesar_dxf(db, empresa_id, payload, *, convertir=False):
     version_id = payload["version_id"]
     archivo = _version_vigente(db, empresa_id, version_id)
     if not archivo or archivo["derivados"].get("svg"):
         return
     try:
-        capas, entradas, dibujo = _trabajo_pesado(_extraer_dxf, almacen.ruta(archivo["sha256"]))
-    except (proceso_aislado.TrabajoAbortado, proceso_aislado.ErrorDelTrabajo) as error:
+        origen = almacen.ruta(archivo["sha256"])
+        derivados = {}
+        if convertir:
+            ruta = dwg.a_dxf(origen)
+            try:
+                capas, entradas, dibujo = _trabajo_pesado(_extraer_dxf, ruta)
+                with ruta.open("rb") as plano:
+                    sha, tamano = almacen.guardar(plano)
+                derivados["dxf"] = {"sha256": sha, "tamano": tamano}
+            finally:
+                ruta.unlink(missing_ok=True)
+        else:
+            capas, entradas, dibujo = _trabajo_pesado(_extraer_dxf, origen)
+    except dwg.SinConversor as error:
+        log.warning("%s", error)
+        _guardar_derivados(db, empresa_id, version_id, {"vista": "sin_conversor"})
+        return
+    except (OSError, ValueError, HTTPException, proceso_aislado.TrabajoAbortado, proceso_aislado.ErrorDelTrabajo) as error:
         _marcar_error_pesado(db, empresa_id, version_id, "vista", error)
         return
     meta = {"capas": capas, "cantidad_textos": len(entradas)}
     contenido = "\n".join(f"Capa {capa}: {valor}" for capa, valor in entradas)
+    if convertir:
+        contenido += "\n" + "\n".join(capa["nombre"] for capa in capas)
     fragmentos = [(1, i, s) for i, s in enumerate(texto._partir(contenido))]
     if _reemplazar_chunks(db, empresa_id, archivo, version_id, fragmentos):
         sha, tamano = almacen.guardar(BytesIO(dibujo))
         _guardar_meta(db, empresa_id, version_id, {"dxf": meta})
-        _guardar_derivados(db, empresa_id, version_id, {"svg": {"sha256": sha, "tamano": tamano}, "vista": "lista"})
+        derivados.update(svg={"sha256": sha, "tamano": tamano}, vista="lista")
+        _guardar_derivados(db, empresa_id, version_id, derivados)
 
 
 def _convertir_ifc_a_frag(origen, salida):
@@ -262,6 +285,7 @@ MANEJADORES = {
     "archivo.indexar": indexar_archivo,
     "archivo.vista_pdf": vista_pdf,
     "archivo.dxf": procesar_dxf,
+    "archivo.dwg": procesar_dwg,
     "archivo.ifc": procesar_ifc,
     "chunks.embeber": embeber_chunks,
     "biblioteca.indexar": indexar_biblioteca,
@@ -286,7 +310,8 @@ def procesar_uno(db: Connection) -> bool:
     except Exception as error:
         db.rollback()
         fallo = jobs.fallar(db, trabajo, str(error))
-        estados_vista = {"archivo.vista_pdf": "vista", "archivo.dxf": "vista", "archivo.ifc": "vista_ifc"}
+        estados_vista = {"archivo.vista_pdf": "vista", "archivo.dxf": "vista", "archivo.dwg": "vista",
+                         "archivo.ifc": "vista_ifc"}
         if fallo and trabajo["tipo"] in estados_vista and trabajo["intentos"] >= trabajo["max_intentos"]:
             clave = estados_vista[trabajo["tipo"]]
             _guardar_derivados(db, trabajo["empresa_id"], trabajo["payload"]["version_id"], {clave: "error"})

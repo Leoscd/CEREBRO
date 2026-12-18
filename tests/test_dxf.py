@@ -5,9 +5,41 @@ import ezdxf
 import pytest
 
 from app import config
+from app.services import dxf
 from tests.test_busqueda import buscar, procesar_pendientes
 from tests.test_subida import archivos_del_proyecto, primera_carpeta, subir
 from tests.test_subida import directorio_almacen as directorio_almacen
+
+
+def _recinto(escala, declarada, cotas=True):
+    doc = ezdxf.new(units=declarada)
+    modelo = doc.modelspace()
+    modelo.add_lwpolyline([(0, 0), (23.47 * escala, 0), (23.47 * escala, 8 * escala), (0, 8 * escala)], close=True)
+    if cotas:
+        for y, largo in enumerate((2.78, 2.99), start=2):
+            modelo.add_linear_dim(base=(escala, y * escala), p1=(escala, (y - 1) * escala),
+                                  p2=((1 + largo) * escala, (y - 1) * escala)).render()
+    return doc
+
+
+@pytest.mark.parametrize("escala,codigo,unidad", [(1, 6, "m"), (100, 5, "cm"), (1000, 4, "mm"), (1, 2, "ft")])
+def test_unidades_declaradas_plausibles(escala, codigo, unidad):
+    assert dxf.unidades(_recinto(escala, codigo)) == {"declarada": unidad, "dibujo": unidad, "aviso": None}
+
+
+def test_unidades_corregidas():
+    datos = dxf.unidades(_recinto(1, 4))
+    assert datos["declarada"] == "mm" and datos["dibujo"] == "m"
+    assert "dibujado en metros" in datos["aviso"]
+    assert dxf.unidades(_recinto(100, 6))["dibujo"] == "cm"
+
+
+def test_unidades_sin_evidencia():
+    # Sin declaración, tanto cm como mm dan dimensiones plausibles.
+    ambiguo = dxf.unidades(_recinto(100, 0))
+    assert ambiguo["dibujo"] == "cm" and "No se pudo confirmar" in ambiguo["aviso"]
+    for plano in (_recinto(1, 0, cotas=False), _recinto(10, 0, cotas=False), ezdxf.new(units=4)):
+        assert "no se pudo confirmar" in dxf.unidades(plano)["aviso"].lower()
 
 
 def _plano():
@@ -42,6 +74,7 @@ def test_vista_capas_textos_y_aislamiento(db, mundo, como, directorio_almacen):
     procesar_pendientes(db)
     datos = db.execute("SELECT derivados FROM versiones_archivo").fetchone()["derivados"]
     assert datos["vista"] == "lista" and datos["meta"]["dxf"]["cantidad_textos"] == 3
+    assert datos["meta"]["dxf"]["unidades"]["declarada"] == "m"
     assert {"nombre": "COTAS", "color": 3, "encendida": True, "congelada": False} in datos["meta"]["dxf"]["capas"]
     r = admin.get(ruta + "/vista.svg")
     assert r.status_code == 200 and r.headers["content-type"].startswith("image/svg+xml")

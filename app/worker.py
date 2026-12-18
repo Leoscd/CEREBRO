@@ -131,7 +131,7 @@ def _guardar_meta(db, empresa_id, version_id, meta):
 def _extraer_dxf(ruta):
     from app.services import dxf
     doc = dxf.leer(ruta)
-    return dxf.capas(doc), list(dxf.textos(doc)), dxf.svg(doc)
+    return dxf.capas(doc), list(dxf.textos(doc)), dxf.svg(doc), dxf.unidades(doc)
 
 
 def _trabajo_pesado(funcion, ruta):
@@ -160,14 +160,14 @@ def procesar_dxf(db, empresa_id, payload, *, convertir=False):
         if convertir:
             ruta = dwg.a_dxf(origen)
             try:
-                capas, entradas, dibujo = _trabajo_pesado(_extraer_dxf, ruta)
+                capas, entradas, dibujo, unidades = _trabajo_pesado(_extraer_dxf, ruta)
                 with ruta.open("rb") as plano:
                     sha, tamano = almacen.guardar(plano)
                 derivados["dxf"] = {"sha256": sha, "tamano": tamano}
             finally:
                 ruta.unlink(missing_ok=True)
         else:
-            capas, entradas, dibujo = _trabajo_pesado(_extraer_dxf, origen)
+            capas, entradas, dibujo, unidades = _trabajo_pesado(_extraer_dxf, origen)
     except dwg.SinConversor as error:
         log.warning("%s", error)
         _guardar_derivados(db, empresa_id, version_id, {"vista": "sin_conversor"})
@@ -175,7 +175,7 @@ def procesar_dxf(db, empresa_id, payload, *, convertir=False):
     except (OSError, ValueError, HTTPException, proceso_aislado.TrabajoAbortado, proceso_aislado.ErrorDelTrabajo) as error:
         _marcar_error_pesado(db, empresa_id, version_id, "vista", error)
         return
-    meta = {"capas": capas, "cantidad_textos": len(entradas)}
+    meta = {"capas": capas, "cantidad_textos": len(entradas), "unidades": unidades}
     contenido = "\n".join(f"Capa {capa}: {valor}" for capa, valor in entradas)
     if convertir:
         contenido += "\n" + "\n".join(capa["nombre"] for capa in capas)

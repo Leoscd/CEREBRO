@@ -3,7 +3,7 @@ id: L-011
 titulo: Importar, exportar y carpeta espejo
 hito: M1
 estado: abierto
-etapa_activa: 1        # habilitado por Leo el 2026-12-17; empieza cuando la etapa 3 de L-010 (T-070, T-071) esté en `main`
+etapa_activa: 1        # habilitado por Leo el 2026-12-17; empieza cuando T-084 (L-010) esté en `main`
 ---
 
 # Lote L-011 · Importar, exportar y carpeta espejo
@@ -25,7 +25,7 @@ Reglas del lote:
 ## Etapa 1 — entrar y salir del gestor (solo si `etapa_activa: 1`)
 | Orden | Tarea | Depende de |
 |---|---|---|
-| 1 | `harness/tareas/T-079-importar-un-proyecto-existente.md` | — (sale de `main`, con la etapa 3 de L-010 ya mergeada) |
+| 1 | `harness/tareas/T-079-importar-un-proyecto-existente.md` | — (sale de `main`, con T-084 ya mergeada) |
 | 2 | `harness/tareas/T-080-bajar-el-proyecto-completo.md` | T-079 |
 
 **PARADA 1:** PRs de T-079 y T-080 con CI en verde → pará y reportá (Leo prueba importar y bajar un proyecto de prueba).

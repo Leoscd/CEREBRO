@@ -1,7 +1,7 @@
 ---
 id: T-070
 titulo: DWG directo convertido en el servidor
-estado: en-revision
+estado: hecha
 rama: codex/T-070-dwg-directo-convertido-en-el-servidor
 creada: 2026-12-07
 depende: — (etapa 2 en main)
@@ -51,3 +51,5 @@ Se sube el **DWG tal cual** y el gestor lo convierte por detrás a DXF para most
 - 2026-12-17. Pasaron los sensores rápidos y la suite local con cuatro omisiones. Volví a probar la subida con el ejecutable real después del ajuste del archivo temporal. La prueba de Compose del [PR #125](https://github.com/Leoscd/CEREBRO/actions/runs/50181544198/job/154755450976) pasó con la imagen nueva.
 
 ## Dictamen del auditor
+
+DICTAMEN: APROBAR (Claude, 2026-12-18). LibreDWG 0.15 compilado desde la fuente oficial con SHA-256 fijo, como programa aparte, sin red y con topes de tiempo y memoria. Probado con dos DWG reales del piloto (formato AC1032): 1.213 y 46.510 entidades, las mismas que contó AutoCAD; conversión en menos de 1 s y vista en unos 30 s. No bloquea: el DXF pesa unas 6 veces más que el DWG, así que `DXF_MAX_MB` (50) corta desde unos 9 MB de DWG, antes que `DWG_MAX_MB`. Merge: #125.

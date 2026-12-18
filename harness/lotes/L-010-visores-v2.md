@@ -3,7 +3,7 @@ id: L-010
 titulo: M6 — Visores v2 y pantalla única
 hito: M6
 estado: abierto
-etapa_activa: 3        # etapa 1 el 2026-12-16 (#117, #118); etapa 2 el 2026-12-17 (#121-#123); etapa 3 habilitada por Leo el 2026-12-17
+etapa_activa: 3        # etapa 1 el 2026-12-16 (#117, #118); etapa 2 el 2026-12-17 (#121-#123); etapa 3 habilitada por Leo el 2026-12-17 y mergeada el 2026-12-18 (#125, #127); falta T-084
 ---
 
 # Lote L-010 · Visores v2 y pantalla única
@@ -45,6 +45,7 @@ Reglas del lote:
 |---|---|---|
 | 6 | `harness/tareas/T-070-dwg-directo-convertido-en-el-servidor.md` | — (etapa 2 en `main`) |
 | 7 | `harness/tareas/T-071-visor-cad-interactivo.md` | T-070 |
+| 7b | `harness/tareas/T-084-unidades-reales-al-medir-planos.md` | — (sale de `main`; agregada por la auditoría de T-071) |
 
 ## Etapa 4 — colaboración (solo si `etapa_activa: 4`)
 | Orden | Tarea | Depende de |

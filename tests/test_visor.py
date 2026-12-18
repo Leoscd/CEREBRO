@@ -56,6 +56,12 @@ def test_plano_cad_privado(crear_archivo, db, como, extension):
         procesar_pendientes(db)
     html = web.get(ruta).text
     assert "/static/bundles/cad/cad.js" in html and 'data-capa="COTAS"' in html
+    assert 'id="unidad-cad"' in html and "Unidad del dibujo" in html
+    assert 'id="aviso-unidad"' in html
+    if extension == "dxf":
+        assert 'data-unidad="m"' in html
+    else:
+        assert "No se pudo confirmar" in html
     assert ruta + "/vista.svg" in html
     respuesta = web.get(ruta + "/vista.dxf")
     assert respuesta.content == contenido

@@ -84,6 +84,43 @@ function prepararCapas(panel, visor) {
     return visibles;
 }
 
+const porMetro = new Map([["m", 1], ["cm", 100], ["mm", 1000]]);
+
+function prepararUnidad(panel, doc, dibujar) {
+    const selector = panel.querySelector("#unidad-cad");
+    const aviso = panel.querySelector("#aviso-unidad");
+    const original = aviso.textContent;
+    const declarada = unidades[doc.header?.$INSUNITS];
+    const detectada = selector.dataset.unidad || (declarada && declarada !== "u" ? declarada : "m");
+    const clave = "gsp:unidad:" + panel.dataset.contenido;
+    if (!porMetro.has(detectada)) selector.add(new Option(detectada, detectada));
+    selector.value = detectada;
+    try {
+        const guardada = localStorage.getItem(clave);
+        if (porMetro.has(guardada)) selector.value = guardada;
+    } catch {
+        // Si se bloquea el almacenamiento se conserva la detección de este plano.
+    }
+
+    function actualizarAviso() {
+        aviso.textContent = selector.value === detectada ? original :
+            "Elegiste " + selector.value + " para el dibujo. La unidad inicial era " + detectada + ". Medimos en metros.";
+        aviso.hidden = !aviso.textContent;
+    }
+    actualizarAviso();
+    selector.onchange = () => {
+        try {
+            if (selector.value === detectada) localStorage.removeItem(clave);
+            else localStorage.setItem(clave, selector.value);
+        } catch {
+            // El cambio sigue activo mientras se mantenga abierta la ficha.
+        }
+        actualizarAviso();
+        dibujar();
+    };
+    return selector;
+}
+
 function prepararMedicion(panel, visor, visibles) {
     const modo = panel.querySelector("#medir-cad");
     const cerrar = panel.querySelector("#cerrar-area");
@@ -93,7 +130,7 @@ function prepararMedicion(panel, visor, visibles) {
     const ctx = trazo.getContext("2d");
     const plano = visor.GetCanvas();
     const doc = visor.GetDxf();
-    const unidad = unidades[doc.header?.$INSUNITS] ?? "u";
+    const unidad = prepararUnidad(panel, doc, dibujar);
     const origen = visor.GetOrigin();
     const aPantalla = p => visor.SceneToCanvasCoord(p.x, p.y);
     const vertices = [];
@@ -162,7 +199,9 @@ function prepararMedicion(panel, visor, visibles) {
         salida.hidden = !modo.value;
         if (finalizada) {
             const medida = area ? superficie(puntos) : distancia(...puntos);
-            salida.textContent = formato.format(medida) + " " + unidad + (area ? "²" : "");
+            const escala = porMetro.get(unidad.value);
+            const valor = escala ? medida / (area ? escala ** 2 : escala) : medida;
+            salida.textContent = formato.format(valor) + " " + (escala ? "m" : unidad.value) + (area ? "²" : "");
         } else {
             salida.textContent = !puntos.length ? "Marcá el primer punto" :
                 area ? "Agregá vértices o volvé al inicio" : "Marcá el segundo punto";

@@ -43,6 +43,7 @@
       {{ visor_pdf('/archivos/' ~ archivo.id ~ ('/vista.pdf' if version.derivados.pdf else '/contenido')) }}
     {% elif tipo == 'imagen' %}
       {% if version.derivados.svg and modo == 'Plano' %}
+      {% set unidades = version.derivados.meta.dxf.get('unidades') %}
       <p id="estado-cad" role="status" class="muted">Cargando el plano…</p>
       <div id="visor-cad" data-biblioteca="/static/bundles/cad/cad.js?v={{ static_version }}"
            data-bytes="{{ version.derivados.get('dxf', {}).get('tamano', version.tamano_bytes) }}"
@@ -52,12 +53,18 @@
           <label>Medir <select id="medir-cad">
             <option value="">Desactivado</option><option value="distancia">Distancia</option><option value="area">Área</option>
           </select></label>
+          <label>Unidad del dibujo
+            <select id="unidad-cad" data-unidad="{{ unidades.dibujo if unidades else '' }}">
+              <option value="m">m</option><option value="cm">cm</option><option value="mm">mm</option>
+            </select>
+          </label>
           <button type="button" id="cerrar-area" hidden>Cerrar área</button>
           <button type="button" id="borrar-cad" hidden>Limpiar</button>
           <button type="button" data-zoom="1.3" aria-label="Acercar plano">+</button>
           <button type="button" data-zoom="0.77" aria-label="Alejar plano">−</button>
           <button type="button" id="encuadrar-cad">Encuadrar</button>
         </div>
+        <p id="aviso-unidad" role="status" {% if unidades and not unidades.aviso %}hidden{% endif %}>{{ (unidades.aviso or '') if unidades else 'No se pudo confirmar la unidad del dibujo. Revisá la unidad antes de medir.' }}</p>
         <div class="plano-cad">
           <aside id="capas-cad" aria-label="Capas del plano">
             <div><strong>Capas</strong><button type="button" data-todas="1">Todas</button><button type="button" data-todas="0">Ninguna</button></div>

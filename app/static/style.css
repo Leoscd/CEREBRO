@@ -662,6 +662,10 @@ body:has(#vista-archivo) .topbar { display: none; }
 #visor-cad, .plano-cad, .dibujo-cad { display: flex; flex: 1; min-width: 0; min-height: 0; }
 #visor-cad { flex-direction: column; }
 #visor-cad select { width: auto; padding: 5px 8px; }
+#aviso-unidad {
+  margin: 0; padding: 7px var(--paso); background: var(--accent-soft);
+  border-inline-start: 3px solid var(--accent); font-size: .875rem;
+}
 #visor-cad .herramientas-visor label { display: flex; gap: 8px; align-items: center; }
 .plano-cad, .dibujo-cad { position: relative; overflow: hidden; }
 #capas-cad {

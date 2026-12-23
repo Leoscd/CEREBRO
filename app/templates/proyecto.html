@@ -96,6 +96,10 @@
 
 <div class="card" id="archivos">
   <h3>Archivos</h3>
+  <div class="fila-form">
+    <a class="btn small" href="/proyectos/{{ p.codigo }}/exportar.zip">Bajar proyecto (ZIP)</a>
+    <a href="/proyectos/{{ p.codigo }}/exportar.zip?versiones=todas">Bajar con todas las versiones</a>
+  </div>
   <form method="get" action="/proyectos/{{ p.codigo }}/buscar" class="fila-form">
     <input type="search" name="q" maxlength="500" placeholder="Buscar en los documentos" aria-label="Buscar en los documentos" required>
     <button class="btn small">Buscar</button>

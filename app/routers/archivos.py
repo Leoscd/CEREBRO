@@ -3,10 +3,13 @@ import re
 import unicodedata
 from http.client import HTTPException as ErrorTransporte
 from pathlib import Path, PurePosixPath
+from tempfile import TemporaryFile
+from typing import Literal
+from urllib.parse import quote
 
 from anyio import from_thread
 from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.responses import FileResponse, RedirectResponse, StreamingResponse
 from itsdangerous import BadData
 from jwt import InvalidTokenError
 from psycopg import Connection
@@ -24,7 +27,7 @@ from app.permisos import (
     puede_lanzar_sesion,
 )
 from app.security import check_csrf, require_user
-from app.services import almacen, auditoria, gotenberg, jobs, onlyoffice, texto
+from app.services import almacen, auditoria, exportar, gotenberg, jobs, onlyoffice, texto
 from app.templates import templates
 
 router = APIRouter()
@@ -610,6 +613,31 @@ def subir_archivo(codigo: str, carpeta_id: int, request: Request, archivo: Uploa
                         request=request)
     db.commit()
     return RedirectResponse(f"/proyecto/{codigo}#archivos", status_code=303)
+
+
+def _bloques_zip(temporal):
+    with temporal:
+        while bloque := temporal.read(1024 * 1024):
+            yield bloque
+
+
+@router.get("/proyectos/{codigo}/exportar.zip")
+def exportar_proyecto(codigo: str, request: Request, versiones: Literal["vigentes", "todas"] = "vigentes",
+                      user=Depends(require_user), db: Connection = Depends(db_dependency)):
+    proyecto = obtener_proyecto(db, user, codigo)
+    temporal = TemporaryFile()
+    try:
+        detalle = exportar.armar(db, user, proyecto, versiones == "todas", temporal)
+        auditoria.registrar(db, user, "proyecto.exportar", proyecto_id=proyecto["id"], objeto="proyecto",
+                            objeto_id=proyecto["id"], detalle=detalle, request=request)
+        db.commit()
+    except Exception:
+        temporal.close()
+        raise
+    return StreamingResponse(_bloques_zip(temporal), media_type="application/zip", headers={
+        "Content-Disposition": f"attachment; filename*=UTF-8''{quote(proyecto['codigo'])}.zip",
+        "Cache-Control": "private, no-store",
+    })
 
 
 @router.get("/archivos/{archivo_id}/descargar")

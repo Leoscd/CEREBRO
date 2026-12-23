@@ -1,11 +1,11 @@
 ---
 id: T-080
 titulo: Bajar el proyecto completo
-estado: en-curso
+estado: en-revision
 rama: codex/T-080-bajar-el-proyecto-completo
 creada: 2026-12-17
 depende: T-079
-pr:
+pr: '#132'
 ---
 
 ## Objetivo

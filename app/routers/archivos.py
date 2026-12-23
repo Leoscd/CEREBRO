@@ -625,7 +625,9 @@ def _bloques_zip(temporal):
 def exportar_proyecto(codigo: str, request: Request, versiones: Literal["vigentes", "todas"] = "vigentes",
                       user=Depends(require_user), db: Connection = Depends(db_dependency)):
     proyecto = obtener_proyecto(db, user, codigo)
-    temporal = TemporaryFile()
+    # En producción /tmp consume RAM. El ZIP puede superar la memoria del contenedor.
+    config.ALMACEN_DIR.mkdir(parents=True, exist_ok=True)
+    temporal = TemporaryFile(dir=config.ALMACEN_DIR)
     try:
         detalle = exportar.armar(db, user, proyecto, versiones == "todas", temporal)
         auditoria.registrar(db, user, "proyecto.exportar", proyecto_id=proyecto["id"], objeto="proyecto",

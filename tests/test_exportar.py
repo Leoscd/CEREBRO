@@ -1,6 +1,8 @@
 """Descargas de proyecto con versiones, índice y límites de visibilidad."""
 import csv
 from io import BytesIO, StringIO
+from tempfile import TemporaryFile
+from unittest.mock import patch
 from zipfile import ZipFile
 
 from app import config
@@ -13,6 +15,16 @@ def _zip(respuesta):
     assert respuesta.status_code == 200
     assert respuesta.headers["content-disposition"].startswith("attachment")
     return ZipFile(BytesIO(respuesta.content))
+
+
+def test_zip_temporal_en_almacen(mundo, como, directorio_almacen):
+    # Incluso antes de la primera subida, el ZIP debe ir al volumen de datos.
+    url = f"/proyectos/{mundo['p1']['codigo']}/exportar.zip"
+    with patch("app.routers.archivos.TemporaryFile", wraps=TemporaryFile) as crear:
+        with _zip(como("ana@a.test").get(url)) as z:
+            assert z.testzip() is None
+    crear.assert_called_once_with(dir=directorio_almacen)
+    assert not list(directorio_almacen.iterdir())
 
 
 def test_exportar_versiones(db, mundo, como, directorio_almacen, monkeypatch):

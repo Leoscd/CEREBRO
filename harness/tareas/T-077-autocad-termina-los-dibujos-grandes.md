@@ -1,10 +1,10 @@
 ---
 id: T-077
 titulo: AutoCAD termina los dibujos grandes
-estado: en-curso
+estado: en-revision
 rama: codex/T-077-autocad-termina-los-dibujos-grandes
 creada: 2026-12-14
-pr:
+pr: '#135'
 ---
 
 ## Objetivo

@@ -33,7 +33,7 @@ _EXTENSIONES_MODELO = {"ifc", "rvt"}
 
 def contexto_ficha(db: Connection, user: dict, proyecto: dict) -> dict:
     carpetas = db.execute(
-        "SELECT id, nombre FROM carpetas WHERE empresa_id = %s AND proyecto_id = %s ORDER BY posicion, id",
+        "SELECT id, padre_id, nombre FROM carpetas WHERE empresa_id = %s AND proyecto_id = %s ORDER BY posicion, id",
         (user["empresa_id"], proyecto["id"]),
     ).fetchall()
     condicion, params = archivos_visibles_sql(user)
@@ -58,6 +58,20 @@ def contexto_ficha(db: Connection, user: dict, proyecto: dict) -> dict:
         )
         for version in historial:
             por_id[version["archivo_id"]]["historial"].append(version)
+    por_carpeta = {c["id"]: c for c in carpetas}
+    visibles = set(por_carpeta)
+    if user["rol_empresa"] == "cliente":
+        visibles.clear()
+        for archivo in archivos:
+            actual = archivo["carpeta_id"]
+            while actual is not None and actual not in visibles:
+                visibles.add(actual)
+                actual = por_carpeta[actual]["padre_id"]
+    ramas = {clave: [] for clave in [None, *visibles]}
+    for carpeta in carpetas:
+        if carpeta["id"] in visibles:
+            ramas[carpeta["padre_id"]].append(carpeta)
+            carpeta["hijas"] = ramas[carpeta["id"]]
     puede_subir = puede_escribir_en_proyecto(user, proyecto)
     papelera = []
     if puede_subir:
@@ -68,7 +82,7 @@ def contexto_ficha(db: Connection, user: dict, proyecto: dict) -> dict:
             [proyecto["id"], *params],
         ).fetchall()
     return {
-        "carpetas": carpetas,
+        "carpetas": ramas[None],
         "archivos_por_carpeta": archivos_por_carpeta,
         "puede_subir": puede_subir,
         "papelera": papelera,
@@ -492,6 +506,84 @@ def _vista_derivada(db, user, archivo_id, tipo):
     extension = "ifc" if tipo == "ifc_exportado" else tipo
     return FileResponse(blob, media_type={"pdf": "application/pdf", "svg": "image/svg+xml"}.get(tipo, "application/octet-stream"),
                         filename=f"{Path(archivo['nombre']).stem}.{extension}", content_disposition_type="inline", headers=headers)
+
+
+def _ruta_importada(ruta):
+    partes = ruta.split("/")
+    if len(partes) > 9:
+        raise HTTPException(400, "Se admiten hasta 8 niveles de carpetas")
+    if any(not parte or len(parte) > 120 or parte != _nombre_archivo(parte)
+           or ":" in parte or "\\" in parte for parte in partes):
+        raise HTTPException(400, "Usá una ruta relativa con nombres válidos de hasta 120 caracteres")
+    return partes
+
+
+def _destino_importacion(db, empresa, proyecto, padre, carpetas):
+    for nombre in carpetas:
+        fila = db.execute(
+            """SELECT id FROM carpetas WHERE empresa_id=%s AND proyecto_id=%s AND padre_id=%s AND nombre=%s""",
+            (empresa, proyecto, padre, nombre),
+        ).fetchone()
+        if not fila:
+            fila = db.execute(
+                """INSERT INTO carpetas (empresa_id, proyecto_id, padre_id, nombre)
+                   VALUES (%s,%s,%s,%s) RETURNING id""", (empresa, proyecto, padre, nombre),
+            ).fetchone()
+        padre = fila["id"]
+    return padre
+
+
+@router.post("/proyectos/{codigo}/importar")
+def importar(codigo: str, request: Request, carpeta_id: int = Form(...), ruta: str = Form(...),
+             archivo: UploadFile = File(...), user=Depends(check_csrf), db: Connection = Depends(db_dependency)):
+    proyecto = obtener_proyecto(db, user, codigo)
+    exigir(puede_escribir_en_proyecto(user, proyecto))
+    empresa, pid = user["empresa_id"], proyecto["id"]
+    # Serializa importaciones al mismo destino, incluso si todavía no existe la subcarpeta.
+    raiz = db.execute(
+        """SELECT id FROM carpetas WHERE empresa_id=%s AND proyecto_id=%s AND id=%s
+           AND padre_id IS NULL FOR UPDATE""", (empresa, pid, carpeta_id),
+    ).fetchone()
+    if not raiz:
+        raise HTTPException(404, "Carpeta no encontrada")
+    *carpetas, nombre = _ruta_importada(ruta)
+    base = nombre.casefold()
+    if (base in {"thumbs.db", "desktop.ini", ".ds_store"} or base.startswith("~$")
+            or base.endswith((".dwl", ".dwl2", ".tmp"))):
+        return {"estado": "omitido"}
+    sha, tamano = almacen.guardar(archivo.file)
+    destino = _destino_importacion(db, empresa, pid, carpeta_id, carpetas)
+    registros = db.execute(
+        """SELECT id, empresa_id, version_actual_id FROM archivos
+           WHERE empresa_id=%s AND proyecto_id=%s AND carpeta_id=%s AND nombre=%s
+             AND en_papelera_en IS NULL ORDER BY id FOR UPDATE""", (empresa, pid, destino, nombre),
+    ).fetchall()
+    mime = _mime_archivo(archivo)
+    numero = 1
+    if registros:
+        for registro in registros:
+            vigente = _obtener_version(db, registro)
+            if vigente and vigente["sha256"] == sha:
+                return {"estado": "igual"}
+        if len(registros) > 1:
+            raise HTTPException(409, "Hay varios archivos con ese nombre. Elegí cuál actualizar desde la ficha.")
+        archivo_id = registros[0]["id"]
+        numero = db.execute(
+            """SELECT coalesce(max(numero), 0) + 1 AS numero FROM versiones_archivo
+               WHERE empresa_id=%s AND archivo_id=%s""", (empresa, archivo_id),
+        ).fetchone()["numero"]
+    else:
+        archivo_id = db.execute(
+            """INSERT INTO archivos (empresa_id, proyecto_id, carpeta_id, nombre, extension, mime, creado_por)
+               VALUES (%s,%s,%s,%s,%s,%s,%s) RETURNING id""",
+            (empresa, pid, destino, nombre, PurePosixPath(nombre).suffix[1:].lower(), mime, user["id"]),
+        ).fetchone()["id"]
+    version = registrar_version(db, user, archivo_id, numero, sha, tamano, mime)
+    auditoria.registrar(db, user, "archivo.version" if registros else "archivo.subir", proyecto_id=pid,
+                        objeto="archivo", objeto_id=archivo_id, request=request,
+                        detalle={"nombre": nombre, "version_id": version, "numero": numero, "importado": True})
+    db.commit()
+    return {"estado": "version" if registros else "importado"}
 
 
 @router.post("/proyectos/{codigo}/carpetas/{carpeta_id}/archivos")

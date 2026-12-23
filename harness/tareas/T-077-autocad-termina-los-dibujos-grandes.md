@@ -1,7 +1,7 @@
 ---
 id: T-077
 titulo: AutoCAD termina los dibujos grandes
-estado: lista
+estado: en-curso
 rama: codex/T-077-autocad-termina-los-dibujos-grandes
 creada: 2026-12-14
 pr:
@@ -42,16 +42,16 @@ tardar, y que el agente gaste muchos menos tokens mientras espera.
   intervalo más largo que admita (50 s o más), y que no escriba mensajes de espera porque el panel ya muestra el avance.
 
 ## Criterios de aceptación
-- [ ] CA1 Sin `GSP_AUTOCAD_TOPE`, el motor usa 1.800 s y `tool_timeout_sec` da 1.810; con la variable en `7` sigue dando 17.
-- [ ] CA2 Con un documento falso de 46.510 entidades, el aviso inicial dice unos 20 minutos; con 340 no hay estimación; con una cantidad que
+- [x] CA1 Sin `GSP_AUTOCAD_TOPE`, el motor usa 1.800 s y `tool_timeout_sec` da 1.810; con la variable en `7` sigue dando 17.
+- [x] CA2 Con un documento falso de 46.510 entidades, el aviso inicial dice unos 20 minutos; con 340 no hay estimación; con una cantidad que
   no entra en el tope, el aviso nombra `GSP_AUTOCAD_TOPE`.
-- [ ] CA3 Con un motor y un reloj falsos, el avance informa cantidades crecientes, respeta los 15 s y cierra con el total. El analizador
+- [x] CA3 Con un motor y un reloj falsos, el avance informa cantidades crecientes, respeta los 15 s y cierra con el total. El analizador
   recibe las mismas entidades, en el mismo orden.
-- [ ] CA4 El kit publica la versión nueva y `tests/test_kit.py` pasa.
+- [x] CA4 El kit publica la versión nueva y `tests/test_kit.py` pasa.
 - [ ] CA5 **Con Leo:** una sesión real sobre una copia del DWG de 46.510 entidades, con el tope por defecto. Termina, el panel muestra el
   avance y el JSON es igual al del spike (SHA-256 `22e42f2f7fc3311874bbb4d4d4b36ef9c14e4d537852de1037fb3e65c8758eb9`). Anotar en la bitácora
   duración, tokens de entrada y cantidad de `wait`. Meta: menos de 700.000 tokens; si no se llega, informar el número y por qué, sin forzarlo.
-- [ ] `tests/test_permisos.py` sigue pasando y `python -m scripts.checks.fast` no imprime nada.
+- [x] `tests/test_permisos.py` sigue pasando y `python -m scripts.checks.fast` no imprime nada.
 
 CA5 necesita que Leo abra el dibujo y deje la PC unos 25 minutos. Hacé todo lo demás primero, abrí el PR en borrador y pedíselo ahí.
 
@@ -60,6 +60,10 @@ CA5 necesita que Leo abra el dibujo y deje la PC unos 25 minutos. Hacé todo lo 
 - Analizar por zonas, pasar el DWG a DXF y registrar el motivo de los fallos (T-078).
 
 ## Bitácora del ejecutor
+- 2026-12-23 · Control rápido sin salida. Suite completa con 394 pruebas aprobadas y 4 omitidas.
+- 2026-12-23 · Las cinco pruebas de configuración y avance fallaron antes del cambio. Pasaron las 34 pruebas de motor y kit con la versión 1.3.1.
+- El adaptador consulta ModelSpace.Count una vez. El avance cuenta los objetos que consumió el analizador tras la selección COM y usa el tamaño de la lista devuelta. Con reloj simulado informó 3, 6 y 8 de 8 a los 15, 30 y 40 segundos. La última notificación cierra la lectura aunque hayan pasado menos de 15 segundos.
+- Probé el subproceso con un motor simulado y un tope explícito de 7 segundos. Informó la estimación de 20 minutos para 46.510 entidades, advirtió del tope y completó la prueba. Sin cambios en AUTOCAD-PYTHON ni en la política de seguridad.
 <!-- Codex escribe acá mientras trabaja: decisiones, supuestos, dudas, lo que no pudo hacer. -->
 
 ## Dictamen del auditor

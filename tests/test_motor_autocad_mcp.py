@@ -3,6 +3,8 @@ import json
 import os
 import subprocess
 import sys
+from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -79,8 +81,6 @@ def test_mcp_progreso_y_final_del_proceso(tmp_path, cancelar):
 
 
 def test_motor_rechaza_el_dwg_activo_distinto(tmp_path):
-    from types import SimpleNamespace
-
     from conector.conector_gsp.mcp.motor_autocad import motor_activo
 
     dibujo, otro = tmp_path / "autorizado.dwg", tmp_path / "otro.dwg"
@@ -93,6 +93,42 @@ def test_motor_rechaza_el_dwg_activo_distinto(tmp_path):
     assert not list(tmp_path.glob("*.json"))
 
 
+@pytest.mark.parametrize("cantidad,tope,minutos,excede", [
+    (46510, 1800, 20, False), (340, 1800, None, False), (46510, 600, 20, True), (80000, 1800, 35, True),
+])
+def test_analisis_con_avance(tmp_path, monkeypatch, cantidad, tope, minutos, excede):
+    from conector.conector_gsp.mcp import motor_autocad
+
+    dibujo = tmp_path / "copia.dwg"
+    dibujo.touch()
+    doc = SimpleNamespace(FullName=str(dibujo), ModelSpace=SimpleNamespace(Count=cantidad))
+    entidades = [object() for _ in range(8)]
+    com = SimpleNamespace(conectar=None, entidades=lambda documento, zona: entidades)
+    monkeypatch.setitem(sys.modules, "motor", SimpleNamespace(com=com))
+    avisos, leidas = [], []
+    ahora = 0
+
+    def analizar(modulo, run_name):
+        nonlocal ahora
+        assert com.conectar().ActiveDocument is doc
+        for entidad in com.entidades(doc, None):
+            leidas.append(entidad)
+            ahora += 5
+        (Path(sys.argv[-1]) / "copia_analisis.json").write_text("{}")
+
+    monkeypatch.setattr(motor_autocad.runpy, "run_module", analizar)
+    motor_autocad.motor_activo("analizar", dibujo, tmp_path, avisos.append,
+                              obtener=lambda: doc, tope=tope, reloj=lambda: ahora)
+    assert leidas == entidades
+    estimaciones = [a for a in avisos if "puede tardar" in a]
+    if minutos:
+        assert f"{cantidad} entidades: puede tardar unos {minutos} minutos" in estimaciones[0]
+        assert ("GSP_AUTOCAD_TOPE" in estimaciones[0]) == excede
+    else:
+        assert not estimaciones
+    assert [a for a in avisos if a.startswith("Leídas")] == [f"Leídas {n} de 8 entidades" for n in (3, 6, 8)]
+
+
 def test_config_autocad_publica_solo_lecturas_y_fija_la_copia(tmp_path, monkeypatch):
     from conector.conector_gsp.codex_app_server import ErrorRPC
     from conector.conector_gsp.sesion import _config_sesion
@@ -101,6 +137,10 @@ def test_config_autocad_publica_solo_lecturas_y_fija_la_copia(tmp_path, monkeypa
     dibujo.touch()
     carpeta = tmp_path / "informes"
     carpeta.mkdir()
+    monkeypatch.delenv("GSP_AUTOCAD_TOPE", raising=False)
+    normal = _config_sesion(carpeta, "autocad", tmp_path.resolve(), None)["mcp_servers"]["motor-autocad"]
+    assert normal["args"][-2:] == ["--tope", "1800.0"]
+    assert normal["tool_timeout_sec"] == 1810
     monkeypatch.setenv("GSP_AUTOCAD_TOPE", "7")
     configuracion = _config_sesion(carpeta, "autocad", tmp_path.resolve(), None)["mcp_servers"]["motor-autocad"]
     assert configuracion["enabled_tools"] == ["analizar", "computo"]
@@ -154,8 +194,6 @@ def test_el_conector_puede_leer_el_avance_sin_el_evento_de_codex(tmp_path):
 
 
 def test_computo_exporta_el_aviso_de_unidades_primero(tmp_path, monkeypatch):
-    from types import SimpleNamespace
-
     from openpyxl import Workbook, load_workbook
 
     from conector.conector_gsp.mcp.motor_autocad import _exportar_computo

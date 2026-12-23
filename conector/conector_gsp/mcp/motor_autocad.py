@@ -10,10 +10,13 @@ import subprocess
 import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from time import monotonic
 from types import SimpleNamespace
 
 MOTOR = Path("D:/APLICACIONES/AUTOCAD-PYTHON")
-TOPE_SEGUNDOS = 600
+TOPE_SEGUNDOS = 1800
+# T-076 midió 26 ms por entidad al analizar el DWG de 46.510 entidades.
+MS_POR_ENTIDAD = 26
 LIMITE_TEXTO = 4000
 _AVANCE = ".avance-autocad"
 _DESCRIPCIONES = {
@@ -217,7 +220,33 @@ def _exportar_computo(doc, dibujo, salida, temporal, avisar):
     return [destino]
 
 
-def motor_activo(nombre, dibujo, salida, avisar, *, obtener=_documento):
+def _estimacion(cantidad, tope, avisar):
+    segundos = cantidad * MS_POR_ENTIDAD / 1000
+    if segundos < 60 and segundos <= tope:
+        return
+    minutos = round(segundos / 60)
+    duracion = f"unos {minutos} minutos" if minutos > 1 else "un minuto"
+    if segundos < 60:
+        duracion = f"unos {round(segundos)} segundos"
+    mensaje = f"{cantidad} entidades: puede tardar {duracion}"
+    if segundos > tope:
+        mensaje += f". Supera el tope de {tope:g} s. Podés ajustarlo con GSP_AUTOCAD_TOPE."
+    avisar(mensaje)
+
+
+def _con_avance(entidades, avisar, reloj):
+    total = len(entidades)
+    ultimo = reloj()
+    for leidas, entidad in enumerate(entidades, 1):
+        yield entidad
+        ahora = reloj()
+        if leidas < total and ahora - ultimo >= 15:
+            avisar(f"Leídas {leidas} de {total} entidades")
+            ultimo = ahora
+    avisar(f"Leídas {total} de {total} entidades")
+
+
+def motor_activo(nombre, dibujo, salida, avisar, *, obtener=_documento, tope=TOPE_SEGUNDOS, reloj=monotonic):
     dibujo, salida = dibujo.resolve(strict=True), salida.resolve(strict=True)
     if dibujo.suffix.casefold() != ".dwg" or not dibujo.is_file() or not salida.is_dir():
         raise ValueError("Falta la copia DWG o el directorio de la sesión.")
@@ -225,18 +254,29 @@ def motor_activo(nombre, dibujo, salida, avisar, *, obtener=_documento):
     doc = obtener()
     if Path(doc.FullName).resolve() != dibujo:
         raise ValueError("El documento activo de AutoCAD no es la copia autorizada.")
-    avisar(f"Dibujo verificado: {doc.ModelSpace.Count} entidades en el espacio modelo")
+    cantidad = doc.ModelSpace.Count
+    avisar(f"Dibujo verificado: {cantidad} entidades en el espacio modelo")
     consola = io.StringIO()
     with TemporaryDirectory(prefix=".autocad-", dir=salida) as staging, contextlib.redirect_stdout(consola):
         temporal = Path(staging)
         if nombre == "analizar":
             from motor import com
 
-            # El motor recibe el documento ya verificado y evita la conexión que inicia AutoCAD.
-            com.conectar = lambda: SimpleNamespace(ActiveDocument=doc)
-            avisar("Analizando entidades y preparando el informe")
-            sys.argv = ["motor.analizar", "--salida", str(temporal)]
-            runpy.run_module("motor.analizar", run_name="__main__")
+            _estimacion(cantidad, tope, avisar)
+            conectar, entidades, argumentos = com.conectar, com.entidades, sys.argv
+
+            def recorrer(*args, **kwargs):
+                return _con_avance(entidades(*args, **kwargs), avisar, reloj)
+
+            try:
+                # El motor recibe el documento verificado sin volver a conectar a AutoCAD.
+                com.conectar = lambda: SimpleNamespace(ActiveDocument=doc)
+                com.entidades = recorrer
+                avisar("Analizando entidades y preparando el informe")
+                sys.argv = ["motor.analizar", "--salida", str(temporal)]
+                runpy.run_module("motor.analizar", run_name="__main__")
+            finally:
+                com.conectar, com.entidades, sys.argv = conectar, entidades, argumentos
             archivos = [temporal / (dibujo.stem + "_analisis" + sufijo) for sufijo in (".json", ".png")]
             if not archivos[0].is_file():
                 raise ValueError("El motor no generó el informe de análisis.")
@@ -281,7 +321,7 @@ def main():
             print(json.dumps({"fase": fase}, ensure_ascii=False), file=salida_protocolo, flush=True)
 
         try:
-            _escribir(motor_activo(args.modo, args.dibujo, args.salida, progreso))
+            _escribir(motor_activo(args.modo, args.dibujo, args.salida, progreso, tope=args.tope))
         except Exception as error:
             motivo = str(error)[:LIMITE_TEXTO] if isinstance(error, (OSError, ValueError)) else type(error).__name__
             _escribir(_mensaje(motivo))
@@ -296,7 +336,8 @@ def main():
     entorno.pop("PYTHONPATH", None)
 
     def comando(nombre):
-        return [str(python), "-B", str(Path(__file__).resolve()), nombre, str(dibujo), str(salida)]
+        return [str(python), "-B", str(Path(__file__).resolve()), nombre, str(dibujo), str(salida),
+                "--tope", str(args.tope)]
 
     asyncio.run(servir(_leer, _escribir, Motor(comando, base, args.tope, entorno=entorno),
                        registrar=lambda fase: registrar_avance(salida, fase)))

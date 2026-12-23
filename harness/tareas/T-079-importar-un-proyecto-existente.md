@@ -1,11 +1,11 @@
 ---
 id: T-079
 titulo: Importar un proyecto existente
-estado: lista
+estado: en-revision
 rama: codex/T-079-importar-un-proyecto-existente
 creada: 2026-12-17
 depende: —
-pr:
+pr: '#131'
 ---
 
 ## Objetivo
@@ -36,16 +36,20 @@ Hoy se sube un archivo por vez y solo a las carpetas fijas de la plantilla.
 - Auditoría por archivo con la acción existente (`archivo.subir`) o `archivo.version` si es versión nueva, con `"importado": true` en el detalle.
 
 ## Criterios de aceptación
-- [ ] CA1 Importar 3 archivos en `Estructura/Cálculo/` y `Estructura/` de "03 Proyecto" crea las dos subcarpetas anidadas y los 3 archivos; la ficha los muestra en el árbol.
-- [ ] CA2 Reimportar lo mismo no crea nada; cambiar un archivo y reimportar crea la v2 solo de ese.
-- [ ] CA3 `ruta` con `..`, absoluta o de 9 niveles → 400; un `Thumbs.db` se omite.
-- [ ] CA4 Aislamiento: otra empresa → 404; cliente o miembro sin permiso de escritura → 403; sin CSRF → 403.
-- [ ] CA5 Prueba en el navegador con una carpeta de prueba de unos 20 archivos en 3 niveles (sin datos de clientes): progreso, resumen y árbol, con captura en la Bitácora.
-- [ ] `tests/test_permisos.py` sigue pasando y `python -m scripts.checks.fast` no imprime nada.
+- [x] CA1 Importar 3 archivos en `Estructura/Cálculo/` y `Estructura/` de "03 Proyecto" crea las dos subcarpetas anidadas y los 3 archivos; la ficha los muestra en el árbol.
+- [x] CA2 Reimportar lo mismo no crea nada; cambiar un archivo y reimportar crea la v2 solo de ese.
+- [x] CA3 `ruta` con `..`, absoluta o de 9 niveles → 400; un `Thumbs.db` se omite.
+- [x] CA4 Aislamiento: otra empresa → 404; cliente o miembro sin permiso de escritura → 403; sin CSRF → 403.
+- [x] CA5 Prueba en el navegador con una carpeta de prueba de unos 20 archivos en 3 niveles (sin datos de clientes): progreso, resumen y árbol, con captura en la Bitácora.
+- [x] `tests/test_permisos.py` sigue pasando y `python -m scripts.checks.fast` no imprime nada.
 
 ## Fuera de alcance
 - Mover o renombrar carpetas desde la web, importar desde el conector, mapear nombres de carpetas a la plantilla automáticamente.
 
 ## Bitácora del ejecutor
+- 2026-12-23 · Control rápido sin salida. Suite local con 387 pruebas aprobadas y 4 omitidas, incluido el control de aislamiento.
+- 2026-12-23 · Desde main (8d494d5). Las tres pruebas de `tests/test_importar.py` fallaron antes de implementar la ruta y pasaron después.
+- Se conserva la carpeta seleccionada bajo el destino. El límite son ocho carpetas más el nombre. Si hay homónimos y ninguna versión vigente coincide, se devuelve 409 para que el usuario elija el archivo desde la ficha. Los clientes ven solo ramas con archivos compartidos.
+- Chromium, demo local, datos sintéticos. Importé 20 archivos en tres niveles bajo 03 Proyecto. Cambié uno y repetí la carga. Hubo una versión nueva, 19 iguales y cero rechazos. Capturas locales de [progreso](D:/APLICACIONES/GESTION-SISTEMATICA-PROYECTOS/.harness-runs/L011/etapa1/data/progreso.png), [resumen y árbol](D:/APLICACIONES/GESTION-SISTEMATICA-PROYECTOS/.harness-runs/L011/etapa1/data/arbol.png) y [reimportación](D:/APLICACIONES/GESTION-SISTEMATICA-PROYECTOS/.harness-runs/L011/etapa1/data/reimportado.png).
 
 ## Dictamen del auditor

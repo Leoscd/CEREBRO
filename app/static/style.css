@@ -40,6 +40,15 @@ a:hover { text-decoration: underline; }
 .carpeta-archivos h4 { margin: 0 0 .5rem; }
 .carpeta-archivos li { flex-wrap: wrap; overflow-wrap: anywhere; }
 .carpeta-archivos input[type="file"] { max-width: 100%; }
+.carpeta-archivos .carpeta-archivos { margin: 1rem 0; padding-left: 1rem; border-left: 2px solid currentColor; }
+.importar { margin: .75rem 0; overflow-wrap: anywhere; }
+.importar label { position: relative; overflow: hidden; }
+.importar label:focus-within { outline: 2px solid currentColor; outline-offset: 3px; }
+.importar input[type="file"] { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.importar progress { accent-color: var(--accent); vertical-align: middle; margin: 0 .5rem; max-width: 100%; }
+.importar progress[value]:not([hidden]) { height: .65rem; }
+.importar output { margin-left: .5rem; }
+.importar .rechazos:empty { display: none; }
 .titulo-archivo { overflow-wrap: anywhere; }
 .vista-archivo {
   --ancho-visor: 64%;

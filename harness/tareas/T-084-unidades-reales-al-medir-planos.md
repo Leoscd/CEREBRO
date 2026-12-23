@@ -1,11 +1,11 @@
 ---
 id: T-084
 titulo: Unidades reales al medir planos
-estado: lista
+estado: hecha
 rama: codex/T-084-unidades-reales-al-medir-planos
 creada: 2026-12-18
 depende: —
-pr:
+pr: '#129'
 ---
 
 ## Objetivo
@@ -51,4 +51,8 @@ Los planos de prueba se generan en el código: no uses archivos del estudio ni d
 
 ## Bitácora del ejecutor
 
+- La evidencia y las decisiones del ejecutor están en el cuerpo del PR #129.
+
 ## Dictamen del auditor
+
+DICTAMEN: APROBAR (Claude, 2026-12-23). Probado con el plano real en el que apareció el error: la misma medición pasó de "23,49 mm" a "23,49 m", con el aviso de que declara milímetros y está dibujado en metros. La detección acierta en los dos planos del piloto (1.213 y 46.510 entidades); el selector recalcula al instante y el área sale en m². No bloquea: sin cotas se usa la unidad declarada, con aviso; los planos ya procesados no se vuelven a analizar hasta que haya una versión nueva. Merge: #129.

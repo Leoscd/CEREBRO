@@ -1,7 +1,7 @@
 ---
 id: T-080
 titulo: Bajar el proyecto completo
-estado: en-revision
+estado: hecha
 rama: codex/T-080-bajar-el-proyecto-completo
 creada: 2026-12-17
 depende: T-079
@@ -46,3 +46,5 @@ Un botón en la ficha baja el proyecto entero en un zip, con sus carpetas y la �
 - Excel de escritorio abrió el CSV extraído en solo lectura. Leí 22 filas y 7 columnas con «Versión», «Tamaño (bytes)» y «03 Proyecto/Estructura/Cálculo/Hormigón/Sección 02.txt». El índice usa UTF-8 con BOM y separador punto y coma.
 
 ## Dictamen del auditor
+
+DICTAMEN: APROBAR (Claude, 2026-12-23), después de un CAMBIOS. El zip se armaba en `/tmp`, que en producción es RAM (H-019); ahora va al volumen del almacén, con una prueba que falla si se deshace. Ida y vuelta con la importación de T-079: mismos bytes y mismas carpetas. El cliente baja solo lo compartido y otra empresa recibe 404. No bloquea: el zip se arma entero antes de empezar a bajar, así que un proyecto de varios GB tarda en arrancar. Merge: #132.

@@ -1,7 +1,7 @@
 ---
 id: T-079
 titulo: Importar un proyecto existente
-estado: en-revision
+estado: hecha
 rama: codex/T-079-importar-un-proyecto-existente
 creada: 2026-12-17
 depende: —
@@ -53,3 +53,5 @@ Hoy se sube un archivo por vez y solo a las carpetas fijas de la plantilla.
 - Chromium, demo local, datos sintéticos. Importé 20 archivos en tres niveles bajo 03 Proyecto. Cambié uno y repetí la carga. Hubo una versión nueva, 19 iguales y cero rechazos. Capturas locales de [progreso](D:/APLICACIONES/GESTION-SISTEMATICA-PROYECTOS/.harness-runs/L011/etapa1/data/progreso.png), [resumen y árbol](D:/APLICACIONES/GESTION-SISTEMATICA-PROYECTOS/.harness-runs/L011/etapa1/data/arbol.png) y [reimportación](D:/APLICACIONES/GESTION-SISTEMATICA-PROYECTOS/.harness-runs/L011/etapa1/data/reimportado.png).
 
 ## Dictamen del auditor
+
+DICTAMEN: APROBAR (Claude, 2026-12-23). Ida y vuelta con el zip de T-080 sobre una carpeta sintética con nombres difíciles (acentos, NFD de Mac, `#`, `%`, `&`, archivo vacío): los 14 archivos aceptados salen con los mismos bytes y en su lugar; reimportar no duplica. Pantalla probada: progreso, resumen y motivo de los rechazos. No bloquea: la ficha muestra todas las carpetas abiertas (580 KB de página con unos 300 archivos), conviene poder plegarlas; la carpeta importada queda dentro de una de la plantilla. Merge: #131.

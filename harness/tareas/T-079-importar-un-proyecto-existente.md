@@ -1,11 +1,11 @@
 ---
 id: T-079
 titulo: Importar un proyecto existente
-estado: en-curso
+estado: en-revision
 rama: codex/T-079-importar-un-proyecto-existente
 creada: 2026-12-17
 depende: —
-pr:
+pr: '#131'
 ---
 
 ## Objetivo

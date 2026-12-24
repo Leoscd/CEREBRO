@@ -1,11 +1,11 @@
 ---
 id: T-073
 titulo: PDF con anotaciones y comparar versiones
-estado: en-curso
+estado: en-revision
 rama: codex/T-073-pdf-con-anotaciones-y-comparar-versiones
 creada: 2026-12-07
 depende: T-085
-pr:
+pr: '#141'
 ---
 
 ## Objetivo

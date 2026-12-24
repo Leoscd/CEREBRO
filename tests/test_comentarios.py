@@ -54,6 +54,20 @@ def test_coordenadas_del_dibujo(pdf, mundo, ancla):
     assert web.get(url).json()[0]["ancla"] == ancla
 
 
+def test_resaltado(pdf, mundo):
+    web, url = pdf
+    ruta = url.removesuffix("/comentarios") + "/contenido"
+    antes = web.get(ruta).content
+    rect = [.1, .2, .3, .4]
+    for rects in ([], [rect]*51, [[0, 0, 0, .2]], [[.9, .1, .2, .2]], [[0, 0, 1, "NaN"]]):
+        a = dict(tipo="pdf", pagina=2, rects=rects)
+        assert enviar(web, mundo["ana"], url, texto="x", version=1, ancla=a).status_code == 422
+    a = dict(tipo="pdf", pagina=2, rects=[rect])
+    assert enviar(web, mundo["ana"], url, texto="x", version=1, ancla=a).is_success
+    assert web.get(url).json()[0]["ancla"] == a
+    assert web.get(ruta).content == antes
+
+
 def test_validacion(pdf, mundo):
     web, url = pdf
     for ancla in ({"tipo": "otro"}, dict(tipo="imagen", x=1.2, y=0), dict(tipo="imagen", x=False, y=1),

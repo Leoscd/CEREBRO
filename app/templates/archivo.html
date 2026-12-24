@@ -12,6 +12,7 @@
     <button type="button" class="btn ghost small" id="pagina-siguiente" disabled>Siguiente</button>
     <button type="button" class="btn ghost small" id="alejar" aria-label="Alejar" disabled>−</button>
     <button type="button" class="btn ghost small" id="acercar" aria-label="Acercar" disabled>+</button>
+    {% if tipo == 'pdf' %}<button type="button" id="resaltar" disabled>Resaltar</button>{% endif %}
   </div>
   <p id="estado-pdf" class="muted" role="status">Cargando el PDF…</p>
   <div class="superficie-visor superficie-pdf" id="pagina-pdf"></div>
@@ -276,7 +277,21 @@
     <section role="tabpanel" id="zona-versiones" aria-labelledby="tab-versiones" hidden>
       <p>{{ carpeta.nombre }}{% if version %} · {{ version.tamano_bytes | filesizeformat(true) }}{% endif %}</p>
       {% if version and tipo %}<a class="btn small" href="/archivos/{{ archivo.id }}/descargar">Descargar</a>{% endif %}
-      <button class="btn small" disabled>Comparar</button>
+      {% set comparables = historial | selectattr("comparable") | list %}
+      {% if comparables|length >= 2 %}
+      <form id="comparar-versiones" class="fila-form" data-base="/archivos/{{ archivo.id }}/versiones/" data-tipo="pdf">
+        {% for nombre, indice in [('Desde', 1), ('Hasta', 0)] %}
+        <label>{{ nombre }}
+          <select name="{{ nombre }}">
+            {% for v in comparables %}
+            <option value="{{ v.numero }}" {% if loop.index0 == indice %}selected{% endif %}>v{{ v.numero }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        {% endfor %}
+        <button class="btn small">Comparar</button>
+      </form>
+      {% else %}<button class="btn small" disabled>Comparar</button>{% endif %}
       <ul class="class-list">
       {% for anterior in historial %}
         <li><a href="/archivos/{{ archivo.id }}/versiones/{{ anterior.numero }}/descargar">Descargar v{{ anterior.numero }}</a>

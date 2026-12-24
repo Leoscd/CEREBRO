@@ -223,12 +223,15 @@ def pagina_archivo(archivo_id: int, request: Request, user=Depends(require_user)
     ).fetchone()
     version = _obtener_version(db, archivo)
     historial = db.execute(
-        """SELECT v.numero, v.tamano_bytes, v.creada_en, v.origen, u.nombre AS autor
+        """SELECT v.numero, v.tamano_bytes, v.creada_en, v.origen, v.sha256, v.mime,
+                  v.derivados->'pdf' AS pdf, u.nombre AS autor
            FROM versiones_archivo v
            LEFT JOIN usuarios u ON (u.empresa_id,u.id)=(v.empresa_id,v.subida_por)
            WHERE v.empresa_id = %s AND v.archivo_id = %s ORDER BY v.numero DESC""",
         (user["empresa_id"], archivo_id),
     ).fetchall()
+    for anterior in historial:
+        anterior["comparable"] = _pdf_disponible(archivo, anterior) is not None
     tipo = _tipo_de_vista(almacen.ruta(version["sha256"]), version["mime"], archivo["extension"]) if version else None
     editor = None
     if version and archivo["extension"] in onlyoffice.TIPOS and config.ONLYOFFICE_URL and config.ONLYOFFICE_JWT_SECRET:
@@ -497,10 +500,27 @@ def vista_ifc_exportada(archivo_id: int, user=Depends(require_user), db: Connect
     return _vista_derivada(db, user, archivo_id, "ifc_exportado")
 
 
-def _vista_derivada(db, user, archivo_id, tipo):
+def _pdf_disponible(archivo, version):
+    if version.get("pdf"):
+        if almacen.ruta(version["pdf"]["sha256"]).is_file():
+            return version["pdf"]
+    ruta = almacen.ruta(version["sha256"])
+    if _tipo_de_vista(ruta, version["mime"], archivo["extension"]) == "pdf":
+        return version
+    return None
+
+
+@router.get("/archivos/{archivo_id}/versiones/{numero}/vista.pdf")
+def pdf_historico(archivo_id: int, numero: int, user=Depends(require_user), db: Connection = Depends(db_dependency)):
+    return _vista_derivada(db, user, archivo_id, "pdf", numero)
+
+
+def _vista_derivada(db, user, archivo_id, tipo, numero=None):
     archivo = obtener_archivo(db, user, archivo_id)
-    version = _obtener_version(db, archivo)
+    version = _obtener_version(db, archivo, numero)
     derivado = version["derivados"].get(tipo) if version else None
+    if version and tipo == "pdf" and numero is not None:
+        derivado = _pdf_disponible(archivo, version | {"pdf": derivado})
     if not derivado or not (blob := almacen.ruta(derivado["sha256"])).is_file():
         raise HTTPException(404, "Vista previa no disponible")
     headers = {"X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store"}

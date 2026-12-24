@@ -12,12 +12,23 @@ def _finito(n):
     return type(n) in (int, float) and abs(n) <= float_info.max
 
 
+def _rectangulo(r):
+    if not isinstance(r, list) or len(r) != 4 or not all(map(_finito, r)):
+        return False
+    x, y, ancho, alto = r
+    return x >= 0 and y >= 0 and ancho > 0 and alto > 0 and x + ancho <= 1 and y + alto <= 1
+
+
 def ancla_valida(a):
     if a is None:
         return True
     if not isinstance(a, dict):
         return False
     tipo = a.get("tipo")
+    if tipo == "pdf" and "rects" in a:
+        rects = a["rects"]
+        return (a.keys() == {"tipo", "pagina", "rects"} and type(a["pagina"]) is int and a["pagina"] > 0
+                and isinstance(rects, list) and 1 <= len(rects) <= 50 and all(map(_rectangulo, rects)))
     if tipo == "modelo":
         p, elemento = a.get("punto"), a.get("elemento")
         return (a.keys() == {"tipo", "punto", "elemento"} and isinstance(p, list)

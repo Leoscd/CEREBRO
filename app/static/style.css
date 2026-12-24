@@ -722,3 +722,25 @@ body:has(#vista-archivo) .topbar { display: none; }
   height: 26px; padding: 0 5px; border: 2px solid #382603; background: #ffc459; color: #261a05;
   pointer-events: auto; font: bold 13px system-ui; box-shadow: 0 1px 5px #0006; }
 #vista-archivo .marca:is(:focus-visible,.destacada) { outline: 3px solid #fff; box-shadow: 0 0 0 6px #9f6000; }
+
+.texto-pdf { position: absolute; inset: 0; overflow: hidden; line-height: 1; text-align: initial;
+  text-size-adjust: none; --scale-round-x: 1px; --scale-round-y: 1px; transform-origin: 0 0; }
+.texto-pdf span, .texto-pdf br { position: absolute; white-space: pre; color: transparent; cursor: text;
+  transform-origin: 0 0; font-size: calc(var(--font-height) * var(--total-scale-factor) * var(--min-font-size));
+  transform: rotate(var(--rotate,0deg)) scaleX(var(--scale-x,1)) scale(calc(1 / var(--min-font-size))); }
+.texto-pdf ::selection { background: #4196ff66; }
+.marcando .texto-pdf { pointer-events: none; }
+.resaltado { position: absolute; background: #ffcf2566; }
+.comparacion, .lado-pdf { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.comparacion > p { margin: .5rem; }
+.par-versiones { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); flex: 1; min-height: 0; gap: .5rem; }
+.lado-pdf { overflow: hidden; background: var(--surface-2); }
+.lado-pdf strong { padding: .4rem; }
+.hojas { flex: 1; overflow: auto; }
+.hojas canvas { display: block; }
+.hojas mark { color: transparent; background: #ff63637a; }
+.lado-pdf:last-child mark { background: #49de907a; }
+@media (max-width: 800px) {
+  .par-versiones { grid-template-columns: 1fr; grid-template-rows: repeat(2,minmax(0,1fr)); }
+  .comparacion { height: 70vh; }
+}

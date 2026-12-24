@@ -1,0 +1,26 @@
+"""La vista histórica aplica la misma autorización que el archivo."""
+from tests.conftest import csrf_de
+from tests.test_subida import directorio_almacen as directorio_almacen
+from tests.test_visor import crear_archivo as crear_archivo
+
+
+def comprobar_acceso(como, web, ruta, vista):
+    assert web.get(f"{ruta}/versiones/99/{vista}").status_code == 404
+    for email in ("admin@b.test", "beto@a.test", "cliente@a.test"):
+        assert como(email).get(f"{ruta}/versiones/1/{vista}").status_code == 404
+
+
+def test_pdf_por_version(crear_archivo, como, mundo):
+    web, ruta = crear_archivo("plano.pdf", b"%PDF-1.7", "application/pdf")
+    assert web.post(ruta + "/versiones", data={"csrf": csrf_de(mundo["ana"])},
+                    files={"archivo": ("plano.pdf", b"%PDF-2", "application/pdf")}).status_code == 303
+    for n, contenido in enumerate((b"%PDF-1.7", b"%PDF-2"), 1):
+        r = web.get(f"{ruta}/versiones/{n}/vista.pdf")
+        assert r.status_code == 200 and r.content == contenido
+        assert r.headers["content-type"] == "application/pdf"
+        assert r.headers["cache-control"] == "private, no-store"
+        assert r.headers["x-content-type-options"] == "nosniff"
+    comprobar_acceso(como, web, ruta, "vista.pdf")
+    assert 'id="comparar-versiones"' in web.get(ruta).text
+    _, otra = crear_archivo("falso.pdf", b"otro", "application/pdf")
+    assert web.get(otra + "/versiones/1/vista.pdf").status_code == 404

@@ -24,3 +24,11 @@ def test_pdf_por_version(crear_archivo, como, mundo):
     assert 'id="comparar-versiones"' in web.get(ruta).text
     _, otra = crear_archivo("falso.pdf", b"otro", "application/pdf")
     assert web.get(otra + "/versiones/1/vista.pdf").status_code == 404
+
+
+def test_derivado_invalido_no_bloquea_historial(crear_archivo, db):
+    web, ruta = crear_archivo("Informe.docx", b"doc", "application/octet-stream")
+    db.execute("""UPDATE versiones_archivo SET derivados='{"pdf":{"sha256":"abc"}}'""")
+    db.commit()
+    assert web.get(ruta).status_code == 200
+    assert web.get(ruta + "/versiones/1/vista.pdf").status_code == 404

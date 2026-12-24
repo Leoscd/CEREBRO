@@ -117,7 +117,7 @@ async function cargarModelo(contenedor, componentes) {
   return lector.load(new Uint8Array(await respuesta.arrayBuffer()), false, "modelo");
 }
 
-export async function abrirIfc(contenedor) {
+export async function abrirIfc(contenedor, comentarios) {
   const obtener = id => contenedor.querySelector("#" + id);
   const estado = obtener("estado-modelo");
   const superficie = contenedor.querySelector(".superficie-modelo");
@@ -205,6 +205,7 @@ export async function abrirIfc(contenedor) {
     }
     const plano = planos.get(corte.value);
     if (plano) { plano.enabled = true; plano.visible = true; }
+    comentarios.redibujar();
     void fragmentos.core.update(true);
   };
 
@@ -303,6 +304,7 @@ export async function abrirIfc(contenedor) {
   let buscando = false;
   medir.disabled = false;
   medir.onchange = () => {
+    if (medir.value) comentarios.fijar(null);
     primerPunto = undefined;
     seleccionar.enabled = !medir.value;
     void seleccionar.clear("select");
@@ -316,7 +318,7 @@ export async function abrirIfc(contenedor) {
   lienzo.addEventListener("pointerdown", evento => { punteroInicial = new Vector2(evento.clientX, evento.clientY); });
   lienzo.addEventListener("click", async evento => {
     const cursor = new Vector2(evento.clientX, evento.clientY);
-    if (!medir.value || buscando || (punteroInicial && cursor.distanceTo(punteroInicial) > 5)) return;
+    if ((!medir.value && !comentarios.eligiendo) || buscando || (punteroInicial && cursor.distanceTo(punteroInicial) > 5)) return;
     if (medir.value === "area") {
       await herramientas.area.create();
       return;
@@ -325,6 +327,14 @@ export async function abrirIfc(contenedor) {
     const posicion = new Vector2((cursor.x - left) / width * 2 - 1, 1 - (cursor.y - top) / height * 2);
     buscando = true;
     try {
+      if (comentarios.eligiendo) {
+        const impacto = await rayos.castRay({ position: posicion });
+        if (!impacto) return;
+        const punto = modelo.object.worldToLocal(impacto.point.clone()).toArray();
+        const [elemento] = impacto.localId == null ? [] : await modelo.getGuidsByLocalIds([impacto.localId]);
+        if (comentarios.eligiendo) comentarios.fijar({tipo:"modelo", punto, elemento:elemento ?? null});
+        return;
+      }
       let punto;
       if (planta) {
         rayos.three.setFromCamera(posicion, mundo.camera.three);
@@ -348,6 +358,44 @@ export async function abrirIfc(contenedor) {
     } finally {
       buscando = false;
     }
+  });
+  const alMundo = a => modelo.object.localToWorld(new Vector3(...a.punto));
+  comentarios.conectar({
+    tipo:lienzo.dataset.marcas, superficie,
+    activar(activo) {
+      if (activo) {
+        medir.value = "";
+        medir.onchange();
+      }
+      seleccionar.enabled = !activo && !medir.value;
+    },
+    proyectar(a) {
+      const punto = alMundo(a);
+      const plano = planos.get(corte.value);
+      if (plano && plano.three.distanceToPoint(punto) < -1e-5) return null;
+      if (planta) {
+        const distancia = planta.plane.distanceToPoint(punto);
+        if (distancia < -1e-5 || distancia > planta.range + 1e-5) return null;
+      }
+      const {x,y,z} = punto.project(mundo.camera.three);
+      if (Math.abs(z) > 1 || Math.abs(x) > 1 || Math.abs(y) > 1) return null;
+      return {x:(1+x)*superficie.clientWidth/2, y:(1-y)*superficie.clientHeight/2};
+    },
+    ir(a) {
+      const punto = alMundo(a);
+      void mundo.camera.controls.moveTo(punto.x, punto.y, punto.z, true);
+    },
+  });
+  // La cámara de planta y los planos de corte también cambian sin mover el puntero.
+  let previa;
+  mundo.renderer.onAfterUpdate.add(() => {
+    const camara = mundo.camera.three;
+    const plano = planos.get(corte.value)?.three ?? planta?.plane;
+    const estado = [...camara.matrixWorld.elements, ...camara.projectionMatrix.elements,
+      superficie.clientWidth, superficie.clientHeight, plano?.constant, plano?.normal.x,
+      plano?.normal.y, plano?.normal.z, planta?.range];
+    if (!previa || estado.some((n, i) => previa[i] !== n)) comentarios.redibujar();
+    previa = estado;
   });
   estado.hidden = true;
   return { pisos, mostrarPlantas };

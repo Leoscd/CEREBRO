@@ -121,7 +121,7 @@ function prepararUnidad(panel, doc, dibujar) {
     return selector;
 }
 
-function prepararMedicion(panel, visor, visibles) {
+function prepararMedicion(panel, visor, visibles, comentarios) {
     const modo = panel.querySelector("#medir-cad");
     const cerrar = panel.querySelector("#cerrar-area");
     const borrar = panel.querySelector("#borrar-cad");
@@ -229,7 +229,13 @@ function prepararMedicion(panel, visor, visibles) {
         dibujar();
     });
     plano.addEventListener("click", evento => {
-        if (!modo.value || !inicio || distancia(inicio, {x: evento.clientX, y: evento.clientY}) > 4) return;
+        if (!inicio || distancia(inicio, {x: evento.clientX, y: evento.clientY}) > 4) return;
+        if (comentarios.eligiendo) {
+            const punto = enganchar(evento);
+            comentarios.fijar({tipo:"plano", x:punto.x + origen.x, y:punto.y + origen.y});
+            return;
+        }
+        if (!modo.value) return;
         if (finalizada) limpiar();
         const punto = enganchar(evento);
         cursor = null;
@@ -245,7 +251,31 @@ function prepararMedicion(panel, visor, visibles) {
         finalizada = true;
         dibujar();
     };
-    borrar.onclick = modo.onchange = limpiar;
+    borrar.onclick = limpiar;
+    modo.onchange = () => {
+        if (modo.value) comentarios.fijar(null);
+        limpiar();
+    };
+    const superficie = panel.querySelector("[data-marcas]");
+    const escena = a => ({x:a.x - origen.x, y:a.y - origen.y});
+    comentarios.conectar({
+        tipo:superficie.dataset.marcas, superficie,
+        activar(activo) {
+            if (activo) {
+                modo.value = "";
+                limpiar();
+            }
+        },
+        proyectar: a => aPantalla(escena(a)),
+        ir(a) {
+            const camara = visor.GetCamera();
+            visor.SetView(escena(a), (camara.right - camara.left) / camara.zoom);
+            visor.Render();
+        },
+    });
+    for (const evento of ["resized", "viewChanged"]) {
+        visor.Subscribe(evento, () => requestAnimationFrame(comentarios.redibujar));
+    }
     visor.Subscribe("viewChanged", () => requestAnimationFrame(dibujar));
     visor.Subscribe("resized", dibujar);
     limpiar();
@@ -279,7 +309,7 @@ async function cargarPlano(panel, visor) {
     }
 }
 
-export async function abrirCad(panel) {
+export async function abrirCad(panel, comentarios) {
     const visor = new DxfViewer(panel.querySelector("#lienzo-cad"), {
         autoResize: true, colorCorrection: true, retainParsedDxf: true,
         sceneOptions: {suppressPaperSpace: true},
@@ -313,7 +343,7 @@ export async function abrirCad(panel) {
                 visor.Render();
             };
         }
-        prepararMedicion(panel, visor, prepararCapas(panel, visor));
+        prepararMedicion(panel, visor, prepararCapas(panel, visor), comentarios);
         if (movil.matches) cambiarPantalla();
         panel.addEventListener("retirar", () => {
             movil.removeEventListener("change", cambiarPantalla);

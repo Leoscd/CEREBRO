@@ -1,11 +1,11 @@
 ---
 id: T-085
 titulo: Marcas en planos y modelos
-estado: lista
+estado: en-revision
 rama: codex/T-085-marcas-en-planos-y-modelos
 creada: 2026-12-23
 depende: T-072
-pr:
+pr: '#140'
 ---
 
 ## Objetivo
@@ -34,20 +34,28 @@ Marcar un punto de un plano DXF/DWG o de un modelo IFC/RVT y comentarlo, con la 
 - En el respaldo SVG y en los modelos que no son IFC/RVT no se puede marcar: el botón no aparece y los comentarios con ancla se ven en la lista con "Abrí el plano interactivo para ver la marca".
 
 ## Criterios de aceptación
-- [ ] CA1 Plano de prueba con origen lejano (por ejemplo, x = 500.000): el ancla guardada coincide con la coordenada del vértice elegido y la marca vuelve al mismo lugar al recargar.
-- [ ] CA2 La marca queda pegada al punto con zoom, movimiento, cambio de tamaño y Encuadrar.
-- [ ] CA3 Modelo IFC de prueba: una marca creada con la vista `.frag` aparece en el mismo punto al abrirlo desde el IFC, y al revés.
-- [ ] CA4 Medir sigue funcionando igual en los dos visores, y no queda activo junto con Marcar.
-- [ ] CA5 Con el respaldo SVG no hay botón Marcar y la lista sigue disponible.
-- [ ] CA6 `python -m scripts.verificar_bundle` pasa.
-- [ ] CA2 a CA5 probados en el navegador con archivos propios, con la evidencia en la bitácora.
-- [ ] `tests/test_permisos.py` sigue pasando y `python -m scripts.checks.fast` no imprime nada.
+- [x] CA1 Plano de prueba con origen lejano (por ejemplo, x = 500.000): el ancla guardada coincide con la coordenada del vértice elegido y la marca vuelve al mismo lugar al recargar.
+- [x] CA2 La marca queda pegada al punto con zoom, movimiento, cambio de tamaño y Encuadrar.
+- [x] CA3 Modelo IFC de prueba: una marca creada con la vista `.frag` aparece en el mismo punto al abrirlo desde el IFC, y al revés.
+- [x] CA4 Medir sigue funcionando igual en los dos visores, y no queda activo junto con Marcar.
+- [x] CA5 Con el respaldo SVG no hay botón Marcar y la lista sigue disponible.
+- [x] CA6 `python -m scripts.verificar_bundle` pasa.
+- [x] CA2 a CA5 probados en el navegador con archivos propios, con la evidencia en la bitácora.
+- [x] `tests/test_permisos.py` sigue pasando y `python -m scripts.checks.fast` no imprime nada.
 
 ## Fuera de alcance
 - Marcas en láminas asociadas, dibujar nubes o flechas, exportar a BCF.
 
 ## Bitácora del ejecutor
-<!-- Codex escribe acá mientras trabaja: decisiones, supuestos, dudas, lo que no pudo hacer. -->
+2026-12-24
+
+Coordenadas de dibujo para CAD y puntos locales con GlobalId cuando está disponible para IFC/RVT. Las marcas siguen la cámara y los cortes. Marcar y Medir se desactivan mutuamente. Regeneré los bundles CAD y modelo con el lock existente.
+
+Chromium con DXF e IFC propios. Enganche en (500000, 0), desvío de 0 px al recargar, ampliar y encuadrar a 1.300 px. Arrastre de 42 × 29 px con igual desplazamiento de la marca. Las dos marcas IFC se proyectaron en (439, 319) y (482, 319) tanto con .frag como al forzar 404 en vista.frag. El corte horizontal y la planta ocultaron los puntos fuera de vista. Medí entre dos puntos en ambos visores (1,791 m en CAD) y alterné Medir y Marcar. Simulé 30 MB en data-bytes para verificar el respaldo SVG con la lista y sin Marcar. Capturas locales en `.harness-runs/L010/t85/data/` (plano, fragmento, ifc, planta, respaldo y medir-*).
+
+Pruebas en verde. 400 pruebas aprobadas y 4 omitidas. Incluye tests/test_permisos.py. Sensores locales sin errores. python -m scripts.verificar_bundle produjo los mismos bytes en ambas compilaciones.
+
+Revisar las transformaciones entre escena y dibujo o modelo, y los cortes. El respaldo se forzó en el navegador.
 
 ## Dictamen del auditor
 <!-- Claude: APROBAR / CAMBIOS / RECHAZAR + motivos. Leo: merge sí/no. -->

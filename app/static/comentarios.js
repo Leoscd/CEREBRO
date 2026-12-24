@@ -63,7 +63,7 @@ function seleccionar(h, desdeMarca) {
 }
 
 function redibujar() {
-    if (!visor) return;
+    if (!visor || visor.capa.hidden) return;
     const {capa, tipo, proyectar} = visor;
     const visibles = new Set();
     for (const h of pendiente ? [...hilos, {ancla:pendiente, version:version(), id:0}] : hilos) {
@@ -93,7 +93,17 @@ function conectar(api) {
     visor.capa = nodo("div", "", "capa-marcas");
     visor.superficie.append(visor.capa);
     marcar.hidden = false;
+    lista.querySelectorAll(".sin-marca").forEach(n => n.hidden = true);
     redibujar();
+}
+
+function suspender(valor) {
+    if (!marcar) return;
+    if (valor) fijar(null);
+    marcar.hidden = valor || !visor;
+    if (visor) visor.capa.hidden = valor;
+    lista.querySelectorAll(".sin-marca").forEach(n => n.hidden = !marcar.hidden);
+    if (!valor) requestAnimationFrame(redibujar);
 }
 
 function plano2d(superficie, contenido, pagina, irPagina) {
@@ -170,6 +180,11 @@ function hilo(h) {
     const ir = boton("#" + h.numero + " · " + estado, () => seleccionar(h, false));
     articulo.append(ir, nodo("small", h.visible_cliente ? " Visible para el cliente" : " Interno", "muted"));
     if (anterior) articulo.append(nodo("p", "versión anterior · v" + h.version, "muted"));
+    if (!anterior && ["plano","modelo"].includes(h.ancla?.tipo)) {
+        const aviso = nodo("small", "Abrí el plano interactivo para ver la marca", "sin-marca");
+        aviso.hidden = !marcar.hidden;
+        articulo.append(aviso);
+    }
     articulo.append(mensaje(h));
     for (const r of h.respuestas) {
         const respuesta = mensaje(r);
@@ -215,7 +230,7 @@ async function cargar() {
 }
 
 export const comentarios = {
-    conectar, plano2d, redibujar, fijar, activar,
+    conectar, plano2d, redibujar, fijar, activar, suspender,
     get eligiendo() { return marcar?.getAttribute("aria-pressed") === "true"; },
     reiniciar() {
         visor?.observador?.disconnect();

@@ -57,6 +57,7 @@ def test_plano_cad_privado(crear_archivo, db, como, extension):
     html = web.get(ruta).text
     assert "/static/bundles/cad/cad.js" in html and 'data-capa="COTAS"' in html
     assert 'id="unidad-cad"' in html and "Unidad del dibujo" in html
+    assert 'data-marcas="plano"' in html
     assert 'id="aviso-unidad"' in html
     if extension == "dxf":
         assert 'data-unidad="m"' in html
@@ -137,6 +138,7 @@ def test_ifc_bundle_local_y_controles(crear_archivo):
     assert pagina.status_code == 200
     assert '/static/bundles/modelo/modelo.js' in pagina.text
     assert 'src="https://' not in pagina.text and 'o3dv.min.js' not in pagina.text
+    assert 'data-marcas="modelo"' in pagina.text
     for control in ("Corte", "Piso", "Medir", "Propiedades"):
         assert control in pagina.text
     assert cliente.get("/static/bundles/modelo/modelo.js").status_code == 200

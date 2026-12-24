@@ -74,7 +74,7 @@
             </label>
             {% endfor %}
           </aside>
-          <div class="dibujo-cad">
+          <div class="dibujo-cad" data-marcas="plano">
             <div id="lienzo-cad"></div>
             <canvas id="trazo-cad" aria-hidden="true"></canvas>
             <output id="medida-cad" hidden></output>
@@ -115,7 +115,7 @@
         <p id="estado-modelo" role="status">Cargando el modelo…</p>
         <div class="superficie-visor superficie-modelo">
           {% if es_ifc %}
-          <div class="lienzo-ifc" role="region" aria-label="Vista 3D del modelo IFC"></div>
+          <div class="lienzo-ifc" data-marcas="modelo" role="region" aria-label="Vista 3D del modelo IFC"></div>
           <aside id="propiedades-modelo" class="ficha-ifc" aria-label="Propiedades del elemento" hidden>
             <header><strong>Propiedades</strong><button type="button" aria-label="Cerrar propiedades" class="btn small" id="cerrar-propiedades">×</button></header>
             <div id="datos-elemento"></div>

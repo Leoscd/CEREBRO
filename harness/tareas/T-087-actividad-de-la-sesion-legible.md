@@ -1,10 +1,10 @@
 ---
 id: T-087
 titulo: Actividad de la sesión legible
-estado: lista
+estado: en-revision
 rama: codex/T-087-actividad-de-la-sesion-legible
 creada: 2026-12-24
-pr:
+pr: #145
 ---
 
 ## Objetivo
@@ -37,19 +37,23 @@ actualiza** ("Leídas 44.338 de 46.510 entidades"), sin nombres técnicos ni JSO
 - Mismo resultado en vivo y al recargar, también cuando los eventos llegan en varias tandas.
 
 ## Criterios de aceptación
-- [ ] CA1 Con una sesión de prueba de dos mensajes partidos en 50 pedazos cada uno, se ven dos párrafos con el texto exacto.
-- [ ] CA2 Con 71 avances intercalados con otros eventos se ve una línea, con el último valor ("46.510 de 46.510"). Un segundo análisis agrega otra línea.
-- [ ] CA3 Un evento de tipo desconocido no aparece en la vista principal, sí en el detalle técnico, y la pantalla sigue actualizándose.
-- [ ] CA4 Un texto con `<img src=x onerror=…>` se muestra como texto.
-- [ ] CA5 Al recargar una sesión terminada, y al iniciar una segunda sesión desde la pantalla del archivo, la actividad queda correcta y sin restos de la anterior.
-- [ ] CA1 a CA5 probados en el navegador en las dos pantallas, con datos propios y la evidencia en la bitácora. `tests/test_sesiones.py` cubre el HTML de ambas.
-- [ ] `tests/test_permisos.py` sigue pasando y `python -m scripts.checks.fast` no imprime nada.
+- [x] CA1 Con una sesión de prueba de dos mensajes partidos en 50 pedazos cada uno, se ven dos párrafos con el texto exacto.
+- [x] CA2 Con 71 avances intercalados con otros eventos se ve una línea, con el último valor ("46.510 de 46.510"). Un segundo análisis agrega otra línea.
+- [x] CA3 Un evento de tipo desconocido no aparece en la vista principal, sí en el detalle técnico, y la pantalla sigue actualizándose.
+- [x] CA4 Un texto con `<img src=x onerror=…>` se muestra como texto.
+- [x] CA5 Al recargar una sesión terminada, y al iniciar una segunda sesión desde la pantalla del archivo, la actividad queda correcta y sin restos de la anterior.
+- [x] CA1 a CA5 probados en el navegador en las dos pantallas, con datos propios y la evidencia en la bitácora. `tests/test_sesiones.py` cubre el HTML de ambas.
+- [x] `tests/test_permisos.py` sigue pasando y `python -m scripts.checks.fast` no imprime nada.
 
 ## Fuera de alcance
 - Las tarjetas de aprobación. Cambiar lo que manda el conector o lo que guarda el servidor. Dar formato Markdown a los mensajes.
 
 ## Bitácora del ejecutor
-<!-- Codex escribe acá mientras trabaja: decisiones, supuestos, dudas, lo que no pudo hacer. -->
+- Chrome con Playwright, HTML de ambas rutas de prueba y respuestas de estado simuladas. 250 eventos propios en tandas de 17 en vivo y 43 al reconstruir.
+- CA1 y CA4 en ambas pantallas. Dos párrafos exactos de 50 fragmentos cada uno, saltos conservados e imagen con onerror como texto, sin nodos img.
+- CA2 y CA3 en ambas. 71 avances intercalados dejaron una barra (46.510 de 46.510) y dos fases separadas. Al bajar N y luego cambiar M quedaron tres barras. Tipo desconocido solo en el detalle, vacío hasta abrir y con los 250 eventos al abrir tras recargar.
+- CA5. El panel recargó al terminar. En la ficha se reprodujo el historial con la ruta activa y estado final simulado. El formulario inició otra sesión con un solo evento y detalle cerrado y limpio. La ficha real solo vincula sesiones activas. Sin cambios en servidor ni aprobaciones.
+- Las dos pruebas de HTML fallaron antes y pasaron después. Sin conector ni AutoCAD reales. Fast sin salida. Pytest fuera del entorno restringido (tasklist y Bash) dio 404 aprobadas y 4 omitidas por Docker/Linux.
 
 ## Dictamen del auditor
 <!-- Claude: APROBAR / CAMBIOS / RECHAZAR + motivos. Leo: merge sí/no. -->

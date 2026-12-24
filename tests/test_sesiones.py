@@ -50,6 +50,14 @@ def estado(web, ruta):
     return r.json()
 
 
+def verificar_actividad(html):
+    assert 'sesion.js' in html
+    assert html.count('id="sesion-eventos"') == 1
+    assert '<details id="sesion-tecnico">' in html
+    assert '<summary>Ver detalle técnico</summary>' in html
+    assert '<ol id="sesion-detalle"></ol>' in html
+
+
 def test_sesion_eventos_aprobacion_e_interrupcion(db, mundo, como, pc_falsa):
     ana, p = mundo["ana"], mundo["p1"]
     web, pc = como(ana["email"]), pc_falsa(ana)
@@ -69,7 +77,7 @@ def test_sesion_eventos_aprobacion_e_interrupcion(db, mundo, como, pc_falsa):
         assert tarjeta["resumen"] == {"ruta": "planos/planta.pdf"}
         assert estado(web, ruta)["estado"] == "esperando_aprobacion"
         assert estado(web, ruta)["eventos"][0]["datos"]["texto"] == "Planta preparada"
-        assert "sesion.js" in web.get(ruta).text
+        verificar_actividad(web.get(ruta).text)
         assert web.get(f"{ruta}/estado?desde=1").json()["eventos"] == []
         assert db.execute("SELECT usuario_id,enlace FROM notificaciones").fetchone() == {
             "usuario_id": ana["id"], "enlace": ruta,
@@ -263,7 +271,9 @@ def test_sesion_embebida_y_version_al_finalizar(db, mundo, como, pc_falsa):
     with pc.ws() as ws:
         ruta, sid, mensaje = iniciar(web, ana, p, pc, ws, archivo_id=str(aid))
         assert mensaje["archivo"]["id"] == aid
-        assert f'data-ruta="{ruta}"' in web.get(ficha).text
+        html = web.get(ficha).text
+        assert f'data-ruta="{ruta}"' in html
+        verificar_actividad(html)
         assert ruta not in como("admin@a.test").get(ficha).text
         assert estado(web, ruta)["version_archivo"] == 1
         assert cargar(pc, sid, archivo_id=aid).status_code == 200

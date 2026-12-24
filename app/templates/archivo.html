@@ -254,7 +254,14 @@
         <p id="sesion-error" class="error" hidden></p>
         <p id="sesion-accion-error" class="error" role="alert" hidden></p>
         <div id="sesion-aprobaciones"></div>
-        <details open><summary>Actividad de la sesión</summary><ol id="sesion-eventos"></ol></details>
+        <details open>
+          <summary>Actividad de la sesión</summary>
+          <div id="sesion-eventos" aria-live="off"></div>
+          <details id="sesion-tecnico">
+            <summary>Ver detalle técnico</summary>
+            <ol id="sesion-detalle"></ol>
+          </details>
+        </details>
       </div>
       {% else %}<p>Tu rol permite consultar el archivo.</p>{% endif %}
     </section>

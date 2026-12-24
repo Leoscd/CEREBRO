@@ -32,6 +32,67 @@ function iniciarSesion(panel) {
         return nodo;
     }
 
+    const tecnico = document.getElementById("sesion-tecnico");
+    const detalle = document.getElementById("sesion-detalle");
+    const historial = [];
+    const numeros = new Intl.NumberFormat("es-AR");
+    let mensaje = null;
+    let avance = null;
+
+    tecnico.open = false;
+    detalle.replaceChildren();
+    tecnico.ontoggle = completarDetalle;
+
+    function completarDetalle() {
+        if (!tecnico.open) return;
+        for (let i = detalle.childElementCount; i < historial.length; i++) {
+            const { tipo, datos } = historial[i];
+            const fila = document.createElement("li");
+            fila.append(texto("strong", tipo), texto("pre", JSON.stringify(datos, null, 2)));
+            detalle.append(fila);
+        }
+    }
+
+    function mostrarEvento({ tipo, datos }) {
+        if (tipo === "item/started" || tipo === "item/completed") {
+            if (datos?.elemento === "agentMessage") mensaje = null;
+            return;
+        }
+        if (typeof datos?.texto !== "string") return;
+        if (tipo === "item/agentMessage/delta") {
+            if (!mensaje) {
+                mensaje = texto("p", "");
+                eventos.append(mensaje);
+            }
+            mensaje.textContent += datos.texto;
+        } else if (tipo === "item/mcpToolCall/progress") {
+            mostrarAvance(datos.texto);
+        }
+    }
+
+    function mostrarAvance(fase) {
+        const lectura = /^Leídas (\d+) de (\d+) entidades$/.exec(fase);
+        if (!lectura) {
+            eventos.append(texto("div", fase));
+            return;
+        }
+        const leidas = Number(lectura[1]);
+        const total = Number(lectura[2]);
+        if (!avance || leidas < avance.leidas || total !== avance.total) {
+            const linea = document.createElement("div");
+            const etiqueta = texto("span", "");
+            const barra = document.createElement("progress");
+            barra.setAttribute("aria-label", "Entidades leídas");
+            barra.max = total || 1;
+            linea.append(etiqueta, barra);
+            eventos.append(linea);
+            avance = { etiqueta, barra, total };
+        }
+        avance.leidas = leidas;
+        avance.etiqueta.textContent = "Leídas " + numeros.format(leidas) + " de " + numeros.format(total) + " entidades";
+        avance.barra.value = leidas;
+    }
+
     function aviso(nodo, contenido) {
         nodo.hidden = !contenido;
         nodo.textContent = contenido || "";
@@ -116,14 +177,11 @@ function iniciarSesion(panel) {
             if (interrumpir) interrumpir.disabled = termina || !datos.conectado;
             mostrarAprobaciones(datos.aprobaciones, datos.conectado);
             for (const evento of datos.eventos) {
-                const fila = document.createElement("li");
-                const detalle = texto("pre", JSON.stringify(evento.datos, null, 2));
-                detalle.style.whiteSpace = "pre-wrap";
-                detalle.style.overflowWrap = "anywhere";
-                fila.append(texto("strong", evento.tipo), detalle);
-                eventos.append(fila);
+                mostrarEvento(evento);
+                historial.push(evento);
                 desde = evento.orden;
             }
+            completarDetalle();
             if (termina && !datos.mas) {
                 if (panel.closest("#panel-archivo")) {
                     panel.dispatchEvent(new CustomEvent("finalizada", {detail: datos}));

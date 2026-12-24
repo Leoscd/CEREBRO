@@ -3,7 +3,7 @@ id: L-010
 titulo: M6 — Visores v2 y pantalla única
 hito: M6
 estado: abierto
-etapa_activa: 3        # etapa 1 el 2026-12-16 (#117, #118); etapa 2 el 2026-12-17 (#121-#123); etapa 3 habilitada por Leo el 2026-12-17 y mergeada el 2026-12-18 (#125, #127); falta T-084
+etapa_activa: 4        # etapa 1 el 2026-12-16 (#117, #118); etapa 2 el 2026-12-17 (#121-#123); etapa 3 habilitada por Leo el 2026-12-17 y mergeada el 2026-12-18 (#125, #127; T-084 el 2026-12-23, #129); etapa 4 habilitada por Leo el 2026-12-23
 ---
 
 # Lote L-010 · Visores v2 y pantalla única
@@ -21,7 +21,7 @@ Reglas del lote:
   permitida y se anota cuál (`jszip`: MIT). Otra licencia → pará y preguntá. GPL y AGPL siguen prohibidas en el bundle.
   Autorización de Leo (2026-12-14), a "¿Sumo ISC y Zlib a las licencias permitidas para destrabar los visores?": "Sí, sumalas".
   Reemplaza su decisión del 2026-12-09 ("Mantener la lista actual"). LibreDWG (GPL) solo como programa aparte en el servidor (T-070).
-- Permisos de descarga: los paquetes de npm que lista T-065, `pdfjs-dist` en la versión ya vendorizada (T-073) y LibreDWG desde el paquete de Debian (T-070). Nada más sin preguntar.
+- Permisos de descarga: los paquetes de npm que lista T-065, `pdfjs-dist` en la versión ya vendorizada y LibreDWG desde el paquete de Debian (T-070). Nada más sin preguntar.
 - Toda autorización de Leo que cambie el alcance se copia **textual y con fecha** en la Bitácora; si no la tenés escrita, pará y preguntá.
 - Cada visor nuevo se prueba en el navegador con archivos de prueba propios (sin datos de clientes) y se deja la evidencia en la Bitácora.
 
@@ -51,7 +51,13 @@ Reglas del lote:
 | Orden | Tarea | Depende de |
 |---|---|---|
 | 8 | `harness/tareas/T-072-comentarios-y-marcas-en-los-visores.md` | — (etapa 3 en `main`) |
-| 9 | `harness/tareas/T-073-pdf-con-anotaciones-y-comparar-versiones.md` | T-072 |
+| 9 | `harness/tareas/T-085-marcas-en-planos-y-modelos.md` | T-072 |
+| 10 | `harness/tareas/T-073-pdf-con-anotaciones-y-comparar-versiones.md` | T-085 |
+| 11 | `harness/tareas/T-086-comparar-imagenes-y-planos.md` | T-073 |
+
+T-085 y T-086 salen de partir T-072 y T-073 para que cada PR se pueda revisar (2026-12-23). No suman librerías.
+
+**PARADA 4:** PRs de T-072, T-085, T-073 y T-086 con CI en verde → pará y reportá (Leo prueba comentar y comparar).
 
 ## Cuándo parar antes
 - CI rojo que no lográs arreglar en 3 intentos.

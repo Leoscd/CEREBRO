@@ -48,7 +48,7 @@ tardar, y que el agente gaste muchos menos tokens mientras espera.
 - [x] CA3 Con un motor y un reloj falsos, el avance informa cantidades crecientes, respeta los 15 s y cierra con el total. El analizador
   recibe las mismas entidades, en el mismo orden.
 - [x] CA4 El kit publica la versión nueva y `tests/test_kit.py` pasa.
-- [ ] CA5 **Con Leo:** una sesión real sobre una copia del DWG de 46.510 entidades, con el tope por defecto. Termina, el panel muestra el
+- [x] CA5 **Con Leo:** una sesión real sobre una copia del DWG de 46.510 entidades, con el tope por defecto. Termina, el panel muestra el
   avance y el JSON es igual al del spike (SHA-256 `22e42f2f7fc3311874bbb4d4d4b36ef9c14e4d537852de1037fb3e65c8758eb9`). Anotar en la bitácora
   duración, tokens de entrada y cantidad de `wait`. Meta: menos de 700.000 tokens; si no se llega, informar el número y por qué, sin forzarlo.
 - [x] `tests/test_permisos.py` sigue pasando y `python -m scripts.checks.fast` no imprime nada.
@@ -60,6 +60,10 @@ CA5 necesita que Leo abra el dibujo y deje la PC unos 25 minutos. Hacé todo lo 
 - Analizar por zonas, pasar el DWG a DXF y registrar el motivo de los fallos (T-078).
 
 ## Bitácora del ejecutor
+- 2026-12-24 · CA5 con Leo, AutoCAD 2024, sesión local #1 de PR-2026-002 sobre la copia «AutoCAD - PILOTO T063.dwg». Verifiqué ruta activa, 46.510 entidades y SHA-256 del DWG antes de empezar. Usé el perfil aislado de T-069 con el conector idéntico en los demás módulos Python, el adaptador de T-077 y el kit 1.3.1. Sin GSP_AUTOCAD_TOPE, el motor recibió 1.800 s y MCP 1.810 s.
+- Una llamada a `analizar` duró 1.303,9 s (21 min 44 s). Desde el pedido hasta `turn/completed` transcurrieron 1.326,5 s (22 min 7 s). El panel estimó 20 minutos, mostró 71 avisos crecientes desde 685 hasta 46.510 de 46.510 y terminó sin error. [Captura local de la lectura](D:/APLICACIONES/GESTION-SISTEMATICA-PROYECTOS/.harness-runs/T077/data/lectura.png).
+- El panel registró 326.495 tokens de entrada y 842 de salida. En el registro del hilo conté 13 llamadas a `wait` con 100 s solicitados en cada una. Frente a las 80 esperas y 1.730.775 tokens de entrada de T-076, el consumo de entrada bajó un 81,1 % y cumplió la meta de menos de 700.000.
+- El JSON coincidió byte por byte con el de la sesión #11 de T-076 (SHA-256 `22e42f2f7fc3311874bbb4d4d4b36ef9c14e4d537852de1037fb3e65c8758eb9`). La copia en disco conservó su SHA-256 `20ae4b9005ac85da170cda0775fa182fadb5562fac9e964bad528ea964c79f4a` al terminar.
 - 2026-12-23 · Control rápido sin salida. Suite completa con 394 pruebas aprobadas y 4 omitidas.
 - 2026-12-23 · Las cinco pruebas de configuración y avance fallaron antes del cambio. Pasaron las 34 pruebas de motor y kit con la versión 1.3.1.
 - El adaptador consulta ModelSpace.Count una vez. El avance cuenta los objetos que consumió el analizador tras la selección COM y usa el tamaño de la lista devuelta. Con reloj simulado informó 3, 6 y 8 de 8 a los 15, 30 y 40 segundos. La última notificación cierra la lectura aunque hayan pasado menos de 15 segundos.

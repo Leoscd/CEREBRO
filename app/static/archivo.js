@@ -1,4 +1,5 @@
 import {comentarios} from "./comentarios.js";
+import {capaTexto, comparar, prepararResaltado} from "./comparar.js";
 
 const limitar = (valor, minimo, maximo) => Math.min(maximo, Math.max(minimo, valor));
 const vista = document.querySelector("#vista-archivo");
@@ -59,6 +60,7 @@ async function iniciarPdf(visor, { usarFragmento = true } = {}) {
     let renderActual;
     let solicitud = 0;
     let documento;
+    let pdfjs;
     let carga;
     let observador;
     let retirado = false;
@@ -100,6 +102,13 @@ async function iniciarPdf(visor, { usarFragmento = true } = {}) {
             superficie.replaceChildren(hojaPdf);
             if (usarFragmento) comentarios.plano2d(hojaPdf, lienzo, pagina, irPagina);
             estado.hidden = true;
+            if (usarFragmento) {
+                const boton = buscar("resaltar");
+                if (!boton) return;
+                boton.disabled = true;
+                const capa = await capaTexto(hojaPdf, hoja, plano, pdfjs).catch(() => null);
+                if (turno === solicitud) prepararResaltado(boton, capa, pagina, estado, comentarios);
+            }
         } catch (error) {
             if (turno !== solicitud || error.name === "RenderingCancelledException") return;
             estado.textContent = "No se pudo mostrar esta página.";
@@ -124,7 +133,7 @@ async function iniciarPdf(visor, { usarFragmento = true } = {}) {
     }
 
     try {
-        const pdfjs = await import(visor.dataset.biblioteca);
+        pdfjs = await import(visor.dataset.biblioteca);
         if (retirado) return;
         const directorio = new URL(".", new URL(visor.dataset.biblioteca, location.origin));
         pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdf.worker.mjs", directorio).href;
@@ -402,6 +411,7 @@ async function iniciarCad(panel, respaldo) {
 
 function iniciarVisor() {
     comentarios.reiniciar();
+    comparar(comentarios);
     const pdf = document.querySelector("#visor-pdf");
     const configOffice = document.querySelector("#config-onlyoffice");
     if (configOffice) {

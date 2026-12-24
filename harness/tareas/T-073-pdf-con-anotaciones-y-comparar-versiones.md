@@ -1,11 +1,11 @@
 ---
 id: T-073
 titulo: PDF con anotaciones y comparar versiones
-estado: lista
+estado: en-revision
 rama: codex/T-073-pdf-con-anotaciones-y-comparar-versiones
 creada: 2026-12-07
 depende: T-085
-pr:
+pr: '#141'
 ---
 
 ## Objetivo
@@ -35,18 +35,26 @@ Imágenes y planos superpuestos van en T-086.
 - Si una de las versiones no tiene PDF disponible, no se ofrece para comparar.
 
 ## Criterios de aceptación
-- [ ] CA1 Un resaltado en la página 2 queda guardado y aparece al recargar; el SHA-256 de la versión no cambia.
-- [ ] CA2 Rectángulos vacíos, fuera de la hoja, no finitos o más de 50 → 422.
-- [ ] CA3 Comparar v1 y v2 de un PDF de prueba marca la palabra cambiada en la página correcta y ninguna otra.
-- [ ] CA4 Ruta nueva: versión inexistente, otra empresa, usuario sin acceso y archivo no visible para el cliente → 404.
-- [ ] CA5 CA1 y CA3 probados en el navegador, también con las páginas sincronizadas. Evidencia en la bitácora.
-- [ ] `tests/test_permisos.py` sigue pasando y `python -m scripts.checks.fast` no imprime nada.
+- [x] CA1 Un resaltado en la página 2 queda guardado y aparece al recargar; el SHA-256 de la versión no cambia.
+- [x] CA2 Rectángulos vacíos, fuera de la hoja, no finitos o más de 50 → 422.
+- [x] CA3 Comparar v1 y v2 de un PDF de prueba marca la palabra cambiada en la página correcta y ninguna otra.
+- [x] CA4 Ruta nueva: versión inexistente, otra empresa, usuario sin acceso y archivo no visible para el cliente → 404.
+- [x] CA5 CA1 y CA3 probados en el navegador, también con las páginas sincronizadas. Evidencia en la bitácora.
+- [x] `tests/test_permisos.py` sigue pasando y `python -m scripts.checks.fast` no imprime nada.
 
 ## Fuera de alcance
 - Comparar imágenes y planos (T-086) o modelos 3D. Firmas digitales. Descargar el PDF con las anotaciones adentro.
 
 ## Bitácora del ejecutor
-<!-- Codex escribe acá mientras trabaja: decisiones, supuestos, dudas, lo que no pudo hacer. -->
+2026-12-24
+
+Resaltado con la capa de texto de pdf.js y rectángulos relativos guardados en el hilo. Ruta por versión para PDF original o derivado con las reglas del visor. Comparación por página con navegación sincronizada y diferencias por palabra hasta 5.000 palabras por lado.
+
+Chromium, dos PDF propios de dos páginas. Seleccioné «Planta Sur Esc» en la segunda, guardé el hilo y volví desde la lista tras recargar. El SHA-256 del contenido se mantuvo. Sin diferencias en la primera página, sólo «Norte» y «Sur» en la segunda. Tras ampliar, ambos paneles quedaron a 35 px de desplazamiento horizontal. Volver recuperó el resaltado. Capturas locales en `.harness-runs/L010/t73/data/{resaltado,comparar1,comparar2}.png`. El primer pase detectó que un identificador inválido de un PDF derivado interrumpía el historial. Se omite ese derivado y se comprueba que la ficha siga accesible y la ruta responda 404 cuando no existe otro PDF. En un PDF sin texto de tres páginas aparecieron ambos avisos. Con 420 px de ancho las versiones quedaron una debajo de otra.
+
+Pruebas en verde. 403 pruebas aprobadas y 4 omitidas. Incluye tests/test_permisos.py. Sensores locales sin errores.
+
+Revisar límites de los rectángulos y alineación de las palabras. La comparación usa el texto disponible en pdf.js, sin OCR.
 
 ## Dictamen del auditor
 <!-- Claude: APROBAR / CAMBIOS / RECHAZAR + motivos. Leo: merge sí/no. -->

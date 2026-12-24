@@ -66,6 +66,7 @@ function redibujar() {
     if (!visor || visor.capa.hidden) return;
     const {capa, tipo, proyectar} = visor;
     const visibles = new Set();
+    capa.querySelectorAll(".resaltado").forEach(el => el.remove());
     for (const h of pendiente ? [...hilos, {ancla:pendiente, version:version(), id:0}] : hilos) {
         if (h.version !== version() || h.ancla?.tipo !== tipo) continue;
         const punto = proyectar(h.ancla);
@@ -77,6 +78,14 @@ function redibujar() {
             pin.dataset.id = h.id;
             pin.setAttribute("aria-label", h.id ? "Comentario " + h.numero : "Quitar marca");
             capa.append(pin);
+        }
+        if (h.ancla.rects) {
+            for (const [x,y,w,alto] of h.ancla.rects) {
+                const zona = nodo("span", "", "resaltado");
+                Object.assign(zona.style, {left:100*x+"%", top:100*y+"%", width:100*w+"%", height:100*alto+"%"});
+                capa.append(zona);
+                visibles.add(zona);
+            }
         }
         pin.style.left = punto.x + "px";
         pin.style.top = punto.y + "px";
@@ -119,7 +128,8 @@ function plano2d(superficie, contenido, pagina, irPagina) {
         proyectar(a) {
             if (pagina && a.pagina !== pagina) return null;
             const r = caja(), s = superficie.getBoundingClientRect();
-            return {x:r.left-s.left+a.x*r.width, y:r.top-s.top+a.y*r.height};
+            const [x,y] = a.rects?.[0] || [a.x,a.y];
+            return {x:r.left-s.left+x*r.width, y:r.top-s.top+y*r.height};
         },
         ir(a) {
             if (pagina && pagina !== a.pagina) irPagina(a.pagina);

@@ -377,6 +377,7 @@ function iniciarModos(selector, modelo) {
     void mostrarModo();
 }
 
+const limiteCad = 25 * 1024 ** 2;
 async function iniciarCad(panel, respaldo) {
     const estado = document.querySelector("#estado-cad");
     const botones = respaldo.previousElementSibling;
@@ -389,7 +390,7 @@ async function iniciarCad(panel, respaldo) {
     }
     try {
         // El visor conserva las entidades para el enganche y la geometría para WebGL.
-        if (Number(panel.dataset.bytes) > 25 * 1024 ** 2) throw Error("Plano demasiado grande");
+        if (Number(panel.dataset.bytes) > limiteCad) throw Error("Plano demasiado grande");
         const {abrirCad} = await import(panel.dataset.biblioteca);
         if (!panel.isConnected) return;
         botones.hidden = respaldo.hidden = true;
@@ -411,7 +412,7 @@ async function iniciarCad(panel, respaldo) {
 
 function iniciarVisor() {
     comentarios.reiniciar();
-    comparar(comentarios);
+    comparar(comentarios, limiteCad);
     const pdf = document.querySelector("#visor-pdf");
     const configOffice = document.querySelector("#config-onlyoffice");
     if (configOffice) {

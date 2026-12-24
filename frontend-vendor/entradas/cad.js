@@ -354,3 +354,54 @@ export async function abrirCad(panel, comentarios) {
         throw error;
     }
 }
+
+// Conservamos un único control de cámara. El segundo lienzo sólo recibe su proyección.
+export async function superponerPlanos(paneles, limpiar) {
+    const visores = [];
+    let cerrado = false;
+    function destruir() {
+        if (cerrado) return;
+        cerrado = true;
+        for (const visor of visores) visor.Destroy();
+    }
+    limpiar(destruir);
+    try {
+        for (const panel of paneles) {
+            if (cerrado) return;
+            const visor = new DxfViewer(panel, {
+                autoResize:true, colorCorrection:true, retainParsedDxf:true,
+                sceneOptions:{suppressPaperSpace:true},
+            });
+            if (!visor.HasRenderer()) throw Error("WebGL no disponible");
+            visores.push(visor);
+            visor.SetClearColor("#000000");
+            await cargarPlano(panel, visor);
+            if (cerrado) return;
+            if (!visor.GetBounds()) throw Error("Plano sin geometría");
+        }
+        const unidades = visores.map(v => v.GetDxf().header?.$INSUNITS);
+        if (unidades.every(Boolean) && unidades[0] !== unidades[1]) {
+            destruir();
+            return "unidades";
+        }
+        const [a,b] = visores;
+        const oa = a.GetOrigin(), ob = b.GetOrigin();
+        function sincronizar() {
+            if (cerrado) return;
+            const c = a.GetCamera();
+            b.SetView({x:c.position.x + (oa.x-ob.x), y:c.position.y + (oa.y-ob.y)},
+                (c.right-c.left) / c.zoom);
+            b.Render();
+        }
+        a.Subscribe("viewChanged", sincronizar);
+        b.Subscribe("resized", sincronizar);
+        const u = a.GetBounds(), v = b.GetBounds();
+        a.FitView(Math.min(u.minX,v.minX)-oa.x, Math.max(u.maxX,v.maxX)-oa.x,
+                  Math.min(u.minY,v.minY)-oa.y, Math.max(u.maxY,v.maxY)-oa.y);
+        a.Render();
+        sincronizar();
+    } catch (error) {
+        destruir();
+        throw error;
+    }
+}

@@ -1,7 +1,7 @@
 ---
 id: T-086
 titulo: Comparar imágenes y planos
-estado: lista
+estado: en-curso
 rama: codex/T-086-comparar-imagenes-y-planos
 creada: 2026-12-23
 depende: T-073

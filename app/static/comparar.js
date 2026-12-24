@@ -195,7 +195,79 @@ async function compararPdf(ctx) {
     limpiar(() => { turno++; ancho.disconnect(); });
 }
 
-export function comparar(comentarios) {
+function deslizador({barra, versiones}, capas, plano) {
+    const control = elemento("input", "opacidad");
+    control.type = "range";
+    control.value = 50;
+    control.setAttribute("aria-label","Mezcla entre versiones");
+    function mezclar() {
+        const t = Number(control.value) / 100;
+        capas[0].style.opacity = plano ? Math.min(1,2*(1-t)) : 1-t;
+        capas[1].style.opacity = plano ? Math.min(1,2*t) : t;
+        control.setAttribute("aria-valuetext", "v"+versiones[0]+" a v"+versiones[1]+", "+control.value+" %");
+    }
+    control.oninput = mezclar;
+    barra.append(elemento("strong",plano ? "azul-cad" : "", "v"+versiones[0]), control,
+                 elemento("strong",plano ? "rojo-cad" : "", "v"+versiones[1]));
+    mezclar();
+}
+
+async function compararImagenes(ctx) {
+    const {versiones, zona, ruta, aviso} = ctx;
+    const fotos = versiones.map(n => {
+        const img = new Image();
+        img.alt = "Versión "+n;
+        img.src = ruta(n,"contenido");
+        return img;
+    });
+    await Promise.all(fotos.map(img => img.decode()));
+    const medidas = fotos.map(img => img.naturalWidth+" × "+img.naturalHeight);
+    aviso.textContent = medidas[0] === medidas[1] ? "Misma escala, "+medidas[0]+" px." :
+        "Tamaños distintos. "+medidas.map((m,i)=> "v"+versiones[i]+" de "+m+" px").join(" y ")+".";
+    const pila = elemento("div","fotos-superpuestas");
+    pila.append(...fotos);
+    zona.append(pila);
+    deslizador(ctx, fotos, false);
+}
+
+async function compararPlanos(ctx, opciones, biblioteca, limite) {
+    const {versiones, zona, ruta, aviso, limpiar} = ctx;
+    function respaldo(motivo) {
+        aviso.textContent = motivo+" Se muestran los SVG por separado.";
+        zona.replaceChildren();
+        for (const n of versiones) {
+            const panel = elemento("section","lado-pdf");
+            const img = new Image();
+            img.alt = "Vista previa v"+n;
+            img.src = ruta(n,"vista.svg");
+            panel.append(elemento("strong","","v"+n),img);
+            zona.append(panel);
+        }
+    }
+    const unidades = opciones.map(op => op.dataset.unidad);
+    const distintas = "Los planos declaran unidades distintas.";
+    if (unidades.every(Boolean) && unidades[0] !== unidades[1]) return respaldo(distintas);
+    if (opciones.some(op => Number(op.dataset.bytes) > limite)) return respaldo("Un DXF supera los 25 MiB.");
+    const pila = elemento("div","planos-superpuestos");
+    const capas = versiones.map(n => {
+        const panel = elemento("div","");
+        panel.dataset.contenido = ruta(n,"vista.dxf");
+        pila.append(panel);
+        return panel;
+    });
+    zona.append(pila);
+    try {
+        const {superponerPlanos} = await import(biblioteca);
+        if (!zona.isConnected) return;
+        if (await superponerPlanos(capas, limpiar) === "unidades") return respaldo(distintas);
+        aviso.textContent = "Coordenadas del dibujo. Mové el control a cada extremo para aislar una versión.";
+        deslizador(ctx, capas, true);
+    } catch {
+        respaldo("No se pudieron cargar ambos planos con WebGL.");
+    }
+}
+
+export function comparar(comentarios, limiteCad) {
     const form = document.querySelector("#comparar-versiones");
     if (!form) return;
     const vista = document.querySelector(".vista-archivo-visor");
@@ -203,7 +275,8 @@ export function comparar(comentarios) {
     form.onsubmit = async evento => {
         evento.preventDefault();
         cerrar?.();
-        const versiones = [...form.querySelectorAll("select")].map(el => el.value);
+        const opciones = [...form.querySelectorAll("select")].map(el => el.selectedOptions[0]);
+        const versiones = opciones.map(el => el.value);
         const espacio = elemento("section", "comparacion");
         const barra = elemento("div","herramientas-visor");
         const aviso = elemento("p","muted","Cargando versiones…");
@@ -229,7 +302,9 @@ export function comparar(comentarios) {
         const ctx = {zona, barra, aviso, versiones, ruta:(n,tipo)=>form.dataset.base+n+"/"+tipo,
             limpiar:fn=>espacio.isConnected ? tareas.push(fn) : fn()};
         try {
-            await compararPdf(ctx);
+            if (form.dataset.tipo === "plano") await compararPlanos(ctx, opciones, form.dataset.biblioteca, limiteCad);
+            else if (form.dataset.tipo === "imagen") await compararImagenes(ctx);
+            else await compararPdf(ctx);
         } catch {
             aviso.textContent = "No se pudieron abrir las versiones.";
         }

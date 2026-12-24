@@ -744,3 +744,17 @@ body:has(#vista-archivo) .topbar { display: none; }
   .par-versiones { grid-template-columns: 1fr; grid-template-rows: repeat(2,minmax(0,1fr)); }
   .comparacion { height: 70vh; }
 }
+
+.par-versiones > :is(.planos-superpuestos,.fotos-superpuestas) {
+  grid-area: 1 / 1 / -1 / -1; min-width: 0; min-height: 0; position: relative; isolation: isolate;
+}
+.fotos-superpuestas { overflow: auto; }
+.fotos-superpuestas img { position: absolute; top: 0; left: 0; max-width: none; mix-blend-mode: plus-lighter; }
+.planos-superpuestos { background: black; overflow: hidden; }
+.planos-superpuestos > div { position: absolute; inset: 0; filter: grayscale(1) brightness(.7) sepia(1) saturate(8) hue-rotate(155deg); }
+.planos-superpuestos > div + div { pointer-events: none; mix-blend-mode: screen; filter: grayscale(1) brightness(.7) sepia(1) saturate(8) hue-rotate(315deg); }
+.azul-cad { color: var(--accent); }
+.rojo-cad { color: #ff9275; }
+.archivo-claro .rojo-cad { color: #ae370c; }
+.lado-pdf > img { object-fit: contain; width: 100%; flex: 1; min-height: 0; }
+.comparacion .opacidad { width: min(14rem, 35vw); padding: 0; }

@@ -532,9 +532,14 @@ def vista_ifc_exportada(archivo_id: int, user=Depends(require_user), db: Connect
 
 
 def _pdf_disponible(archivo, version):
-    if version.get("pdf"):
-        if almacen.ruta(version["pdf"]["sha256"]).is_file():
-            return version["pdf"]
+    pdf = version.get("pdf")
+    if isinstance(pdf, dict) and isinstance(pdf.get("sha256"), str):
+        try:
+            if almacen.ruta(pdf["sha256"]).is_file():
+                return pdf
+        except ValueError:
+            # Una referencia inválida no debe bloquear el historial ni el PDF original.
+            pass
     ruta = almacen.ruta(version["sha256"])
     if _tipo_de_vista(ruta, version["mime"], archivo["extension"]) == "pdf":
         return version

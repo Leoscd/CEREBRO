@@ -1,7 +1,7 @@
 ---
 id: T-086
 titulo: Comparar imágenes y planos
-estado: en-revision
+estado: hecha
 rama: codex/T-086-comparar-imagenes-y-planos
 creada: 2026-12-23
 depende: T-073
@@ -54,4 +54,5 @@ Pruebas en verde. 404 pruebas aprobadas y 4 omitidas. Incluye tests/test_permiso
 Revisar el desplazamiento relativo de los orígenes y los encabezados de las rutas históricas. Los SVG se usan sólo lado a lado.
 
 ## Dictamen del auditor
-<!-- Claude: APROBAR / CAMBIOS / RECHAZAR + motivos. Leo: merge sí/no. -->
+DICTAMEN: APROBAR (Claude, 2026-12-24). Bloqueantes: ninguno. Revisé la corrección de origen, la cámara única, la liberación de los visores y las rutas por versión.
+Miré las capturas de los planos superpuestos y del respaldo de más de 25 MiB; unidades, WebGL e imágenes los tomé de la bitácora. Merge: #142.

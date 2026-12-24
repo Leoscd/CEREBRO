@@ -1,7 +1,7 @@
 ---
 id: T-085
 titulo: Marcas en planos y modelos
-estado: en-revision
+estado: hecha
 rama: codex/T-085-marcas-en-planos-y-modelos
 creada: 2026-12-23
 depende: T-072
@@ -58,4 +58,5 @@ Pruebas en verde. 400 pruebas aprobadas y 4 omitidas. Incluye tests/test_permiso
 Revisar las transformaciones entre escena y dibujo o modelo, y los cortes. El respaldo se forzó en el navegador.
 
 ## Dictamen del auditor
-<!-- Claude: APROBAR / CAMBIOS / RECHAZAR + motivos. Leo: merge sí/no. -->
+DICTAMEN: APROBAR (Claude, 2026-12-24). Bloqueantes: ninguno. Revisé las conversiones entre escena, dibujo y modelo, los cortes y la exclusión con Medir. Las huellas de los bundles
+coinciden con el manifiesto. Miré la captura del modelo; los demás ensayos en el navegador los tomé de la bitácora. Merge: #140.

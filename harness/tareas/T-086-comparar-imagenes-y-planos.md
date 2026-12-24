@@ -31,19 +31,27 @@ Superponer dos versiones de una imagen o de un plano DXF/DWG y ver de un vistazo
 - Los colores no son la única señal: la leyenda y el deslizador permiten distinguir las versiones sin depender del color.
 
 ## Criterios de aceptación
-- [ ] CA1 Dos versiones de un plano de prueba donde la segunda agrega una línea muy afuera del dibujo: las partes iguales coinciden exactamente (comprobar un vértice común en pantalla).
-- [ ] CA2 Zoom y movimiento mueven las dos versiones juntas; el deslizador va de ver solo una a ver solo la otra.
-- [ ] CA3 Con un DXF por encima del tope se ven los SVG lado a lado con el aviso.
-- [ ] CA4 Dos imágenes de distinta medida se superponen y avisan.
-- [ ] CA5 Rutas nuevas: versión inexistente, otra empresa, usuario sin acceso y archivo no visible para el cliente → 404.
-- [ ] CA6 `python -m scripts.verificar_bundle` pasa. CA1 a CA4 probados en el navegador con archivos propios, con la evidencia en la bitácora.
-- [ ] `tests/test_permisos.py` sigue pasando y `python -m scripts.checks.fast` no imprime nada.
+- [x] CA1 Dos versiones de un plano de prueba donde la segunda agrega una línea muy afuera del dibujo: las partes iguales coinciden exactamente (comprobar un vértice común en pantalla).
+- [x] CA2 Zoom y movimiento mueven las dos versiones juntas; el deslizador va de ver solo una a ver solo la otra.
+- [x] CA3 Con un DXF por encima del tope se ven los SVG lado a lado con el aviso.
+- [x] CA4 Dos imágenes de distinta medida se superponen y avisan.
+- [x] CA5 Rutas nuevas: versión inexistente, otra empresa, usuario sin acceso y archivo no visible para el cliente → 404.
+- [x] CA6 `python -m scripts.verificar_bundle` pasa. CA1 a CA4 probados en el navegador con archivos propios, con la evidencia en la bitácora.
+- [x] `tests/test_permisos.py` sigue pasando y `python -m scripts.checks.fast` no imprime nada.
 
 ## Fuera de alcance
 - Listar las diferencias entidad por entidad. Comparar modelos 3D.
 
 ## Bitácora del ejecutor
-<!-- Codex escribe acá mientras trabaja: decisiones, supuestos, dudas, lo que no pudo hacer. -->
+2026-12-24
+
+Rutas de contenido, SVG y DXF por versión que reutilizan la autorización y respuesta del visor. Dos planos con cámara sincronizada y corrección de origen. Se separan si las unidades difieren, falta WebGL o se supera el tope. Imágenes a escala original con origen común. Leyenda y control de opacidad para aislar cada versión.
+
+Chromium con dos DXF propios. Agregué una línea hasta x = 500045 y cambié el origen de escena. En los dos extremos del deslizador, el vértice común quedó en los mismos píxeles del visor (45,263), tras mover (85,283) y tras ampliar (63,267). Una tercera versión de 26.478.812 bytes con comentarios DXF activó el aviso de 25 MiB y dos SVG separados. Los PNG de 650 × 400 y 530 × 510 conservaron la escala y mostraron ambas medidas. Capturas locales en `.harness-runs/L010/t86/data/{planos,zoom,grande,fotos}.png`. También probé unidades declaradas diferentes (m y mm) y deshabilité WebGL en Chromium. Ambos casos presentaron los dos SVG con el motivo correspondiente.
+
+Pruebas en verde. 404 pruebas aprobadas y 4 omitidas. Incluye tests/test_permisos.py. Sensores locales sin errores. python -m scripts.verificar_bundle produjo los mismos bytes en ambas compilaciones.
+
+Revisar el desplazamiento relativo de los orígenes y los encabezados de las rutas históricas. Los SVG se usan sólo lado a lado.
 
 ## Dictamen del auditor
 <!-- Claude: APROBAR / CAMBIOS / RECHAZAR + motivos. Leo: merge sí/no. -->

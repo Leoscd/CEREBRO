@@ -635,7 +635,7 @@ body:has(#vista-archivo) .topbar { display: none; }
 #panel-archivo [role="tablist"] {
   display: flex; padding: 8px; gap: 4px; overflow: auto; border-bottom: 1px solid var(--border);
 }
-#panel-archivo button[role="tab"] { flex: 1; font-size: .86rem; padding: 7px 5px; }
+#panel-archivo button[role="tab"] { flex: 1 0 auto; white-space: nowrap; font-size: .86rem; padding: 7px 5px; }
 #panel-archivo [role="tabpanel"] { overflow: auto; padding: var(--paso); }
 #vista-archivo.plegado { grid-template-columns: 1fr; grid-template-rows: 1fr; }
 #vista-archivo.plegado :is(.divisor-visor,#panel-archivo) { display: none; }
@@ -705,3 +705,20 @@ body:has(#vista-archivo) .topbar { display: none; }
 @media (max-width: 800px) {
   #capas-cad { position: absolute; inset: 0 auto 0 0; z-index: 1; }
 }
+
+#zona-comentarios textarea { width: 100%; min-height: 4rem; resize: vertical; }
+#zona-comentarios article { margin-top: .8rem; overflow-wrap: anywhere; }
+#zona-comentarios article p { white-space: pre-wrap; }
+#zona-comentarios .respuesta { padding: .4rem 0 .4rem .7rem; margin: .5rem 0; border-left: 2px solid var(--border); }
+#zona-comentarios article.destacado { outline: 2px solid #f6b844; }
+#zona-comentarios article > button { margin: .25rem .3rem .25rem 0; }
+#zona-comentarios article > button:first-child { color: #f6b844; background: #29241c; }
+#marcar[aria-pressed=true] { background: #f6b844; color: #231800; }
+.hoja-pdf, #visor-imagen { position: relative; }
+.hoja-pdf { width: max-content; margin: auto; }
+.capa-marcas { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
+.marcando, .marcando canvas { cursor: crosshair !important; }
+#vista-archivo .marca { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; min-width: 26px;
+  height: 26px; padding: 0 5px; border: 2px solid #382603; background: #ffc459; color: #261a05;
+  pointer-events: auto; font: bold 13px system-ui; box-shadow: 0 1px 5px #0006; }
+#vista-archivo .marca:is(:focus-visible,.destacada) { outline: 3px solid #fff; box-shadow: 0 0 0 6px #9f6000; }

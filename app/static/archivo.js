@@ -1,3 +1,5 @@
+import {comentarios} from "./comentarios.js";
+
 const limitar = (valor, minimo, maximo) => Math.min(maximo, Math.max(minimo, valor));
 const vista = document.querySelector("#vista-archivo");
 const divisor = document.querySelector("#divisor-visor");
@@ -92,7 +94,11 @@ async function iniciarPdf(visor, { usarFragmento = true } = {}) {
             });
             await renderActual.promise;
             if (turno !== solicitud) return;
-            superficie.replaceChildren(lienzo);
+            const hojaPdf = document.createElement("div");
+            hojaPdf.className = "hoja-pdf";
+            hojaPdf.append(lienzo);
+            superficie.replaceChildren(hojaPdf);
+            if (usarFragmento) comentarios.plano2d(hojaPdf, lienzo, pagina, irPagina);
             estado.hidden = true;
         } catch (error) {
             if (turno !== solicitud || error.name === "RenderingCancelledException") return;
@@ -176,6 +182,7 @@ function iniciarImagen(visor) {
         x = limitar(x, -limiteX, limiteX);
         y = limitar(y, -limiteY, limiteY);
         imagen.style.transform = "translate(" + x + "px, " + y + "px) scale(" + zoom + ")";
+        comentarios.redibujar();
         visor.classList.toggle("ampliada", zoom > 1);
         alejar.disabled = zoom === 1;
         acercar.disabled = zoom === 4;
@@ -190,7 +197,7 @@ function iniciarImagen(visor) {
     alejar.addEventListener("click", () => ajustarZoom(zoom - 0.5));
     document.querySelector("#restablecer").addEventListener("click", () => ajustarZoom(1));
     visor.addEventListener("pointerdown", (evento) => {
-        if (zoom === 1 || evento.button !== 0) return;
+        if (zoom === 1 || evento.button !== 0 || comentarios.eligiendo || evento.target.closest(".marca")) return;
         origen = {x: evento.clientX - x, y: evento.clientY - y};
         visor.setPointerCapture(evento.pointerId);
     });
@@ -392,6 +399,7 @@ async function iniciarCad(panel, respaldo) {
 }
 
 function iniciarVisor() {
+    comentarios.reiniciar();
     const pdf = document.querySelector("#visor-pdf");
     const configOffice = document.querySelector("#config-onlyoffice");
     if (configOffice) {
@@ -405,6 +413,9 @@ function iniciarVisor() {
     const imagen = document.querySelector("#visor-imagen");
     if (imagen) iniciarImagen(imagen);
     const cad = document.querySelector("#visor-cad");
+    if (imagen && !cad && !imagen.querySelector("img").src.endsWith("/vista.svg")) {
+        comentarios.plano2d(imagen, imagen.querySelector("img"));
+    }
     if (cad) void iniciarCad(cad, imagen);
     const modelo = document.querySelector("#visor-modelo3d");
     const modos = document.querySelector("#selector-modos");
@@ -445,6 +456,11 @@ tabs.forEach((tab, i) => {
 });
 
 const plegar = document.querySelector("#plegar");
+function abrirComentarios() {
+    if (location.hash === "#comentarios") seleccionar(document.querySelector("#tab-comentarios"));
+}
+abrirComentarios();
+window.addEventListener("hashchange", abrirComentarios);
 plegar.addEventListener("click", () => {
     const cerrado = vista.classList.toggle("plegado");
     plegar.setAttribute("aria-expanded", String(!cerrado));

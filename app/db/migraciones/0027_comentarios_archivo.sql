@@ -1,0 +1,27 @@
+CREATE TABLE comentarios_archivo (
+    id bigserial PRIMARY KEY,
+    empresa_id bigint NOT NULL,
+    proyecto_id bigint NOT NULL,
+    archivo_id bigint NOT NULL,
+    version_id bigint NOT NULL,
+    numero integer CHECK (numero > 0),
+    autor_id bigint NOT NULL,
+    ancla jsonb,
+    texto text NOT NULL CHECK (length(btrim(texto)) BETWEEN 1 AND 2000),
+    padre_id bigint,
+    visible_cliente boolean NOT NULL DEFAULT false,
+    resuelto_en timestamptz,
+    resuelto_por bigint,
+    creado_en timestamptz NOT NULL DEFAULT now(),
+    UNIQUE (archivo_id, numero),
+    UNIQUE (empresa_id, archivo_id, version_id, visible_cliente, id),
+    CHECK ((padre_id IS NULL) = (numero IS NOT NULL)),
+    CHECK (padre_id IS NULL OR (ancla IS NULL AND resuelto_en IS NULL)),
+    CHECK ((resuelto_en IS NULL) = (resuelto_por IS NULL)),
+    FOREIGN KEY (empresa_id, proyecto_id, archivo_id) REFERENCES archivos(empresa_id, proyecto_id, id),
+    FOREIGN KEY (empresa_id, archivo_id, version_id) REFERENCES versiones_archivo(empresa_id, archivo_id, id),
+    FOREIGN KEY (empresa_id, autor_id) REFERENCES usuarios(empresa_id, id),
+    FOREIGN KEY (empresa_id, resuelto_por) REFERENCES usuarios(empresa_id, id),
+    FOREIGN KEY (empresa_id, archivo_id, version_id, visible_cliente, padre_id)
+        REFERENCES comentarios_archivo(empresa_id, archivo_id, version_id, visible_cliente, id)
+);

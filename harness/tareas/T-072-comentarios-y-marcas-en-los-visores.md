@@ -1,7 +1,7 @@
 ---
 id: T-072
 titulo: Comentarios y marcas en los visores
-estado: lista
+estado: en-curso
 rama: codex/T-072-comentarios-y-marcas-en-los-visores
 creada: 2026-12-07
 pr:

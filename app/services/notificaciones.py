@@ -32,6 +32,13 @@ def parte_confirmado(db, usuario, proyecto, parte):
               f"/proyecto/{proyecto['codigo']}/obra/bitacora")
 
 
+def comentario(db, usuario, archivo):
+    ids = [u["id"] for u in _equipo(db, usuario, {"id": archivo["proyecto_id"]})
+           if puede_escribir_en_proyecto(u, u)]
+    notificar(db, usuario["empresa_id"], ids, "comentario", "Hay un nuevo comentario en el archivo.",
+              f"/archivos/{archivo['id']}#comentarios")
+
+
 def redes_listo(db, usuario, proyecto, contenido_id):
     ids = [u["id"] for u in _equipo(db, usuario, proyecto)
            if u["mi_rol"] and puede_escribir_en_proyecto(u, u)]

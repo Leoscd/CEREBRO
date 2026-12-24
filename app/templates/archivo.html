@@ -258,7 +258,21 @@
       {% else %}<p>Tu rol permite consultar el archivo.</p>{% endif %}
     </section>
     {% endif %}
-    <section role="tabpanel" id="zona-comentarios" aria-labelledby="tab-comentarios" {% if interno %}hidden{% endif %}></section>
+    <section role="tabpanel" id="zona-comentarios" aria-labelledby="tab-comentarios" {% if interno %}hidden{% endif %}
+             data-url="/archivos/{{ archivo.id }}/comentarios" data-csrf="{{ csrf_token(user.id) }}">
+      {% if version %}
+      <form class="stack" id="comentar">
+        <label for="texto-comentario">Nuevo comentario</label>
+        <textarea id="texto-comentario" name="texto" rows="3" maxlength="2000" required></textarea>
+        {% if interno %}<label class="check-label"><input type="checkbox" name="visible"> Visible para el cliente</label>{% endif %}
+        <div><button class="btn small" type="submit">Publicar</button>
+          <button id="marcar" type="button" aria-pressed="false" hidden>Marcar</button></div>
+        <small id="punto-pendiente" role="status"></small>
+      </form>
+      {% else %}<p>El archivo todavía no tiene una versión.</p>{% endif %}
+      <p role="alert"></p>
+      <div id="hilos"></div>
+    </section>
     <section role="tabpanel" id="zona-versiones" aria-labelledby="tab-versiones" hidden>
       <p>{{ carpeta.nombre }}{% if version %} · {{ version.tamano_bytes | filesizeformat(true) }}{% endif %}</p>
       {% if version and tipo %}<a class="btn small" href="/archivos/{{ archivo.id }}/descargar">Descargar</a>{% endif %}

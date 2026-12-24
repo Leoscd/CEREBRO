@@ -10,7 +10,7 @@ from app.db import abrir_pool, cerrar_pool
 from app.routers import redes
 from app.routers import (
     admin, agentes, archivos, auth, busqueda, conector, gerencia, inicio, notificaciones, obra, precios, presupuestos,
-    proyectos, sesiones,
+    proyectos, sesiones, comentarios,
 )
 
 
@@ -36,6 +36,7 @@ app.include_router(obra.router)
 app.include_router(redes.router)
 app.include_router(busqueda.router)
 app.include_router(archivos.router)
+app.include_router(comentarios.router)
 app.include_router(admin.router)
 app.include_router(precios.router)
 app.include_router(presupuestos.router)

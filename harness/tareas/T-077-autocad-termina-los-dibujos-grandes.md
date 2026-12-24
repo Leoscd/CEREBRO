@@ -1,7 +1,7 @@
 ---
 id: T-077
 titulo: AutoCAD termina los dibujos grandes
-estado: en-revision
+estado: hecha
 rama: codex/T-077-autocad-termina-los-dibujos-grandes
 creada: 2026-12-14
 pr: '#135'
@@ -71,4 +71,6 @@ CA5 necesita que Leo abra el dibujo y deje la PC unos 25 minutos. Hacé todo lo 
 <!-- Codex escribe acá mientras trabaja: decisiones, supuestos, dudas, lo que no pudo hacer. -->
 
 ## Dictamen del auditor
-<!-- Claude: APROBAR / CAMBIOS / RECHAZAR + motivos. Leo: merge sí/no. -->
+DICTAMEN: APROBAR (Claude, 2026-12-24). Bloqueantes: ninguno. Contrasté CA5 con los archivos del ensayo: JSON y DWG con las huellas esperadas, 71 avisos crecientes hasta 46.510 y
+326.495 tokens de entrada. Las 13 esperas las tomé de la bitácora. Merge: #135.
+Calidad (no bloquea): el panel muestra el avance como eventos técnicos (`item/mcpToolCall/progress` con JSON), uno por renglón; convendría una sola línea legible que se actualice.

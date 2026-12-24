@@ -1,0 +1,49 @@
+---
+id: T-086
+titulo: Comparar imágenes y planos
+estado: lista
+rama: codex/T-086-comparar-imagenes-y-planos
+creada: 2026-12-23
+depende: T-073
+pr:
+---
+
+## Objetivo
+Superponer dos versiones de una imagen o de un plano DXF/DWG y ver de un vistazo qué cambió.
+
+## Contexto mínimo
+- Comparar versiones en el visor: `app/static/comparar.js` y la ruta por número de versión (T-073).
+- Plano interactivo: `frontend-vendor/entradas/cad.js`. Cada `DxfViewer` corre la escena según su propio `GetOrigin()`.
+- **El SVG no sirve para superponer planos:** `app/services/dxf.py` → `svg` usa `Page(0, 0)`, que ajusta la hoja al contenido. Si una versión tiene una línea más afuera, todo el dibujo se corre.
+- DXF de la versión actual: `vista_dxf` en `app/routers/archivos.py` (el propio archivo o el derivado del DWG). Tope del visor: 25 MiB (`iniciarCad` en `archivo.js`).
+
+## Alcance
+- Tocar: `frontend-vendor/entradas/cad.js`, `app/static/bundles/cad/` (solo regenerado), `app/static/comparar.js`, `app/static/archivo.js`, `app/templates/archivo.html`,
+  `app/static/style.css`, `app/routers/archivos.py`, `tests/test_comparar.py`.
+- No tocar: `app/services/dxf.py`, `app/worker.py`, `package.json` y su lock, `app/static/bundles/modelo/`, migraciones, `app/permisos.py`.
+
+## Diseño pedido
+- **Rutas** `GET /archivos/{id}/versiones/{numero}/vista.dxf`, `/vista.svg` y `/contenido`: mismas reglas, tipos y encabezados que las de la versión actual, compartiendo su código.
+- **Planos:** dos visores superpuestos, alineados por coordenadas del dibujo (compensar la diferencia de `GetOrigin()`), con una sola cámara. Cada versión de un color, leyenda con su número y
+  deslizador de opacidad. Al volver se liberan los dos.
+- **Imágenes:** superpuestas desde la esquina superior izquierda, a la misma escala, con el mismo deslizador. Si miden distinto, avisar con las dos medidas.
+- Si alguno de los DXF pasa el tope o no hay WebGL: los dos SVG lado a lado, **sin superponer**, con el motivo a la vista. Si las versiones declaran distinta unidad, avisar y no superponer.
+- Los colores no son la única señal: la leyenda y el deslizador permiten distinguir las versiones sin depender del color.
+
+## Criterios de aceptación
+- [ ] CA1 Dos versiones de un plano de prueba donde la segunda agrega una línea muy afuera del dibujo: las partes iguales coinciden exactamente (comprobar un vértice común en pantalla).
+- [ ] CA2 Zoom y movimiento mueven las dos versiones juntas; el deslizador va de ver solo una a ver solo la otra.
+- [ ] CA3 Con un DXF por encima del tope se ven los SVG lado a lado con el aviso.
+- [ ] CA4 Dos imágenes de distinta medida se superponen y avisan.
+- [ ] CA5 Rutas nuevas: versión inexistente, otra empresa, usuario sin acceso y archivo no visible para el cliente → 404.
+- [ ] CA6 `python -m scripts.verificar_bundle` pasa. CA1 a CA4 probados en el navegador con archivos propios, con la evidencia en la bitácora.
+- [ ] `tests/test_permisos.py` sigue pasando y `python -m scripts.checks.fast` no imprime nada.
+
+## Fuera de alcance
+- Listar las diferencias entidad por entidad. Comparar modelos 3D.
+
+## Bitácora del ejecutor
+<!-- Codex escribe acá mientras trabaja: decisiones, supuestos, dudas, lo que no pudo hacer. -->
+
+## Dictamen del auditor
+<!-- Claude: APROBAR / CAMBIOS / RECHAZAR + motivos. Leo: merge sí/no. -->

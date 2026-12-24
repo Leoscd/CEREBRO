@@ -40,4 +40,4 @@ Para usar Revit, configurá `GSP_REVIT_MCP_INDEX` con el archivo de entrada del 
 
 Para AutoCAD, abrí la copia DWG que figura en la sesión. También podés vincular una carpeta con una sola copia DWG y arrancar la sesión desde el proyecto. `analizar` deja el informe en la carpeta de la sesión y `computo` usa ese análisis para generar el Excel. Cada llamada verifica la ruta del dibujo activo y muestra su avance.
 
-El motor usa el Python instalado en `D:/APLICACIONES/AUTOCAD-PYTHON/.venv`. Si está instalado en otra carpeta, indicá esa ruta con `GSP_AUTOCAD_MOTOR`. El tope por herramienta es de 600 segundos. Podés ajustarlo con `GSP_AUTOCAD_TOPE`, en segundos.
+El motor usa el Python instalado en `D:/APLICACIONES/AUTOCAD-PYTHON/.venv`. Si está instalado en otra carpeta, indicá esa ruta con `GSP_AUTOCAD_MOTOR`. El tope por herramienta es de 1.800 segundos (30 minutos). Podés ajustarlo con `GSP_AUTOCAD_TOPE`, en segundos. En dibujos grandes el panel estima la duración y muestra las entidades leídas cada 15 segundos una vez terminada la selección.

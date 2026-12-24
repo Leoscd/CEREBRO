@@ -1,5 +1,7 @@
 # AutoCAD
 
+Llamá a cada herramienta una sola vez. Mientras el motor trabaja, usá el intervalo de espera más largo que admita `wait` (50 segundos o más). No escribas mensajes de espera. El panel ya muestra el avance.
+
 <!-- Fuente AUTOCAD-PYTHON/CLAUDE.md, SPEC.md y PLAN.md -->
 Confirmá que el documento activo sea la copia vinculada. Compará unidades declaradas con una medida conocida y verificá la selección antes de inferir el alcance. En dibujos grandes usá filtros nativos por zona, capa o bloque. Mantené la configuración de seguridad de AutoCAD.
 

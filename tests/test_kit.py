@@ -79,7 +79,7 @@ def test_kit_auth_zip_manifiesto_y_version(mundo, pc_falsa, app_client, tmp_path
     assert respuesta.status_code == 200
     version = respuesta.headers["X-Kit-Version"]
     assert re.fullmatch(r"\d+\.\d+\.\d+", version)
-    assert tuple(map(int, version.split("."))) >= (1, 1, 0)
+    assert tuple(map(int, version.split("."))) >= (1, 3, 1)
     assert respuesta.headers["X-Kit-SHA256"] == _sha(respuesta.content)
     with ZipFile(BytesIO(respuesta.content)) as archivo:
         nombres = set(archivo.namelist())

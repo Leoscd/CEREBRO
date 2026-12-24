@@ -289,7 +289,7 @@ async function iniciarModelo3d(contenedor) {
 async function iniciarIfc(contenedor) {
     try {
         const { abrirIfc } = await import(contenedor.dataset.biblioteca);
-        return await abrirIfc(contenedor);
+        return await abrirIfc(contenedor, comentarios);
     } catch (error) {
         console.error(error);
         const estado = contenedor.querySelector("#estado-modelo");
@@ -336,6 +336,7 @@ function iniciarModos(selector, modelo) {
     async function mostrarModo() {
         const modo = selector.value;
         const verLaminas = modo === "laminas";
+        comentarios.suspender(verLaminas);
         selector.disabled = true;
         try {
             if (abierto) await abierto.mostrarPlantas(modo === "plano");
@@ -371,6 +372,7 @@ async function iniciarCad(panel, respaldo) {
     const estado = document.querySelector("#estado-cad");
     const botones = respaldo.previousElementSibling;
     function mostrarRespaldo() {
+        comentarios.suspender(true);
         panel.dispatchEvent(new Event("retirar"));
         panel.hidden = true;
         botones.hidden = respaldo.hidden = estado.hidden = false;
@@ -384,7 +386,7 @@ async function iniciarCad(panel, respaldo) {
         botones.hidden = respaldo.hidden = true;
         panel.inert = true;
         panel.hidden = false;
-        await abrirCad(panel);
+        await abrirCad(panel, comentarios);
         const lienzo = panel.querySelector("#lienzo-cad canvas");
         if (!panel.isConnected || lienzo.getContext("webgl2")?.isContextLost()) {
             mostrarRespaldo();

@@ -43,6 +43,17 @@ def test_hilos(pdf, mundo, db):
     assert web.get(url).json()[0]["anterior"]
 
 
+@pytest.mark.parametrize("ancla", [
+    dict(tipo="plano", x=500000.25, y=-3),
+    dict(tipo="modelo", punto=[-2, 3.5, 4], elemento="0jkzvVQyL2fB2GyZNvGexr"),
+    dict(tipo="modelo", punto=[1, 0, 0], elemento=None),
+])
+def test_coordenadas_del_dibujo(pdf, mundo, ancla):
+    web, url = pdf
+    assert enviar(web, mundo["ana"], url, texto="Marca", version=1, ancla=ancla).is_success
+    assert web.get(url).json()[0]["ancla"] == ancla
+
+
 def test_validacion(pdf, mundo):
     web, url = pdf
     for ancla in ({"tipo": "otro"}, dict(tipo="imagen", x=1.2, y=0), dict(tipo="imagen", x=False, y=1),

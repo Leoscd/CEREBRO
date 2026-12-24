@@ -1,7 +1,7 @@
 ---
 id: T-085
 titulo: Marcas en planos y modelos
-estado: lista
+estado: en-curso
 rama: codex/T-085-marcas-en-planos-y-modelos
 creada: 2026-12-23
 depende: T-072

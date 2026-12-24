@@ -1,7 +1,7 @@
 ---
 id: T-072
 titulo: Comentarios y marcas en los visores
-estado: en-revision
+estado: hecha
 rama: codex/T-072-comentarios-y-marcas-en-los-visores
 creada: 2026-12-07
 pr: '#139'
@@ -67,4 +67,6 @@ Pruebas en verde. 397 pruebas aprobadas y 4 omitidas. Incluye tests/test_permiso
 Revisar el aislamiento de hilos internos, el correlativo y la migración nueva 0027. El sellado queda para el auditor.
 
 ## Dictamen del auditor
-<!-- Claude: APROBAR / CAMBIOS / RECHAZAR + motivos. Leo: merge sí/no. -->
+DICTAMEN: APROBAR (Claude, 2026-12-24). Bloqueantes: ninguno. Revisé aislamiento, hilos internos, correlativo con bloqueo de la fila y claves compuestas de la 0027.
+Las pruebas de comentarios y permisos pasan sobre el conjunto; miré la captura del PDF. Merge: #139.
+Calidad (no bloquea): cada comentario avisa a todos los que pueden escribir en el proyecto; con mucho movimiento puede ser ruidoso.

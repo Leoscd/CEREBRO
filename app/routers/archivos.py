@@ -224,14 +224,13 @@ def pagina_archivo(archivo_id: int, request: Request, user=Depends(require_user)
     version = _obtener_version(db, archivo)
     historial = db.execute(
         """SELECT v.numero, v.tamano_bytes, v.creada_en, v.origen, v.sha256, v.mime,
-                  v.derivados->'pdf' AS pdf, u.nombre AS autor
+                  v.derivados->'pdf' AS pdf, v.derivados->'svg' AS svg, v.derivados->'dxf' AS dxf,
+                  v.derivados#>>'{meta,dxf,unidades,declarada}' AS unidad, u.nombre AS autor
            FROM versiones_archivo v
            LEFT JOIN usuarios u ON (u.empresa_id,u.id)=(v.empresa_id,v.subida_por)
            WHERE v.empresa_id = %s AND v.archivo_id = %s ORDER BY v.numero DESC""",
         (user["empresa_id"], archivo_id),
     ).fetchall()
-    for anterior in historial:
-        anterior["comparable"] = _pdf_disponible(archivo, anterior) is not None
     tipo = _tipo_de_vista(almacen.ruta(version["sha256"]), version["mime"], archivo["extension"]) if version else None
     editor = None
     if version and archivo["extension"] in onlyoffice.TIPOS and config.ONLYOFFICE_URL and config.ONLYOFFICE_JWT_SECRET:
@@ -243,6 +242,18 @@ def pagina_archivo(archivo_id: int, request: Request, user=Depends(require_user)
         tipo = "pdf"
     elif version and version["derivados"].get("svg"):
         tipo = "imagen"
+    comparacion = "plano" if archivo["extension"] in {"dxf", "dwg"} else "pdf"
+    if tipo == "imagen" and comparacion != "plano":
+        comparacion = "imagen"
+    for anterior in historial:
+        if comparacion == "plano":
+            anterior["comparable"] = bool(anterior["svg"] and (archivo["extension"] == "dxf" or anterior["dxf"]))
+        elif comparacion == "imagen":
+            anterior["comparable"] = _tipo_de_vista(
+                almacen.ruta(anterior["sha256"]), anterior["mime"], archivo["extension"]
+            ) == "imagen"
+        else:
+            anterior["comparable"] = _pdf_disponible(archivo, anterior) is not None
     proyecto = obtener_proyecto(db, user, archivo["codigo_proyecto"])
     habilitada = puede_lanzar_sesion(user, proyecto)
     activa = None
@@ -263,7 +274,7 @@ def pagina_archivo(archivo_id: int, request: Request, user=Depends(require_user)
     return templates.TemplateResponse(
         request, "archivo.html",
         {"user": user, "archivo": archivo, "carpeta": carpeta, "version": version, "historial": historial,
-         "proyecto": proyecto, "habilitada": habilitada, "activa": activa,
+         "proyecto": proyecto, "habilitada": habilitada, "activa": activa, "comparacion": comparacion,
          "ruta_sesion": sesiones.ruta_sesion(proyecto["codigo"], activa["id"]) if activa else "",
          "equipos": equipos,
          "tipo": tipo, "editor": editor, "onlyoffice_url": config.ONLYOFFICE_URL, "nombres_ifc": nombres_ifc,
@@ -280,6 +291,12 @@ def pagina_archivo(archivo_id: int, request: Request, user=Depends(require_user)
 def contenido_archivo(archivo_id: int, user=Depends(require_user), db: Connection = Depends(db_dependency)):
     archivo = obtener_archivo(db, user, archivo_id)
     return _respuesta_archivo(archivo, _obtener_version(db, archivo), previsualizar=True)
+
+
+@router.get("/archivos/{archivo_id}/versiones/{numero}/contenido")
+def contenido_historico(archivo_id: int, numero: int, user=Depends(require_user), db: Connection = Depends(db_dependency)):
+    archivo = obtener_archivo(db, user, archivo_id)
+    return _respuesta_archivo(archivo, _obtener_version(db, archivo, numero), previsualizar=True)
 
 
 @router.post("/archivos/{archivo_id}/exportar-vista")
@@ -471,10 +488,24 @@ def vista_pdf(archivo_id: int, user=Depends(require_user), db: Connection = Depe
 
 @router.get("/archivos/{archivo_id}/vista.dxf")
 def vista_dxf(archivo_id: int, user=Depends(require_user), db: Connection = Depends(db_dependency)):
+    return _vista_dxf(db, user, archivo_id)
+
+
+@router.get("/archivos/{archivo_id}/versiones/{numero}/vista.svg")
+def svg_historico(archivo_id: int, numero: int, user=Depends(require_user), db: Connection = Depends(db_dependency)):
+    return _vista_derivada(db, user, archivo_id, "svg", numero)
+
+
+@router.get("/archivos/{archivo_id}/versiones/{numero}/vista.dxf")
+def dxf_historico(archivo_id: int, numero: int, user=Depends(require_user), db: Connection = Depends(db_dependency)):
+    return _vista_dxf(db, user, archivo_id, numero)
+
+
+def _vista_dxf(db, user, archivo_id, numero=None):
     archivo = obtener_archivo(db, user, archivo_id)
     if archivo["extension"] not in {"dxf", "dwg"}:
         raise HTTPException(404, "Plano no disponible")
-    version = _obtener_version(db, archivo)
+    version = _obtener_version(db, archivo, numero)
     origen = version
     if version and archivo["extension"] == "dwg":
         origen = version["derivados"].get("dxf")

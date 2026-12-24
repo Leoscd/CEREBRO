@@ -279,12 +279,14 @@
       {% if version and tipo %}<a class="btn small" href="/archivos/{{ archivo.id }}/descargar">Descargar</a>{% endif %}
       {% set comparables = historial | selectattr("comparable") | list %}
       {% if comparables|length >= 2 %}
-      <form id="comparar-versiones" class="fila-form" data-base="/archivos/{{ archivo.id }}/versiones/" data-tipo="pdf">
+      <form id="comparar-versiones" class="fila-form" data-base="/archivos/{{ archivo.id }}/versiones/"
+            data-tipo="{{ comparacion }}" data-biblioteca="/static/bundles/cad/cad.js?v={{ static_version }}">
         {% for nombre, indice in [('Desde', 1), ('Hasta', 0)] %}
         <label>{{ nombre }}
           <select name="{{ nombre }}">
             {% for v in comparables %}
-            <option value="{{ v.numero }}" {% if loop.index0 == indice %}selected{% endif %}>v{{ v.numero }}</option>
+            <option value="{{ v.numero }}" data-bytes="{{ v.dxf.tamano if v.dxf else v.tamano_bytes }}"
+                    data-unidad="{{ v.unidad or '' }}" {% if loop.index0 == indice %}selected{% endif %}>v{{ v.numero }}</option>
             {% endfor %}
           </select>
         </label>

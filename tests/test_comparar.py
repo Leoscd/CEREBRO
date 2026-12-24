@@ -26,6 +26,28 @@ def test_pdf_por_version(crear_archivo, como, mundo):
     assert web.get(otra + "/versiones/1/vista.pdf").status_code == 404
 
 
+def test_plano_por_version(crear_archivo, db, como, mundo):
+    from tests.test_busqueda import procesar_pendientes
+    from tests.test_dxf import _plano
+
+    datos = _plano()
+    web, ruta = crear_archivo("Planta.dxf", datos, "application/octet-stream")
+    procesar_pendientes(db)
+    vistas = ("vista.dxf", "vista.svg", "contenido")
+    actuales = {v: web.get(f"{ruta}/{v}") for v in vistas}
+    assert web.post(ruta + "/versiones", data={"csrf": csrf_de(mundo["ana"])},
+                    files={"archivo": ("Planta.dxf", datos + b"\n", "application/octet-stream")}).status_code == 303
+    procesar_pendientes(db)
+    for vista, actual in actuales.items():
+        r = web.get(f"{ruta}/versiones/1/{vista}")
+        assert r.status_code == actual.status_code == 200 and r.content == actual.content
+        for clave in ("content-type", "cache-control", "x-content-type-options",
+                      "content-disposition", "content-security-policy"):
+            assert r.headers.get(clave) == actual.headers.get(clave)
+        comprobar_acceso(como, web, ruta, vista)
+    assert 'data-tipo="plano"' in web.get(ruta).text
+
+
 def test_derivado_invalido_no_bloquea_historial(crear_archivo, db):
     web, ruta = crear_archivo("Informe.docx", b"doc", "application/octet-stream")
     db.execute("""UPDATE versiones_archivo SET derivados='{"pdf":{"sha256":"abc"}}'""")

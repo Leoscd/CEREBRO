@@ -37,6 +37,7 @@ function iniciarSesion(panel) {
     const historial = [];
     const numeros = new Intl.NumberFormat("es-AR");
     let mensaje = null;
+    let contenido = "";
     let avance = null;
 
     tecnico.open = false;
@@ -53,9 +54,26 @@ function iniciarSesion(panel) {
         }
     }
 
+    function cerrarMensaje(completo) {
+        if (contenido.startsWith("{")) {
+            let visible = contenido;
+            if (completo) {
+                try {
+                    const informe = JSON.parse(contenido);
+                    if (typeof informe.resumen === "string") visible = informe.resumen;
+                } catch {
+                    // Un mensaje común también puede empezar con una llave.
+                }
+            }
+            mensaje.textContent = visible;
+        }
+        mensaje = null;
+        contenido = "";
+    }
+
     function mostrarEvento({ tipo, datos }) {
         if (tipo === "item/started" || tipo === "item/completed") {
-            if (datos?.elemento === "agentMessage") mensaje = null;
+            if (datos?.elemento === "agentMessage") cerrarMensaje(tipo === "item/completed");
             return;
         }
         if (typeof datos?.texto !== "string") return;
@@ -64,7 +82,11 @@ function iniciarSesion(panel) {
                 mensaje = texto("p", "");
                 eventos.append(mensaje);
             }
-            mensaje.textContent += datos.texto;
+            const preparando = contenido.startsWith("{");
+            contenido += datos.texto;
+            if (!preparando) {
+                mensaje.textContent = contenido.startsWith("{") ? "Preparando el informe…" : contenido;
+            }
         } else if (tipo === "item/mcpToolCall/progress") {
             mostrarAvance(datos.texto);
         }
@@ -183,6 +205,7 @@ function iniciarSesion(panel) {
             }
             completarDetalle();
             if (termina && !datos.mas) {
+                cerrarMensaje(false);
                 if (panel.closest("#panel-archivo")) {
                     panel.dispatchEvent(new CustomEvent("finalizada", {detail: datos}));
                 } else if (activa === "si" && datos.estado !== inicial) window.location.reload();

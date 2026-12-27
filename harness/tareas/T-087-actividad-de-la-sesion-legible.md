@@ -55,5 +55,10 @@ actualiza** ("Leídas 44.338 de 46.510 entidades"), sin nombres técnicos ni JSO
 - CA5. El panel recargó al terminar. En la ficha se reprodujo el historial con la ruta activa y estado final simulado. El formulario inició otra sesión con un solo evento y detalle cerrado y limpio. La ficha real solo vincula sesiones activas. Sin cambios en servidor ni aprobaciones.
 - Las dos pruebas de HTML fallaron antes y pasaron después. Sin conector ni AutoCAD reales. Fast sin salida. Pytest fuera del entorno restringido (tasklist y Bash) dio 404 aprobadas y 4 omitidas por Docker/Linux.
 
+### Corrección del informe final en el PR #145
+- Chrome con Playwright en panel y ficha, reproduciendo las respuestas de estado con los 337 eventos reales de T-077. Antes, el octavo renglón exponía el JSON. Después, quedaron 8 renglones y el último coincidió exactamente con `resumen` como texto.
+- En vivo, tandas de 17 y pausas después de los eventos 175 y 336 mostraron «Preparando el informe…». Al completar y al recargar en tandas de 1, 43 y 337 se obtuvo la misma actividad. Se compararon los datos de los 337 eventos del detalle con los originales. El archivo quedó fuera del PR, solo lectura y SHA-256 sin cambios.
+- Interrupción simulada en el evento 200 sin cierre del mensaje. Se recuperó el texto parcial exacto al terminar la última tanda. También se conservaron un mensaje común iniciado con `{` y JSON sin resumen o con resumen numérico. Un resumen con etiqueta HTML se mostró como texto. Pasó además la regresión de 250 eventos sintéticos en ambas pantallas.
+
 ## Dictamen del auditor
 <!-- Claude: APROBAR / CAMBIOS / RECHAZAR + motivos. Leo: merge sí/no. -->

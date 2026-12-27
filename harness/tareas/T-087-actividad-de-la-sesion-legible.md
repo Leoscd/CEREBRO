@@ -1,10 +1,10 @@
 ---
 id: T-087
 titulo: Actividad de la sesión legible
-estado: en-revision
+estado: hecha
 rama: codex/T-087-actividad-de-la-sesion-legible
 creada: 2026-12-24
-pr: #145
+pr: '#145'
 ---
 
 ## Objetivo
@@ -61,4 +61,7 @@ actualiza** ("Leídas 44.338 de 46.510 entidades"), sin nombres técnicos ni JSO
 - Interrupción simulada en el evento 200 sin cierre del mensaje. Se recuperó el texto parcial exacto al terminar la última tanda. También se conservaron un mensaje común iniciado con `{` y JSON sin resumen o con resumen numérico. Un resumen con etiqueta HTML se mostró como texto. Pasó además la regresión de 250 eventos sintéticos en ambas pantallas.
 
 ## Dictamen del auditor
-<!-- Claude: APROBAR / CAMBIOS / RECHAZAR + motivos. Leo: merge sí/no. -->
+DICTAMEN: APROBAR (Claude, 2026-12-27), en segunda vuelta. Bloqueantes: ninguno.
+Primera vuelta: CAMBIOS, porque el informe final (`outputSchema`) se veía como JSON crudo; la tarea no lo aclaraba. Corregido en e828ed9.
+Reproduje los 337 eventos reales de T-077 con un DOM simulado: 8 renglones, el último es el resumen, y el mismo resultado en tandas de 1, 7, 50 y 337.
+La prueba en el navegador la tomé de la bitácora. No bloquea: si la sesión se corta mientras llega el informe, se ve ese pedazo de JSON. Merge: #145.

@@ -41,3 +41,11 @@ Para usar Revit, configurá `GSP_REVIT_MCP_INDEX` con el archivo de entrada del 
 Para AutoCAD, abrí la copia DWG que figura en la sesión. También podés vincular una carpeta con una sola copia DWG y arrancar la sesión desde el proyecto. `analizar` deja el informe en la carpeta de la sesión y `computo` usa ese análisis para generar el Excel. Cada llamada verifica la ruta del dibujo activo y muestra su avance.
 
 El motor usa el Python instalado en `D:/APLICACIONES/AUTOCAD-PYTHON/.venv`. Si está instalado en otra carpeta, indicá esa ruta con `GSP_AUTOCAD_MOTOR`. El tope por herramienta es de 1.800 segundos (30 minutos). Podés ajustarlo con `GSP_AUTOCAD_TOPE`, en segundos. En dibujos grandes el panel estima la duración y muestra las entidades leídas cada 15 segundos una vez terminada la selección.
+
+### Diagnóstico de sesiones
+
+Si una sesión falla, el panel indica la causa disponible, el último avance y el tiempo transcurrido. Un corte de Codex puede incluir el estado HTTP. Si el proceso local de Codex se cierra, se muestra su código de salida cuando está disponible. Un fallo del motor de AutoCAD aparece en la actividad aunque el agente termine bien. Si se agotó el tiempo, revisá el tope y la última etapa antes de repetir la operación.
+
+Buscá el identificador de sesión en el registro rotativo del conector. Cada fallo indica tipo, etapa, duración y código. El mensaje técnico de Codex queda solo en el registro local, con credenciales y parámetros de URL ocultos y un máximo de 500 caracteres.
+
+Para AutoCAD, revisá también `.gsp-sesiones/<id>/motor-stderr.log` en la copia vinculada. Si el motor escribió en stderr, se conservan los últimos 64 KiB al cerrar el proceso. Es salida de diagnóstico local que puede incluir datos del dibujo. El conector la excluye de las subidas al gestor.

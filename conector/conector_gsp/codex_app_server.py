@@ -14,6 +14,12 @@ class ErrorRPC(RuntimeError):
     pass
 
 
+class ErrorAppServer(ErrorRPC):
+    def __init__(self, mensaje, codigo=None):
+        self.codigo = codigo
+        super().__init__(mensaje)
+
+
 def binario_codex():
     if os.name != "nt":
         return shutil.which("codex")
@@ -58,7 +64,7 @@ class AppServer:
                 stderr=asyncio.subprocess.DEVNULL, limit=_MAX_LINEA, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             )
         except OSError:
-            raise ErrorRPC("No se pudo iniciar el app-server instalado.") from None
+            raise ErrorAppServer("No se pudo iniciar el app-server instalado.") from None
         return cls(proceso)
 
     async def __aenter__(self):
@@ -73,6 +79,17 @@ class AppServer:
         await self.proceso.wait()
         self._lector.cancel()
         await asyncio.gather(self._lector, return_exceptions=True)
+
+    async def _cierre(self):
+        # El EOF puede llegar antes de que asyncio registre la salida del proceso.
+        if self.proceso.returncode is None:
+            try:
+                await asyncio.wait_for(self.proceso.wait(), timeout=0.5)
+            except TimeoutError:
+                pass
+        codigo = self.proceso.returncode
+        sufijo = f" con código {codigo}" if codigo is not None else ""
+        return ErrorAppServer(f"El app-server cerró la conexión{sufijo}.", codigo)
 
     async def _leer(self):
         try:
@@ -93,21 +110,22 @@ class AppServer:
             pass
         finally:
             self._cerrado = True
+            cierre = await self._cierre()
             for pendiente in self._resp.values():
                 if not pendiente.done():
-                    pendiente.set_exception(ErrorRPC("El app-server cerró la conexión."))
+                    pendiente.set_exception(cierre)
             self._eventos.put_nowait(None)
 
     async def enviar(self, mensaje):
         if self._cerrado:
-            raise ErrorRPC("El app-server cerró la conexión.")
+            raise await self._cierre()
         contenido = (json.dumps(mensaje, ensure_ascii=False, allow_nan=False) + "\n").encode()
         async with self._escritura:
             try:
                 self.proceso.stdin.write(contenido)
                 await self.proceso.stdin.drain()
             except OSError:
-                raise ErrorRPC("El app-server cerró la conexión.") from None
+                raise await self._cierre() from None
 
     async def pedir(self, metodo, parametros, *, segundos=30):
         id_ = next(self._ids)
@@ -117,17 +135,17 @@ class AppServer:
             await self.enviar({"id": id_, "method": metodo, "params": parametros})
             respuesta = await asyncio.wait_for(pendiente, segundos)
         except TimeoutError:
-            raise ErrorRPC(f"El app-server no respondió a {metodo} a tiempo.") from None
+            raise ErrorAppServer(f"El app-server no respondió a {metodo} a tiempo.") from None
         finally:
             self._resp.pop(id_, None)
         if "result" not in respuesta:
-            raise ErrorRPC(f"El app-server rechazó {metodo}.")
+            raise ErrorAppServer(f"El app-server rechazó {metodo}.")
         return respuesta["result"]
 
     async def siguiente(self):
         if self._cerrado and self._eventos.empty():
-            raise ErrorRPC("El app-server cerró la conexión.")
+            raise await self._cierre()
         evento = await self._eventos.get()
         if evento is None:
-            raise ErrorRPC("El app-server cerró la conexión.")
+            raise await self._cierre()
         return evento

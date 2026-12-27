@@ -1,7 +1,7 @@
 ---
 id: T-073
 titulo: PDF con anotaciones y comparar versiones
-estado: en-revision
+estado: hecha
 rama: codex/T-073-pdf-con-anotaciones-y-comparar-versiones
 creada: 2026-12-07
 depende: T-085
@@ -57,4 +57,6 @@ Pruebas en verde. 403 pruebas aprobadas y 4 omitidas. Incluye tests/test_permiso
 Revisar límites de los rectángulos y alineación de las palabras. La comparación usa el texto disponible en pdf.js, sin OCR.
 
 ## Dictamen del auditor
-<!-- Claude: APROBAR / CAMBIOS / RECHAZAR + motivos. Leo: merge sí/no. -->
+DICTAMEN: APROBAR (Claude, 2026-12-24). Bloqueantes: ninguno. Revisé la ruta por versión, la validación de rectángulos y la comparación por palabra.
+Miré la captura de la comparación; el resaltado en el navegador lo tomé de la bitácora. Merge: #141.
+Calidad (no bloquea): sin texto en el PDF (escaneado) no hay resaltado ni comparación; el visor lo avisa.

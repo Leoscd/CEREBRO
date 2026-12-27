@@ -631,6 +631,12 @@ body:has(#vista-archivo) .topbar { display: none; }
 }
 #vista-archivo .vista-archivo-visor > p, .datos-modelo { margin: var(--paso); }
 .datos-modelo { max-height: 42%; overflow: auto; flex-shrink: 0; }
+#sesion-eventos { display: grid; gap: .65rem; margin-block: .75rem; }
+#sesion-eventos > *, #sesion-detalle pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
+#sesion-eventos > div, #sesion-tecnico { color: var(--muted); font-size: .9rem; }
+#sesion-eventos progress { display: block; width: 100%; height: .6rem; accent-color: var(--accent); }
+#sesion-detalle { padding-inline-start: 2rem; overflow-wrap: anywhere; }
+
 #panel-archivo { display: grid; grid-template-rows: auto minmax(0,1fr); min-height: 0; }
 #panel-archivo [role="tablist"] {
   display: flex; padding: 8px; gap: 4px; overflow: auto; border-bottom: 1px solid var(--border);

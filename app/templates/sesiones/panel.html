@@ -20,7 +20,11 @@
   <div id="sesion-aprobaciones" class="stack"></div>
   <details open>
     <summary>Actividad de la sesión</summary>
-    <ol id="sesion-eventos" class="stack"></ol>
+    <div id="sesion-eventos" aria-live="off"></div>
+    <details id="sesion-tecnico">
+      <summary>Ver detalle técnico</summary>
+      <ol id="sesion-detalle"></ol>
+    </details>
   </details>
 </section>
 {% include "sesiones/informe.html" %}

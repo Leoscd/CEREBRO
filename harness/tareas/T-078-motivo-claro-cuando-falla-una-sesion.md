@@ -1,10 +1,10 @@
 ---
 id: T-078
 titulo: Motivo claro cuando falla una sesión
-estado: en-revision
+estado: hecha
 rama: codex/T-078-motivo-claro-cuando-falla-una-sesion
 creada: 2026-12-14
-pr: #147
+pr: '#147'
 ---
 
 ## Objetivo
@@ -69,4 +69,6 @@ y que quede un registro local para investigarlo. Hoy solo dice "El turno falló.
 - Diez pruebas fallaron antes del cambio. Pasaron 46 específicas y 413 de la suite local, incluidas las de permisos. Cuatro omitidas por Docker o Linux. Fast sin salida.
 
 ## Dictamen del auditor
-<!-- Claude: APROBAR / CAMBIOS / RECHAZAR + motivos. Leo: merge sí/no. -->
+DICTAMEN: APROBAR (Claude, 2026-12-27). Bloqueantes: ninguno. Corrí `test_conector_sesion.py` y `test_motor_autocad_mcp.py` en Windows (el CI usa Linux): pasaron.
+No bloquea: `limpiar` no tapa formatos que la tarea no nombraba (`"token": "…"`, `access_token=…`, `OPENAI_API_KEY=…`, `Cookie:`); solo afecta al registro local.
+El panel muestra un texto general cuando el motor falla por un error propio; el motivo exacto lo recibe el agente. Sin prueba con AutoCAD real. Merge: #147.

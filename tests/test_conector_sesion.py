@@ -210,7 +210,7 @@ for linea in sys.stdin:
         async with await AppServer.iniciar([sys.executable, "-B", str(falso)], tmp_path, None) as rpc:
             assert await rpc.pedir("probar", {}) == {"ok": True}
             assert (await rpc.siguiente())["method"] == "evento"
-            with pytest.raises(ErrorRPC):
+            with pytest.raises(ErrorRPC, match="código 1"):
                 await rpc.pedir("fin", {})
 
     asyncio.run(prueba())
@@ -287,6 +287,33 @@ for linea in sys.stdin:
     }
     mandar({"id": p["id"], "result": respuestas[metodo]})
     if metodo == "turn/start":
+        if modo in ("corte", "desconocido", "reintento", "motor"):
+            carpeta = Path(".gsp-sesiones/11")
+            fase = "Analizando entidades"
+            if modo == "motor":
+                fase += "\nEl motor de AutoCAD terminó con código 3."
+            (carpeta / ".avance-autocad").write_text(fase + "\n", encoding="utf-8")
+            if modo == "motor":
+                (carpeta / "motor-stderr.log").write_text("privado")
+                informe = {"resumen": "Listo", "pasos": ["Prueba"], "archivos_salida": [
+                    {"ruta": ".gsp-sesiones/11/motor-stderr.log", "tipo": "txt", "descripcion": "Local"}],
+                    "verificaciones": [], "pendientes": [], "lecciones_propuestas": []}
+                mandar({"method": "item/completed", "params": {"threadId": "h", "turnId": "t",
+                         "item": {"type": "agentMessage", "text": json.dumps(informe)}}})
+                fin = {"id": "t", "status": "completed"}
+            else:
+                error = {"message": "corte local Bearer tokPrivado sk-clavePrivada eyJabc.eyJdef.firmaPrivada "
+                                    "https://ejemplo.test/a?token=urlPrivada\n" + "x"*600 + "finPrivado",
+                         "codexErrorInfo": {"responseStreamDisconnected": {"httpStatusCode": 503}},
+                         "additionalDetails": "datoPrivado"}
+                mandar({"method": "error", "params": {"threadId": "h", "turnId": "t", "willRetry": True, "error": error}})
+                mandar({"method": "error", "params": {"threadId": "h", "turnId": "otro", "willRetry": False,
+                                                        "error": {"codexErrorInfo": "unauthorized"}}})
+                if modo == "desconocido":
+                    error["codexErrorInfo"] = "codigoPrivado"
+                fin = {"id": "t", "status": "failed", "error": None if modo == "reintento" else error}
+            mandar({"method": "turn/completed", "params": {"threadId": "h", "turn": fin}})
+            continue
         if modo == "caida":
             sys.exit(2)
         for entrada, salida in [(12, 8), (13, 9), (14, 10), (15, 11)]:
@@ -304,8 +331,9 @@ for linea in sys.stdin:
 
 @pytest.mark.parametrize(("modo", "esperado"), [
     ("completa", "terminada"), ("interrupcion", "interrumpida"), ("caida", "fallida"),
+    ("corte", "fallida"), ("reintento", "fallida"), ("desconocido", "fallida"), ("motor", "terminada"),
 ])
-def test_sesion_completa_por_websocket_con_app_server_falso(tmp_path, monkeypatch, modo, esperado):
+def test_sesion_completa_por_websocket_con_app_server_falso(tmp_path, monkeypatch, modo, esperado, caplog):
     from conector.conector_gsp.canal import Canal
     from conector.conector_gsp.codex_app_server import AppServer
     from conector.conector_gsp.config import Config, ConfigLocal
@@ -323,6 +351,12 @@ def test_sesion_completa_por_websocket_con_app_server_falso(tmp_path, monkeypatc
     raiz.mkdir()
     (tmp_path / "ajeno.txt").write_text("privado", encoding="utf-8")
     monkeypatch.setattr("conector.conector_gsp.sesion.binario_codex", lambda: sys.executable)
+    caplog.set_level(logging.INFO, logger="prueba")
+    cad = modo in ("corte", "reintento", "desconocido", "motor")
+    if cad:
+        (raiz / "prueba.dwg").touch()
+        (kit / "disciplinas/autocad").mkdir(parents=True)
+        (kit / "disciplinas/autocad/AGENTS.md").write_text("Prueba")
     subidas = []
     recibidos = []
 
@@ -340,7 +374,7 @@ def test_sesion_completa_por_websocket_con_app_server_falso(tmp_path, monkeypatc
             assert hola.tipo == "hola" and hola.sesiones_activas == []
             await ws.send(json.dumps({"v": 1, "tipo": "sesion_iniciar", "sesion_id": 11,
                                       "proyecto": {"codigo": "PR-1", "nombre": "Prueba"},
-                                      "disciplina": "general", "pedido": "Crear un archivo.", "archivo": None}))
+                                      "disciplina": "autocad" if cad else "general", "pedido": "Crear un archivo.", "archivo": None}))
             while True:
                 recibido = validar(await ws.recv())
                 recibidos.append(recibido)
@@ -366,6 +400,35 @@ def test_sesion_completa_por_websocket_con_app_server_falso(tmp_path, monkeypatc
                           al_conectar=orq.al_conectar, al_desconectar=orq.desconectar)
             await asyncio.wait_for(canal.ejecutar(), 12)
         assert recibidos[-1].estado == esperado
+        error = recibidos[-1].error
+        if esperado != "fallida":
+            assert error is None
+        else:
+            assert "Duró " in error and " min " in error and error.endswith(" s")
+            assert len(error) <= 2000
+        if modo == "caida":
+            assert "app-server" in error and "código 2" in error
+            assert "tipo=app-server" in caplog.text
+        if cad:
+            tipo = "motor" if modo == "motor" else "codex"
+            lineas = [r.message for r in caplog.records if f"tipo={tipo}" in r.message]
+            assert len(lineas) == 1 and "Analizando entidades" in lineas[0]
+            if modo == "reintento":
+                assert "willRetry=True" in lineas[0]
+            if modo == "motor":
+                avances = [r.datos["texto"] for r in recibidos if getattr(r, "clase", "") == "item/mcpToolCall/progress"]
+                assert "código 3" in avances[-1]
+                assert "codigo=3" in lineas[0]
+            else:
+                assert "Última etapa: Analizando entidades" in error
+                if modo == "desconocido":
+                    assert "Codex cerró el turno sin informar el motivo." in error
+                else:
+                    assert "conexión" in error and "HTTP 503" in error
+                assert "corte local" in lineas[0] and "corte local" not in str(recibidos)
+                for secreto in ("Bearer", "tokPrivado", "sk-clavePrivada", "eyJabc", "firmaPrivada",
+                                "?token=", "urlPrivada", "datoPrivado", "codigoPrivado", "finPrivado"):
+                    assert secreto not in caplog.text + str(recibidos)
         if modo == "completa":
             assert subidas == [("resultado.txt", "archivo de prueba")]
             consumos = [(r.tokens_entrada, r.tokens_salida) for r in recibidos[:-1] if r.tipo == "consumo"]
@@ -376,3 +439,26 @@ def test_sesion_completa_por_websocket_con_app_server_falso(tmp_path, monkeypatc
             assert not subidas
 
     asyncio.run(prueba())
+
+
+def test_limpieza_de_cabeceras_y_parametros():
+    from conector.conector_gsp.fallos import limpiar
+
+    linea = limpiar("vínculo https://ejemplo.test/?clave=privada&x=otro\nAuthorization: Bearer secreto")
+    assert "vínculo" in linea and "\n" not in linea
+    assert all(dato not in linea for dato in ("privada", "otro", "Bearer", "secreto"))
+    assert len(limpiar("x" * 5000)) <= 500
+
+
+def test_motivos_no_conocidos_y_duracion(monkeypatch, caplog):
+    from conector.conector_gsp import fallos
+
+    monkeypatch.setattr(fallos, "monotonic", lambda: 425.2)
+    for info in (None, {}, [], {"otro": {"httpStatusCode": "privado"}}):
+        fallo = fallos.codex({"codexErrorInfo": info})
+        assert fallo.motivo == "Codex cerró el turno sin informar el motivo."
+    assert "contexto" in fallos.codex({"codexErrorInfo": "contextWindowExceeded"}).motivo
+    with caplog.at_level(logging.INFO):
+        texto = fallos.Fallo("tope", "x" * 3000, 420).registrar(logging.getLogger("prueba"), 12, "Análisis", 5)
+    assert len(texto) == 2000 and texto.endswith("Última etapa: Análisis. Duró 7 min 0 s")
+    assert "sesion=12 tipo=tope etapa=Análisis duracion=7 min 0 s codigo=420" in caplog.text

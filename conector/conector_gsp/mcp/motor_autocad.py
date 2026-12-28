@@ -5,6 +5,7 @@ import contextlib
 import io
 import json
 import os
+import re
 import runpy
 import subprocess
 import sys
@@ -60,10 +61,43 @@ async def seguir_avance(carpeta, terminado, enviar):
             pass
 
 
+def diagnostico(fase):
+    if salida := re.match(r"El motor de AutoCAD terminó con código (-?\d+)", fase):
+        return "motor", salida[1]
+    if tope := re.match(r"El motor de AutoCAD superó el tiempo de espera de ([\d.e+-]+) s", fase):
+        return "tope", tope[1]
+    if fase.startswith("El motor de AutoCAD no pudo iniciarse"):
+        return "motor", "inicio"
+    if fase.startswith("El motor de AutoCAD falló"):
+        return "motor", "resultado"
+    return None
+
+
+async def _guardar_stderr(flujo, carpeta, cola):
+    # Drenar en paralelo con stdout, incluso cuando no se pueda escribir el archivo.
+    nuevo = False
+    while bloque := await flujo.read(16384):
+        nuevo = True
+        cola.extend(bloque)
+        del cola[:-65536]
+    ruta = carpeta / "motor-stderr.log"
+    if nuevo and not ruta.is_symlink():
+        # Nunca abrir para escritura un destino existente que pueda redirigirse.
+        try:
+            ruta.unlink(missing_ok=True)
+            with ruta.open("xb") as registro:
+                registro.write(cola)
+        except OSError:
+            # Un problema del registro no debe ocultar el fallo del proceso.
+            pass
+
+
 class Motor:
-    def __init__(self, comando, cwd, limite=TOPE_SEGUNDOS, *, entorno=None, iniciar=asyncio.create_subprocess_exec):
+    def __init__(self, comando, cwd, limite=TOPE_SEGUNDOS, *, salida=None, entorno=None, iniciar=asyncio.create_subprocess_exec):
         self.comando = comando
         self.cwd = cwd
+        self.salida = Path(salida or cwd)
+        self._cola = bytearray()
         self.limite = limite
         self.entorno = entorno
         self.iniciar = iniciar
@@ -71,9 +105,10 @@ class Motor:
     async def _lanzar(self, nombre, progreso):
         proceso = await self.iniciar(
             *self.comando(nombre), cwd=self.cwd, env=self.entorno, stdin=asyncio.subprocess.DEVNULL,
-            stdout=asyncio.subprocess.PIPE,
-            stderr=asyncio.subprocess.DEVNULL, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
+        stderr = asyncio.create_task(_guardar_stderr(proceso.stderr, self.salida, self._cola))
         try:
             resultado = None
             while linea := await proceso.stdout.readline():
@@ -86,19 +121,31 @@ class Motor:
                 elif isinstance(fila, dict) and type(fila.get("ok")) is bool:
                     resultado = fila
             codigo = await proceso.wait()
-            if resultado and (not resultado["ok"] or codigo == 0):
-                return resultado
-            return _mensaje("El motor terminó sin devolver un resultado válido.")
+            if codigo != 0 or resultado is None:
+                motivo = f"El motor de AutoCAD terminó con código {codigo}."
+                if codigo == 0:
+                    motivo += " No devolvió un resultado válido."
+                return _mensaje(motivo)
+            return resultado
         finally:
             if proceso.returncode is None:
                 try:
                     proceso.kill()
                 except ProcessLookupError:
                     pass
-                await proceso.communicate()
+                await proceso.stdout.read()
+                await proceso.wait()
+            await stderr
 
     async def ejecutar(self, nombre, progreso, cancelar):
-        motor = asyncio.create_task(self._lanzar(nombre, progreso))
+        etapa = ""
+
+        def avanzar(fase):
+            nonlocal etapa
+            etapa = fase
+            progreso(fase)
+
+        motor = asyncio.create_task(self._lanzar(nombre, avanzar))
         detencion = asyncio.create_task(cancelar.wait())
         try:
             listos, _ = await asyncio.wait((motor, detencion), timeout=self.limite,
@@ -106,14 +153,25 @@ class Motor:
             if cancelar.is_set():
                 return _mensaje("Operación cancelada.")
             if motor not in listos:
-                return _mensaje("El motor superó el tiempo de espera.")
-            return motor.result()
+                motivo = f"El motor de AutoCAD superó el tiempo de espera de {self.limite:g} s."
+                if etapa:
+                    motivo += f" Última etapa: {etapa}"
+                resultado = _mensaje(motivo)
+            else:
+                resultado = motor.result()
         except (OSError, ValueError):
-            return _mensaje("El motor de AutoCAD no pudo ejecutarse.")
+            resultado = _mensaje("El motor de AutoCAD no pudo iniciarse.")
         finally:
             motor.cancel()
             detencion.cancel()
             await asyncio.gather(motor, detencion, return_exceptions=True)
+        if not resultado["ok"]:
+            motivo = resultado.get("error", "")
+            if not isinstance(motivo, str) or not diagnostico(motivo):
+                # Los errores de la herramienta pueden incluir rutas o texto de terceros.
+                motivo = "El motor de AutoCAD falló al procesar el dibujo."
+            progreso(motivo)
+        return resultado
 
 
 def _inventario():
@@ -326,9 +384,9 @@ def main():
             motivo = str(error)[:LIMITE_TEXTO] if isinstance(error, (OSError, ValueError)) else type(error).__name__
             _escribir(_mensaje(motivo))
         return
-    base = args.motor.resolve(strict=True)
+    base = args.motor.resolve()
     python = base / ".venv" / "Scripts" / "python.exe"
-    if not python.is_file() or not 0 < args.tope < float("inf"):
+    if not 0 < args.tope < float("inf"):
         parser.error("Revisá la ruta del motor de AutoCAD y su tiempo máximo.")
     dibujo, salida = args.dibujo.resolve(strict=True), args.salida.resolve(strict=True)
     entorno = os.environ | {"PYTHONUTF8": "1", "PYTHONDONTWRITEBYTECODE": "1",
@@ -339,7 +397,7 @@ def main():
         return [str(python), "-B", str(Path(__file__).resolve()), nombre, str(dibujo), str(salida),
                 "--tope", str(args.tope)]
 
-    asyncio.run(servir(_leer, _escribir, Motor(comando, base, args.tope, entorno=entorno),
+    asyncio.run(servir(_leer, _escribir, Motor(comando, base, args.tope, salida=salida, entorno=entorno),
                        registrar=lambda fase: registrar_avance(salida, fase)))
 
 

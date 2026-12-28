@@ -68,7 +68,12 @@ def test_mcp_progreso_y_final_del_proceso(tmp_path, cancelar):
             if cancelar:
                 await entrada.put({"jsonrpc": "2.0", "method": "notifications/cancelled",
                                    "params": {"requestId": 2}})
+            if not cancelar:
+                fallo = (await salida.get())["params"]["message"]
+                assert "1 s" in fallo and "Analizando entidades" in fallo
             respuesta = await salida.get()
+            if not cancelar:
+                assert json.loads(respuesta["result"]["content"][0]["text"])["error"] == fallo
             assert respuesta["id"] == 2 and respuesta["result"]["isError"]
             esperado = "cancelada" if cancelar else "tiempo"
             assert esperado in respuesta["result"]["content"][0]["text"]
@@ -222,3 +227,31 @@ def test_computo_exporta_el_aviso_de_unidades_primero(tmp_path, monkeypatch):
             ("Avisos",), ("Unidades: El dibujo declara mm y se interpretó en m.",),
             ("Sin metadatos.",), ("Bases centradas.",),
         ]
+
+
+@pytest.mark.parametrize("tamano", [16, 1024 * 1024])
+def test_motor_codigo_y_cola_stderr(tmp_path, tamano):
+    from conector.conector_gsp.mcp.motor_autocad import Motor
+
+    salida = tmp_path / "sesion"
+    salida.mkdir()
+    fuente = f"import sys; sys.stderr.buffer.write(b'x'*{tamano}+b'final'); sys.exit(3)"
+    motor = Motor(lambda _: [sys.executable, "-c", fuente], tmp_path, salida=salida, limite=5)
+    avances = []
+    resultado = asyncio.run(motor.ejecutar("analizar", avances.append, asyncio.Event()))
+    assert "código 3" in resultado["error"] and avances == [resultado["error"]]
+    assert (salida / "motor-stderr.log").read_bytes() == (b"x"*tamano + b"final")[-65536:]
+
+
+def test_motor_no_inicia_y_no_sigue_enlaces(tmp_path, monkeypatch):
+    from conector.conector_gsp.mcp.motor_autocad import Motor
+
+    avances = []
+    motor = Motor(lambda _: [str(tmp_path / "ausente")], tmp_path)
+    resultado = asyncio.run(motor.ejecutar("analizar", avances.append, asyncio.Event()))
+    assert "no pudo iniciarse" in resultado["error"] and avances == [resultado["error"]]
+    ruta = tmp_path / "motor-stderr.log"
+    monkeypatch.setattr(Path, "is_symlink", lambda self: self == ruta)
+    motor = Motor(lambda _: [sys.executable, "-c", "import sys; sys.stderr.write('dato')"], tmp_path)
+    asyncio.run(motor.ejecutar("analizar", avances.append, asyncio.Event()))
+    assert not ruta.exists()

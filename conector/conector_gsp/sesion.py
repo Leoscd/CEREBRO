@@ -14,10 +14,10 @@ from urllib.request import Request, build_opener
 
 from websockets.exceptions import ConnectionClosed
 
-from . import archivos
+from . import archivos, fallos
 from .aprobaciones import Aprobaciones
 from .carpetas import dentro, trabajo
-from .codex_app_server import AppServer, ErrorRPC, binario_codex, entorno_aislado
+from .codex_app_server import AppServer, ErrorAppServer, ErrorRPC, binario_codex, entorno_aislado
 from .documento_activo import DocumentoActivo, _ARGUMENTOS, _ruta_activa
 from .kit_sync import ErrorKit, sincronizar
 from .mcp import motor_autocad
@@ -210,6 +210,9 @@ def _tokens(datos):
 
 @dataclass
 class _Sesion:
+    inicio: float = field(default_factory=monotonic)
+    etapa: str = ""
+    fallo: fallos.Fallo | None = None
     interrupcion: asyncio.Event = field(default_factory=asyncio.Event)
     aprobaciones: Aprobaciones | None = None
     tarea: asyncio.Task | None = None
@@ -240,6 +243,10 @@ class Orquestador:
         return list(self.activas)
 
     async def _informar(self, enviar, id_, estado, *, error=None, informe=None, uso=(0, 0), hilo=None, turno=None):
+        if estado == "fallida":
+            activa = self.activas.get(id_) or _Sesion()
+            fallo = activa.fallo or fallos.Fallo("conector", error or "No se pudo completar la sesión.")
+            error = fallo.registrar(self.log, id_, activa.etapa, activa.inicio)
         await enviar({"v": 1, "tipo": "sesion_fin", "sesion_id": id_, "estado": estado, "error": error,
                       "informe": informe, "tokens_entrada": uso[0], "tokens_salida": uso[1],
                       "thread_id": hilo, "turn_id": turno})
@@ -289,6 +296,7 @@ class Orquestador:
 
     async def _turno(self, rpc, activa, id_, hilo, turno, enviar):
         texto, ultimo_consumo = "", None
+        ultimo_error = None
         while True:
             mensaje = await self._siguiente(rpc, activa.interrupcion)
             if mensaje is None:
@@ -305,11 +313,18 @@ class Orquestador:
             activa.aprobaciones.observar(metodo, datos)
             if metodo == "turn/completed" and (fin := datos.get("turn") or {}).get("id") == turno:
                 estados = {"completed": "terminada", "interrupted": "interrumpida"}
-                return estados.get(fin.get("status"), "fallida"), texto, activa.uso
+                estado = estados.get(fin.get("status"), "fallida")
+                if estado == "fallida":
+                    activa.fallo = fallos.codex(fin["error"]) if fin.get("error") else ultimo_error
+                    if activa.fallo is None:
+                        activa.fallo = fallos.codex(None)
+                return estado, texto, activa.uso
             if datos.get("turnId") != turno:
                 continue
             item = datos.get("item") or {}
-            if metodo == "thread/tokenUsage/updated":
+            if metodo == "error":
+                ultimo_error = fallos.codex(datos.get("error"), datos.get("willRetry") is True)
+            elif metodo == "thread/tokenUsage/updated":
                 entrada, salida = _tokens(datos)
                 activa.uso = max(activa.uso[0], entrada), max(activa.uso[1], salida)
                 ahora = self.reloj()
@@ -363,6 +378,7 @@ class Orquestador:
                 exportacion = carpeta / "exportacion"
                 for formato in ("ifc", "pdf"):
                     (exportacion / formato).mkdir(parents=True, exist_ok=False)
+                activa.etapa = "Copia de Revit lista"
                 await enviar(_evento(id_, None, None, "exportacion_rvt.copia_lista", {
                     "texto": "Abrí esta copia en Revit y encendé MCP Switch.", "ruta": str(copia),
                     "sha256": mensaje["sha256_rvt"],
@@ -416,6 +432,12 @@ class Orquestador:
                 avance = None
                 if disciplina == "autocad":
                     async def publicar(fase):
+                        fase = fallos.limpiar(fase)
+                        if diagnostico := motor_autocad.diagnostico(fase):
+                            tipo, codigo = diagnostico
+                            fallos.Fallo(tipo, fase, codigo).registrar(self.log, id_, activa.etapa, activa.inicio)
+                        else:
+                            activa.etapa = fase
                         await enviar(_evento(id_, hilo, turno, "item/mcpToolCall/progress", {"texto": fase}))
 
                     avance = asyncio.create_task(motor_autocad.seguir_avance(carpeta, terminar_avance, publicar))
@@ -426,14 +448,14 @@ class Orquestador:
                         terminar_avance.set()
                         await avance
             if estado != "terminada":
-                await self._informar(enviar, id_, estado, hilo=hilo, turno=turno, uso=uso,
-                                     error="El turno falló." if estado == "fallida" else None)
+                await self._informar(enviar, id_, estado, hilo=hilo, turno=turno, uso=uso)
                 return
             informe = json.loads(texto)
             if not conforme(informe, esquema):
                 raise ErrorRPC("El informe de salida no cumple el esquema.")
             if exportacion:
-                await enviar(_evento(id_, hilo, turno, "item/mcpToolCall/progress", {"texto": "Esperando los PDF de Revit."}))
+                activa.etapa = "Esperando los PDF de Revit."
+                await enviar(_evento(id_, hilo, turno, "item/mcpToolCall/progress", {"texto": activa.etapa}))
                 await _esperar_laminas(exportacion / "pdf", activa.interrupcion, self.reloj)
                 informe["archivos_salida"] = await asyncio.to_thread(
                     _salidas_rvt, carpeta, exportacion, copia, mensaje["sha256_rvt"],
@@ -444,6 +466,9 @@ class Orquestador:
                     informe["pendientes"].append("Revit no dejó láminas PDF en la carpeta de exportación.")
             validas, omitidas = archivos.salidas(raiz_trabajo, informe["archivos_salida"])
             for ruta, archivo in validas:
+                if archivo.name.casefold() == "motor-stderr.log":
+                    omitidas.append(ruta)
+                    continue
                 if exportacion and archivo.parent != exportacion / archivo.suffix.casefold()[1:]:
                     omitidas.append(ruta)
                     continue
@@ -462,7 +487,10 @@ class Orquestador:
         except (ErrorRPC, ErrorKit, OSError, KeyError, TypeError, ValueError) as error:
             estado = "interrumpida" if activa.interrupcion.is_set() else "fallida"
             explicacion = str(error) if isinstance(error, (ErrorRPC, ErrorKit)) else "No se pudo completar la sesión."
-            self.log.info("Sesión %s terminó en %s.", id_, estado)
+            if isinstance(error, ErrorAppServer):
+                activa.fallo = fallos.Fallo("app-server", explicacion, error.codigo if error.codigo is not None else "-")
+            elif estado == "interrumpida":
+                self.log.info("Sesión %s terminó en %s.", id_, estado)
             try:
                 await self._informar(enviar, id_, estado, error=explicacion, uso=activa.uso, hilo=hilo, turno=turno)
             except (ConnectionClosed, OSError, RuntimeError):
